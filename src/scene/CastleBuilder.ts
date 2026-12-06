@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { PbrMaterialLibrary } from '../materials/PbrMaterialLibrary';
+import { createNameplateSprite } from '../characters/FaceAndHeadBuilder';
 import { addMesh, createGothicArchWall, createOnionDomeGeometry } from './GeometryFactories';
 
 export interface FlagEntry {
@@ -11,7 +12,11 @@ export interface CastleBuilderHandle {
   flags: FlagEntry[];
 }
 
-export function buildCastle(worldGroup: THREE.Group, mats: PbrMaterialLibrary): CastleBuilderHandle {
+export function buildCastle(
+  worldGroup: THREE.Group,
+  mats: PbrMaterialLibrary,
+  nameplates?: THREE.Sprite[]
+): CastleBuilderHandle {
   const castleGroup = new THREE.Group();
   castleGroup.position.set(0, 1.6, 0);
   worldGroup.add(castleGroup);
@@ -124,11 +129,43 @@ export function buildCastle(worldGroup: THREE.Group, mats: PbrMaterialLibrary): 
 
   const gateArchGeo = createGothicArchWall(6.4, 8.6, 3.6, 5.6, 2.4);
   addMesh(gateGroup, gateArchGeo, mats.stone, 0, 0, 0);
-  addMesh(gateGroup, new THREE.BoxGeometry(3.8, 5.8, 0.45), mats.woodDark, 0, 2.9, -0.7);
-  addMesh(gateGroup, new THREE.BoxGeometry(0.14, 5.5, 0.52), mats.gold, 0, 2.75, -0.68);
-  for (let h = 1.1; h <= 4.1; h += 1.4) {
-    addMesh(gateGroup, new THREE.BoxGeometry(3.4, 0.14, 0.5), mats.gold, 0, h, -0.68);
-  }
+
+  // Paved threshold landing connecting carriage driveway to open castle archway
+  addMesh(gateGroup, new THREE.BoxGeometry(4.6, 0.14, 3.6), mats.cobble, 0, 0.04, 1.0);
+
+  // Grand double doors pivoted wide open to welcome players inside
+  const buildOpenDoorLeaf = (side: -1 | 1) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 1.82, 0.05, -0.35);
+    pivot.rotation.y = side * 1.12;
+    const leafW = 1.78;
+    const offsetX = -side * (leafW * 0.5);
+    addMesh(pivot, new THREE.BoxGeometry(leafW, 5.1, 0.22), mats.woodDark, offsetX, 2.55, 0);
+    addMesh(pivot, new THREE.BoxGeometry(0.14, 4.9, 0.28), mats.gold, offsetX, 2.55, 0);
+    for (let h = 1.1; h <= 4.1; h += 1.45) {
+      addMesh(pivot, new THREE.BoxGeometry(leafW - 0.16, 0.12, 0.26), mats.gold, offsetX, h, 0);
+    }
+    gateGroup.add(pivot);
+  };
+  buildOpenDoorLeaf(-1);
+  buildOpenDoorLeaf(1);
+
+  // Glowing rose-gold portal inside the open archway
+  const portalVeil = new THREE.Mesh(new THREE.PlaneGeometry(3.15, 4.7), mats.portalGlow);
+  portalVeil.position.set(0, 2.45, -0.78);
+  portalVeil.userData.__isEffect = true;
+  gateGroup.add(portalVeil);
+
+  // Flanking golden welcome lanterns
+  [-2.2, 2.2].forEach((lx) => {
+    addMesh(gateGroup, new THREE.CylinderGeometry(0.08, 0.11, 2.2, 8), mats.gold, lx, 1.1, 1.45);
+    addMesh(gateGroup, new THREE.OctahedronGeometry(0.24, 0), mats.crystalGlow, lx, 2.35, 1.45);
+  });
+
+  const gatePromptSprite = createNameplateSprite('🏰 步入玫瑰城堡大厅', 'rgba(122, 26, 56, 0.88)');
+  gatePromptSprite.position.set(0, 6.2, 1.75);
+  gateGroup.add(gatePromptSprite);
+  if (nameplates) nameplates.push(gatePromptSprite);
   const gateGable = addMesh(gateGroup, new THREE.ConeGeometry(3.7, 5.2, 4), mats.roofTeal, 0, 11.1, -0.2, 0, Math.PI / 4, 0);
   gateGable.scale.set(0.96, 1, 0.68);
   addMesh(gateGroup, new THREE.CylinderGeometry(0.06, 0.08, 1.9, 8), mats.gold, 0, 14.4, -0.2);

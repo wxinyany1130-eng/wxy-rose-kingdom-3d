@@ -6,6 +6,20 @@ export interface CircleObstacle {
   radius: number;
 }
 
+export interface BoxObstacle {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+export interface WalkableRect {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
 export interface SegmentObstacle {
   ax: number;
   az: number;
@@ -55,13 +69,28 @@ export function minDistToCurves(x: number, z: number, sampledPaths: THREE.Vector
 }
 
 export class CollisionWorld {
+  private readonly mode: 'exterior' | 'interior';
   private readonly circles: CircleObstacle[] = [];
+  private readonly boxes: BoxObstacle[] = [];
+  private readonly walkableRects: WalkableRect[] = [];
   private readonly segments: SegmentObstacle[] = [];
   private readonly dynamicActors = new Map<string, DynamicActor>();
   private drivewayPoints: THREE.Vector3[] = [];
 
+  constructor(mode: 'exterior' | 'interior' = 'exterior') {
+    this.mode = mode;
+  }
+
   public addCircle(x: number, z: number, radius: number): void {
     this.circles.push({ x, z, radius });
+  }
+
+  public addBoxObstacle(minX: number, maxX: number, minZ: number, maxZ: number): void {
+    this.boxes.push({ minX, maxX, minZ, maxZ });
+  }
+
+  public addWalkableRect(minX: number, maxX: number, minZ: number, maxZ: number): void {
+    this.walkableRects.push({ minX, maxX, minZ, maxZ });
   }
 
   public addSegment(ax: number, az: number, bx: number, bz: number, radius: number): void {
@@ -82,6 +111,10 @@ export class CollisionWorld {
 
   public setDynamicActor(id: string, x: number, z: number, radius: number): void {
     this.dynamicActors.set(id, { id, x, z, radius });
+  }
+
+  public removeDynamicActor(id: string): void {
+    this.dynamicActors.delete(id);
   }
 
   private getDrivewayInfo(x: number, z: number): { dist: number; y: number } {
@@ -111,6 +144,8 @@ export class CollisionWorld {
   }
 
   public getGroundHeight(x: number, z: number): number {
+    if (this.mode === 'interior') return 0.08;
+
     const plazaDist = Math.hypot(x + 13.5, z - 25.5);
     let h = 0.08;
     if (plazaDist <= 6.6) {
@@ -124,6 +159,9 @@ export class CollisionWorld {
     const dw = this.getDrivewayInfo(x, z);
     if (dw.dist <= 2.7) {
       h = Math.max(h, dw.y);
+    }
+    if (Math.abs(x) <= 2.35 && z >= 8.2 && z <= 11.4) {
+      h = Math.max(h, 1.65);
     }
     return h;
   }
@@ -158,7 +196,7 @@ export class CollisionWorld {
         }
       }
 
-      // 2. Static circle obstacles (fountains, columns, pergolas, lanterns, bushes, trees)
+      // 2. Static circle obstacles
       for (const obs of this.circles) {
         const dx = cx - obs.x;
         const dz = cz - obs.z;
@@ -176,7 +214,27 @@ export class CollisionWorld {
         }
       }
 
-      // 3. Static segment obstacles (parapet walls, balustrade, parterre hedges)
+      // 3. Axis-aligned Box obstacles (furniture, tables, beds, fireplaces)
+      for (const box of this.boxes) {
+        const minX = box.minX - actorRadius;
+        const maxX = box.maxX + actorRadius;
+        const minZ = box.minZ - actorRadius;
+        const maxZ = box.maxZ + actorRadius;
+        if (cx > minX && cx < maxX && cz > minZ && cz < maxZ) {
+          collided = true;
+          const dLeft = cx - minX;
+          const dRight = maxX - cx;
+          const dTop = cz - minZ;
+          const dBottom = maxZ - cz;
+          const m = Math.min(dLeft, dRight, dTop, dBottom);
+          if (m === dLeft) cx = minX;
+          else if (m === dRight) cx = maxX;
+          else if (m === dTop) cz = minZ;
+          else cz = maxZ;
+        }
+      }
+
+      // 4. Static segment obstacles
       for (const seg of this.segments) {
         const hit = closestPointOnSegment2D(cx, cz, seg.ax, seg.az, seg.bx, seg.bz);
         const minDist = seg.radius + actorRadius;
@@ -196,33 +254,65 @@ export class CollisionWorld {
         }
       }
 
-      // 4. Castle Moat & Gate Door boundary (allow walking onto curved stone driveway bridge up to z=11.4)
-      const onRoad = this.isOnDriveway(cx, cz, 2.55);
-      if (onRoad && cz < 11.4) {
-        collided = true;
-        cz = 11.4;
-      }
-      const distCenter = Math.hypot(cx, cz);
-      const moatMin = 22.8 + actorRadius;
-      if (!onRoad && distCenter < moatMin) {
-        collided = true;
-        if (distCenter > 1e-5) {
-          const s = moatMin / distCenter;
+      if (this.mode === 'exterior') {
+        // 5a. Castle Moat & Open Gate Archway boundary (walkable up to z = 8.4 into archway portal)
+        const onRoad =
+          this.isOnDriveway(cx, cz, 2.55) || (Math.abs(cx) <= 2.35 && cz >= 8.2 && cz <= 11.4);
+        if (onRoad && cz < 8.4) {
+          collided = true;
+          cz = 8.4;
+        }
+        const distCenter = Math.hypot(cx, cz);
+        const moatMin = 22.8 + actorRadius;
+        if (!onRoad && distCenter < moatMin) {
+          collided = true;
+          if (distCenter > 1e-5) {
+            const s = moatMin / distCenter;
+            cx *= s;
+            cz *= s;
+          } else {
+            cz = moatMin;
+          }
+        }
+
+        // Outer castle garden perimeter
+        const maxOuter = 44.5;
+        const outerDist = Math.hypot(cx, cz);
+        if (outerDist > maxOuter) {
+          collided = true;
+          const s = maxOuter / outerDist;
           cx *= s;
           cz *= s;
-        } else {
-          cz = moatMin;
         }
-      }
-
-      // 5. Outer castle garden perimeter
-      const maxOuter = 44.5;
-      const outerDist = Math.hypot(cx, cz);
-      if (outerDist > maxOuter) {
-        collided = true;
-        const s = maxOuter / outerDist;
-        cx *= s;
-        cz *= s;
+      } else if (this.walkableRects.length > 0) {
+        // 5b. Interior walkable room union clamp
+        let insideAny = false;
+        let bestX = cx;
+        let bestZ = cz;
+        let bestDistSq = Infinity;
+        for (const r of this.walkableRects) {
+          const minX = Math.min(r.minX + actorRadius, (r.minX + r.maxX) * 0.5);
+          const maxX = Math.max(r.maxX - actorRadius, (r.minX + r.maxX) * 0.5);
+          const minZ = Math.min(r.minZ + actorRadius, (r.minZ + r.maxZ) * 0.5);
+          const maxZ = Math.max(r.maxZ - actorRadius, (r.minZ + r.maxZ) * 0.5);
+          if (cx >= minX && cx <= maxX && cz >= minZ && cz <= maxZ) {
+            insideAny = true;
+            break;
+          }
+          const clampedX = Math.max(minX, Math.min(maxX, cx));
+          const clampedZ = Math.max(minZ, Math.min(maxZ, cz));
+          const dSq = (cx - clampedX) ** 2 + (cz - clampedZ) ** 2;
+          if (dSq < bestDistSq) {
+            bestDistSq = dSq;
+            bestX = clampedX;
+            bestZ = clampedZ;
+          }
+        }
+        if (!insideAny) {
+          collided = true;
+          cx = bestX;
+          cz = bestZ;
+        }
       }
     }
 

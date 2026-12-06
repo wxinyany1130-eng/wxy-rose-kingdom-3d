@@ -35,6 +35,32 @@ export class AudioSystem {
     }
   }
 
+  public playNote(
+    freq: number,
+    durationSec = 0.35,
+    type: OscillatorType = 'triangle',
+    peakGain = 0.08
+  ): void {
+    const ctx = this.ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + durationSec + 0.05);
+  }
+
+  public playMissSound(): void {
+    this.playNote(185, 0.16, 'sine', 0.04);
+  }
+
   public playChimeNotes(freqs: number[], stepSec: number): void {
     const ctx = this.ensureAudio();
     if (!ctx) return;

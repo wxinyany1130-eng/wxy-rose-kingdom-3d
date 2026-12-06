@@ -3,6 +3,10 @@ import type * as THREE from 'three';
 export type TimeOfDay = 'sunset' | 'day' | 'night';
 export type RenderMode = 'color' | 'clay' | 'claywire' | 'wireframe';
 export type ControlMode = 'play' | 'free';
+export type SceneZone = 'exterior' | 'interior';
+export type RoomId = 'garden' | 'hall' | 'suite_queen' | 'suite_dandan' | 'suite_shanshan';
+export type MiniGameId = 'treasure' | 'rhythm' | 'memory' | 'quiz';
+
 export type CameraPresetKey =
   | 'overview'
   | 'princess'
@@ -10,14 +14,20 @@ export type CameraPresetKey =
   | 'gate'
   | 'garden'
   | 'kingdom'
-  | 'dance';
+  | 'dance'
+  | 'hall'
+  | 'suite_queen'
+  | 'suite_dandan'
+  | 'suite_shanshan';
 
-export type CharacterRole = 'queen' | 'dandan' | 'wenxing';
-export type FaceRole = CharacterRole | 'gardener' | 'messenger';
-export type AnimationState = 'idle' | 'walk' | 'bless' | 'waltz' | 'greet' | 'wave';
+export type CharacterRole = 'queen' | 'shangze' | 'dandan' | 'wenxing' | 'shanshan' | 'jin';
+export type PlayableRole = CharacterRole | 'gardener' | 'messenger';
+export type FaceRole = PlayableRole;
+export type AnimationState = 'idle' | 'walk' | 'bless' | 'waltz' | 'greet' | 'wave' | 'chat';
 
 export interface CameraPreset {
   label: string;
+  zone: SceneZone;
   target: [number, number, number];
   theta: number;
   phi: number;
@@ -26,9 +36,12 @@ export interface CameraPreset {
 
 export interface QuestState {
   dance: boolean;
+  shanshan: boolean;
+  castleVisit: boolean;
   gardener: boolean;
   messenger: boolean;
   lanterns: number;
+  miniGameWins: number;
   celebrated: boolean;
 }
 

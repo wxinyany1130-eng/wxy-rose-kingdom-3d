@@ -37,7 +37,7 @@ export class ViewportModeController {
 
     this.worldGroup.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
-      if (!mesh.isMesh || mesh.userData.__isWireOverlay) return;
+      if (!mesh.isMesh || mesh.userData.__isWireOverlay || mesh.userData.__isEffect) return;
 
       if (!mesh.userData.__origMaterial) {
         mesh.userData.__origMaterial = mesh.material;

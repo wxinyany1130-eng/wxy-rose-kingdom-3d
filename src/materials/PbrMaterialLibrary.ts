@@ -79,15 +79,35 @@ export interface PbrMaterialLibrary {
   queenVelvet: THREE.MeshPhysicalMaterial;
   queenCape: THREE.MeshStandardMaterial;
   queenHair: THREE.MeshStandardMaterial;
+  shangzeCoat: THREE.MeshPhysicalMaterial;
+  shangzeCape: THREE.MeshStandardMaterial;
+  shangzeHair: THREE.MeshStandardMaterial;
   dandanGown: THREE.MeshPhysicalMaterial;
   dandanHair: THREE.MeshStandardMaterial;
   wenxingCoat: THREE.MeshPhysicalMaterial;
   wenxingHair: THREE.MeshStandardMaterial;
+  shanshanGown: THREE.MeshPhysicalMaterial;
+  shanshanCape: THREE.MeshStandardMaterial;
+  shanshanHair: THREE.MeshStandardMaterial;
+  jinCoat: THREE.MeshPhysicalMaterial;
+  jinCape: THREE.MeshStandardMaterial;
+  jinHair: THREE.MeshStandardMaterial;
   gardenerCoat: THREE.MeshStandardMaterial;
   strawHat: THREE.MeshStandardMaterial;
   jewelRuby: THREE.MeshStandardMaterial;
   jewelPearl: THREE.MeshStandardMaterial;
   jewelSapphire: THREE.MeshStandardMaterial;
+
+  // Interior Suites & Portals
+  interiorFloor: THREE.MeshStandardMaterial;
+  hallCarpet: THREE.MeshStandardMaterial;
+  pinkCarpet: THREE.MeshStandardMaterial;
+  starCarpet: THREE.MeshStandardMaterial;
+  wallCream: THREE.MeshStandardMaterial;
+  wallPink: THREE.MeshStandardMaterial;
+  wallStar: THREE.MeshStandardMaterial;
+  crystalGlow: THREE.MeshStandardMaterial;
+  portalGlow: THREE.MeshStandardMaterial;
 
   // Viewport Shading Modes
   clay: THREE.MeshStandardMaterial;
@@ -460,6 +480,115 @@ export function createPbrMaterialLibrary(): PbrMaterialLibrary {
     new THREE.MeshStandardMaterial({ color: 0x221a18, roughness: 0.48, metalness: 0.1 })
   );
 
+  const shangzeCoat = trackMat(
+    new THREE.MeshPhysicalMaterial({
+      color: 0x1c2544,
+      roughness: 0.42,
+      metalness: 0.2,
+      sheen: 0.6,
+      sheenRoughness: 0.4,
+      sheenColor: new THREE.Color(0xcfa054),
+    })
+  );
+  const shangzeCape = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x731832, roughness: 0.56, side: THREE.DoubleSide })
+  );
+  const shangzeHair = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x1c181d, roughness: 0.46, metalness: 0.14 })
+  );
+
+  const shanshanGown = trackMat(
+    new THREE.MeshPhysicalMaterial({
+      color: 0xb99cf0,
+      roughness: 0.34,
+      metalness: 0.14,
+      sheen: 0.72,
+      sheenRoughness: 0.34,
+      sheenColor: new THREE.Color(0xefe2ff),
+      clearcoat: 0.12,
+    })
+  );
+  const shanshanCape = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xdfd4ff,
+      roughness: 0.38,
+      metalness: 0.22,
+      transparent: true,
+      opacity: 0.62,
+      side: THREE.DoubleSide,
+    })
+  );
+  const shanshanHair = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x2d223c, roughness: 0.46, metalness: 0.14 })
+  );
+
+  const jinCoat = trackMat(
+    new THREE.MeshPhysicalMaterial({
+      color: 0xf4ecd6,
+      roughness: 0.38,
+      metalness: 0.24,
+      sheen: 0.62,
+      sheenRoughness: 0.38,
+      sheenColor: new THREE.Color(0xffdf8d),
+    })
+  );
+  const jinCape = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0xb8862e, roughness: 0.52, side: THREE.DoubleSide })
+  );
+  const jinHair = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0xd4a448, roughness: 0.44, metalness: 0.16 })
+  );
+
+  const interiorFloor = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: marbleMaps.map,
+      normalMap: marbleMaps.normalMap,
+      roughnessMap: marbleMaps.roughnessMap,
+      color: 0xfbf5ec,
+      roughness: 0.3,
+      metalness: 0.08,
+    })
+  );
+  const hallCarpet = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x8d1f3e, roughness: 0.85, metalness: 0.04 })
+  );
+  const pinkCarpet = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0xe68db2, roughness: 0.86, metalness: 0.04 })
+  );
+  const starCarpet = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x7664b8, roughness: 0.85, metalness: 0.06 })
+  );
+  const wallCream = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0xf5e9da, roughness: 0.78, metalness: 0.04 })
+  );
+  const wallPink = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0xf8dbe6, roughness: 0.78, metalness: 0.04 })
+  );
+  const wallStar = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0xe4ddf5, roughness: 0.76, metalness: 0.06 })
+  );
+  const crystalGlow = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xfff6dd,
+      emissive: 0xffd27d,
+      emissiveIntensity: 1.25,
+      roughness: 0.16,
+      metalness: 0.2,
+    })
+  );
+  const portalGlow = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xffd6ec,
+      emissive: 0xff94c8,
+      emissiveIntensity: 1.15,
+      roughness: 0.25,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.72,
+      side: THREE.DoubleSide,
+    })
+  );
+
   const gardenerCoat = trackMat(new THREE.MeshStandardMaterial({ color: 0x3b7a3d, roughness: 0.82 }));
   const strawHat = trackMat(new THREE.MeshStandardMaterial({ color: 0xe6c36c, roughness: 0.78 }));
 
@@ -553,15 +682,33 @@ export function createPbrMaterialLibrary(): PbrMaterialLibrary {
     queenVelvet,
     queenCape,
     queenHair,
+    shangzeCoat,
+    shangzeCape,
+    shangzeHair,
     dandanGown,
     dandanHair,
     wenxingCoat,
     wenxingHair,
+    shanshanGown,
+    shanshanCape,
+    shanshanHair,
+    jinCoat,
+    jinCape,
+    jinHair,
     gardenerCoat,
     strawHat,
     jewelRuby,
     jewelPearl,
     jewelSapphire,
+    interiorFloor,
+    hallCarpet,
+    pinkCarpet,
+    starCarpet,
+    wallCream,
+    wallPink,
+    wallStar,
+    crystalGlow,
+    portalGlow,
     clay,
     wireMat,
     wireOverlay,
@@ -575,10 +722,16 @@ export function createPbrMaterialLibrary(): PbrMaterialLibrary {
       waterShader.applyTimePreset(time);
       if (time === 'sunset') {
         windowGlow.emissiveIntensity = 1.05;
+        crystalGlow.emissiveIntensity = 1.25;
+        portalGlow.emissiveIntensity = 1.15;
       } else if (time === 'day') {
         windowGlow.emissiveIntensity = 0.35;
+        crystalGlow.emissiveIntensity = 0.85;
+        portalGlow.emissiveIntensity = 0.95;
       } else {
         windowGlow.emissiveIntensity = 2.35;
+        crystalGlow.emissiveIntensity = 1.85;
+        portalGlow.emissiveIntensity = 1.65;
       }
     },
 

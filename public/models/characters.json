@@ -4,6 +4,11 @@
     "targetHeight": 3.35,
     "scaleMultiplier": 1.0
   },
+  "shangze": {
+    "url": null,
+    "targetHeight": 3.32,
+    "scaleMultiplier": 1.0
+  },
   "dandan": {
     "url": null,
     "targetHeight": 3.05,
@@ -12,6 +17,16 @@
   "wenxing": {
     "url": null,
     "targetHeight": 3.25,
+    "scaleMultiplier": 1.0
+  },
+  "shanshan": {
+    "url": null,
+    "targetHeight": 3.12,
+    "scaleMultiplier": 1.0
+  },
+  "jin": {
+    "url": null,
+    "targetHeight": 3.28,
     "scaleMultiplier": 1.0
   }
 }

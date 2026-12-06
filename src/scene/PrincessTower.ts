@@ -1,8 +1,86 @@
 import * as THREE from 'three';
 import type { PbrMaterialLibrary } from '../materials/PbrMaterialLibrary';
-import { buildPrincessOC } from '../characters/GardenNPCs';
+import { buildExpressiveHead } from '../characters/FaceAndHeadBuilder';
+import { CharacterRig } from '../characters/CharacterRig';
 import type { FlagEntry } from './CastleBuilder';
 import { addMesh } from './GeometryFactories';
+
+function buildPrincessOC(
+  princessTower: THREE.Group,
+  roomY: number,
+  mats: PbrMaterialLibrary,
+  femaleHeadGeo: THREE.SphereGeometry
+): { update: (dt: number, elapsed: number) => void; dispose: () => void } {
+  const g = new THREE.Group();
+  g.position.set(0.35, roomY + 0.08, 2.05);
+  princessTower.add(g);
+
+  const proc = new THREE.Group();
+  g.add(proc);
+  const hips = new THREE.Group();
+  proc.add(hips);
+
+  const pts = [
+    new THREE.Vector2(0.84, 0),
+    new THREE.Vector2(0.72, 0.36),
+    new THREE.Vector2(0.56, 0.8),
+    new THREE.Vector2(0.38, 1.25),
+    new THREE.Vector2(0.22, 1.56),
+    new THREE.Vector2(0.24, 1.94),
+    new THREE.Vector2(0.15, 2.04),
+  ];
+  addMesh(hips, new THREE.LatheGeometry(pts, 24), mats.princessGown, 0, 0, 0);
+  addMesh(hips, new THREE.TorusGeometry(0.82, 0.036, 8, 24), mats.princessGownTrim, 0, 0.06, 0, Math.PI / 2, 0, 0);
+
+  const spine = new THREE.Group();
+  spine.position.set(0, 1.56, 0);
+  hips.add(spine);
+
+  const armL = new THREE.Group();
+  armL.position.set(-0.24, 0.38, 0.02);
+  addMesh(armL, new THREE.SphereGeometry(0.13, 10, 8), mats.princessGownTrim, 0, 0, 0);
+  addMesh(armL, new THREE.CylinderGeometry(0.048, 0.04, 0.56, 8), mats.skin, 0, -0.28, 0.02);
+  spine.add(armL);
+
+  const armR = new THREE.Group();
+  armR.position.set(0.24, 0.38, 0.02);
+  addMesh(armR, new THREE.SphereGeometry(0.13, 10, 8), mats.princessGownTrim, 0, 0, 0);
+  addMesh(armR, new THREE.CylinderGeometry(0.048, 0.04, 0.56, 8), mats.skin, 0, -0.28, 0.02);
+  spine.add(armR);
+
+  const neck = new THREE.Group();
+  neck.position.set(0, 0.5, 0);
+  spine.add(neck);
+  addMesh(neck, new THREE.CylinderGeometry(0.066, 0.078, 0.18, 10), mats.skin, 0, 0.08, 0);
+
+  const headHandle = buildExpressiveHead('dandan', femaleHeadGeo, 0.28);
+  const head = headHandle.headGroup;
+  head.position.set(0, 0.3, 0);
+  neck.add(head);
+  addMesh(head, new THREE.SphereGeometry(0.292, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), mats.hair, 0, 0.06, -0.04, -0.22, 0, 0);
+  addMesh(head, new THREE.TorusGeometry(0.17, 0.028, 8, 18), mats.gold, 0, 0.25, 0.03, Math.PI / 2 - 0.14, 0, 0);
+  addMesh(head, new THREE.SphereGeometry(0.038, 8, 8), mats.jewelPearl, 0, 0.38, 0.16);
+
+  const rig = new CharacterRig(
+    g,
+    proc,
+    { hips, spine, neck, head, leftArm: armL, rightArm: armR },
+    headHandle,
+    0.5
+  );
+
+  return {
+    update(dt: number, elapsed: number) {
+      g.rotation.y = Math.sin(elapsed * 0.6) * 0.18;
+      armL.rotation.set(-0.2 + Math.sin(elapsed * 1.4) * 0.06, 0, -0.15);
+      armR.rotation.set(-0.35 + Math.sin(elapsed * 1.8) * 0.12, 0, 0.22);
+      rig.updateBlinkAndExternal(dt, elapsed);
+    },
+    dispose() {
+      rig.dispose();
+    },
+  };
+}
 
 export interface PrincessTowerHandle {
   princessTower: THREE.Group;

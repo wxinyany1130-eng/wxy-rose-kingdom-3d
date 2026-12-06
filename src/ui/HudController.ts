@@ -4,8 +4,11 @@ import type {
   CharacterRole,
   ControlMode,
   DpadState,
+  PlayableRole,
   QuestState,
   RenderMode,
+  RoomId,
+  SceneZone,
   TimeOfDay,
 } from '../types';
 import type { AudioSystem } from '../game/AudioSystem';
@@ -13,6 +16,13 @@ import type { CameraController } from '../game/CameraController';
 
 export interface HudCallbacks {
   onModeChange: (mode: ControlMode) => void;
+  onActiveCharacterChange: (role: PlayableRole) => void;
+  onToggleZone: () => void;
+  onTeleportRoom: (room: RoomId) => void;
+  onGatherAll: () => void;
+  onOpenGames: () => void;
+  onAmbientChatToggle: (enabled: boolean) => void;
+  onPresetZoneNeeded: (zone: SceneZone) => void;
   onTimeChange: (time: TimeOfDay) => void;
   onRenderModeChange: (mode: RenderMode) => void;
   onBloomToggle: (enabled: boolean) => void;
@@ -31,6 +41,14 @@ export interface HudCallbacks {
   onResetModelSlot: (role: CharacterRole) => void;
 }
 
+const ROOM_BADGE_TEXT: Record<RoomId, string> = {
+  garden: '📍 玫瑰花园',
+  hall: '📍 城堡大厅',
+  suite_queen: '📍 皇室主套房',
+  suite_dandan: '📍 粉钻情侣房',
+  suite_shanshan: '📍 星辰情侣房',
+};
+
 export class HudController {
   public readonly keys: Record<string, boolean> = {};
   public readonly dpadState: DpadState = { up: false, down: false, left: false, right: false };
@@ -45,10 +63,20 @@ export class HudController {
   private readonly triStatsEl = document.getElementById('tri-stats')!;
   private readonly currentFocusEl = document.getElementById('current-focus')!;
   private readonly modelStatusEl = document.getElementById('model-status')!;
+  private readonly roomBadgeEl = document.getElementById('room-badge')!;
+  private readonly toggleZoneBtn = document.getElementById('btn-toggle-zone')!;
+  private readonly charSelectEl = document.getElementById('active-character-select') as HTMLSelectElement;
+  private readonly ambientPillEl = document.getElementById('ambient-chat-pill')!;
+  private readonly ambientSpeakerEl = document.getElementById('ambient-chat-speaker')!;
+  private readonly ambientTextEl = document.getElementById('ambient-chat-text')!;
+  private readonly zoneFadeEl = document.getElementById('zone-fade')!;
 
   private toastTimer: number | null = null;
   private dialogueTimer: number | null = null;
+  private ambientTimer: number | null = null;
+  private lastAmbientSpeaker: PlayableRole | null = null;
   private gameMode: ControlMode = 'play';
+  private activeCharLabel = '👑 wxy女王';
   private readonly callbacks: HudCallbacks;
   private readonly cameraCtrl: CameraController;
   private readonly audio: AudioSystem;
@@ -64,11 +92,18 @@ export class HudController {
     return this.gameMode;
   }
 
+  public flashZoneVeil(): void {
+    this.zoneFadeEl.style.opacity = '0.68';
+    window.setTimeout(() => {
+      this.zoneFadeEl.style.opacity = '0';
+    }, 140);
+  }
+
   public showCozyToast(msg: string): void {
     this.toastEl.textContent = msg;
     this.toastEl.classList.remove('hidden');
     if (this.toastTimer !== null) clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => this.toastEl.classList.add('hidden'), 3400);
+    this.toastTimer = window.setTimeout(() => this.toastEl.classList.add('hidden'), 3600);
   }
 
   public openDialogue(speaker: string, text: string): void {
@@ -76,7 +111,18 @@ export class HudController {
     this.dialogueText.textContent = text;
     this.dialogueBox.classList.remove('hidden');
     if (this.dialogueTimer !== null) clearTimeout(this.dialogueTimer);
-    this.dialogueTimer = window.setTimeout(() => this.dialogueBox.classList.add('hidden'), 5500);
+    this.dialogueTimer = window.setTimeout(() => this.dialogueBox.classList.add('hidden'), 5600);
+  }
+
+  public showAmbientChat(role: PlayableRole, speakerName: string, text: string): void {
+    this.lastAmbientSpeaker = role;
+    this.ambientSpeakerEl.textContent = speakerName;
+    this.ambientTextEl.textContent = text;
+    this.ambientPillEl.classList.remove('hidden');
+    if (this.ambientTimer !== null) clearTimeout(this.ambientTimer);
+    this.ambientTimer = window.setTimeout(() => {
+      this.ambientPillEl.classList.add('hidden');
+    }, 6200);
   }
 
   public updateInteractPrompt(label: string | null): void {
@@ -88,12 +134,29 @@ export class HudController {
     }
   }
 
+  public updateRoomAndZoneUI(zone: SceneZone, room: RoomId): void {
+    this.roomBadgeEl.textContent = ROOM_BADGE_TEXT[room];
+    this.toggleZoneBtn.textContent = zone === 'interior' ? '🌹 回花园' : '🏰 进城堡';
+    document.querySelectorAll('#room-teleports button[data-room]').forEach((b) => {
+      b.classList.toggle('active', (b as HTMLElement).dataset.room === room);
+    });
+  }
+
+  public setActiveCharacterUI(role: PlayableRole, displayName: string): void {
+    this.charSelectEl.value = role;
+    this.activeCharLabel = displayName;
+    if (this.gameMode === 'play') {
+      this.currentFocusEl.textContent = displayName;
+    }
+  }
+
   public updateQuestUI(happiness: number, quests: QuestState): void {
     document.getElementById('happiness-badge')!.textContent = `幸福度 ${happiness}`;
-    document.getElementById('quest-dance')!.innerHTML = `${quests.dance ? '💖' : '⬜'}<span>祝福蛋蛋公主与潘文鑫王子</span>`;
-    document.getElementById('quest-gardener')!.innerHTML = `${quests.gardener ? '💖' : '⬜'}<span>问候巡园的玫瑰花匠爷爷</span>`;
-    document.getElementById('quest-messenger')!.innerHTML = `${quests.messenger ? '💖' : '⬜'}<span>和宫廷小信使打招呼</span>`;
-    document.getElementById('quest-lanterns')!.innerHTML = `${quests.lanterns >= 5 ? '💖' : '⬜'}<span>点亮玫瑰花园祝福灯 (${quests.lanterns}/5)</span>`;
+    document.getElementById('quest-castle')!.innerHTML = `${quests.castleVisit ? '💖' : '⬜'}<span class="truncate">走入城堡大厅 &amp; 套房</span>`;
+    document.getElementById('quest-dance')!.innerHTML = `${quests.dance ? '💖' : '⬜'}<span class="truncate">问候蛋蛋与潘文鑫</span>`;
+    document.getElementById('quest-shanshan')!.innerHTML = `${quests.shanshan ? '💖' : '⬜'}<span class="truncate">拜访珊珊与金王子</span>`;
+    document.getElementById('quest-lanterns')!.innerHTML = `${quests.lanterns >= 5 ? '💖' : '⬜'}<span class="truncate">点亮祝福灯 (${quests.lanterns}/5)</span>`;
+    document.getElementById('quest-games')!.innerHTML = `${quests.miniGameWins > 0 ? '💖' : '⬜'}<span class="truncate">游玩城堡小游戏 (${quests.miniGameWins}次)</span>`;
   }
 
   public setModelStatus(msg: string): void {
@@ -153,8 +216,8 @@ export class HudController {
     mobileControls.classList.toggle('hidden', mode !== 'play');
 
     if (mode === 'play') {
-      modeHint.textContent = 'WASD/方向键控制wxy女王走动 · E键互动 · 空格施放玫瑰祝福';
-      this.currentFocusEl.textContent = 'wxy女王漫游';
+      modeHint.textContent = 'WASD/方向键控制当前角色 · E键互动 · 空格施放玫瑰祝福';
+      this.currentFocusEl.textContent = this.activeCharLabel;
     } else {
       modeHint.textContent = '左键旋转 · 右键/Shift平移 · 滚轮缩放 · 自由检视3D建模';
       this.interactPrompt.classList.add('hidden');
@@ -165,8 +228,9 @@ export class HudController {
 
   public applyPresetUI(key: CameraPresetKey): void {
     if (this.gameMode === 'play') this.setControlMode('free');
-    const label = this.cameraCtrl.applyPreset(key);
-    this.currentFocusEl.textContent = label;
+    const preset = this.cameraCtrl.applyPreset(key);
+    this.callbacks.onPresetZoneNeeded(preset.zone);
+    this.currentFocusEl.textContent = preset.label;
     document
       .querySelectorAll('#camera-presets button[data-preset]')
       .forEach((b) => b.classList.toggle('active', (b as HTMLElement).dataset.preset === key));
@@ -200,15 +264,32 @@ export class HudController {
       this.audio.startBGM();
     });
 
-    // Mode switch
+    // Mode switch & Quick Strip
     document.getElementById('btn-game-mode')!.addEventListener('click', () => this.setControlMode('play'));
     document.getElementById('btn-free-mode')!.addEventListener('click', () => this.setControlMode('free'));
+    this.charSelectEl.addEventListener('change', () => {
+      this.callbacks.onActiveCharacterChange(this.charSelectEl.value as PlayableRole);
+    });
+    this.toggleZoneBtn.addEventListener('click', () => this.callbacks.onToggleZone());
+    document.getElementById('btn-open-games')!.addEventListener('click', () => this.callbacks.onOpenGames());
+    this.ambientPillEl.addEventListener('click', () => {
+      if (this.lastAmbientSpeaker) {
+        this.callbacks.onActiveCharacterChange(this.lastAmbientSpeaker);
+      }
+    });
+
+    // Room teleports & gather all
+    document.getElementById('room-teleports')!.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest('button[data-room]') as HTMLElement | null;
+      if (b?.dataset.room) this.callbacks.onTeleportRoom(b.dataset.room as RoomId);
+    });
+    document.getElementById('btn-gather-all')!.addEventListener('click', () => this.callbacks.onGatherAll());
 
     // Sound toggle
     document.getElementById('btn-sound-toggle')!.addEventListener('click', (e) => {
       const next = !this.audio.isEnabled();
       this.audio.setEnabled(next);
-      (e.currentTarget as HTMLElement).textContent = next ? '🔊 音效开' : '🔇 音效关';
+      (e.currentTarget as HTMLElement).textContent = next ? '🔊' : '🔇';
     });
 
     // Snapshot export
@@ -315,8 +396,11 @@ export class HudController {
       const checked = (e.target as HTMLInputElement).checked;
       this.callbacks.onQueenAutoToggle(checked);
       if (checked) {
-        this.showCozyToast('👑 wxy女王开始自主在花园里悠闲散步啦（按方向键随时接管）');
+        this.showCozyToast('🚶 角色闲置自动散步已开启（按方向键随时接管）');
       }
+    });
+    (document.getElementById('toggle-ambient-chat') as HTMLInputElement).addEventListener('change', (e) => {
+      this.callbacks.onAmbientChatToggle((e.target as HTMLInputElement).checked);
     });
     (document.getElementById('slider-anim-speed') as HTMLInputElement).addEventListener('input', (e) => {
       const val = parseFloat((e.target as HTMLInputElement).value);

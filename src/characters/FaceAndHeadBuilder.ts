@@ -20,7 +20,7 @@ export function createExquisiteFaceTexture(role: FaceRole): THREE.CanvasTexture 
   c.height = 1024;
   const ctx = c.getContext('2d')!;
 
-  const isMale = role === 'wenxing' || role === 'gardener';
+  const isMale = role === 'wenxing' || role === 'shangze' || role === 'jin' || role === 'gardener';
   const isFeminine = !isMale;
 
   // Porcelain warm skin base
@@ -29,9 +29,9 @@ export function createExquisiteFaceTexture(role: FaceRole): THREE.CanvasTexture 
     skinGrad.addColorStop(0, '#f5d2b8');
     skinGrad.addColorStop(0.72, '#e6b89a');
     skinGrad.addColorStop(1, '#d39f82');
-  } else if (role === 'wenxing') {
-    skinGrad.addColorStop(0, '#fbe0cb');
-    skinGrad.addColorStop(0.7, '#f2c8ae');
+  } else if (role === 'wenxing' || role === 'shangze' || role === 'jin') {
+    skinGrad.addColorStop(0, '#fbe2ce');
+    skinGrad.addColorStop(0.7, '#f3cbb1');
     skinGrad.addColorStop(1, '#e8ba9f');
   } else {
     skinGrad.addColorStop(0, '#fff2e8');
@@ -42,14 +42,15 @@ export function createExquisiteFaceTexture(role: FaceRole): THREE.CanvasTexture 
   ctx.fillRect(0, 0, 1024, 1024);
 
   // Soft rosy cheek blush
-  const blushColor =
-    role === 'wenxing'
-      ? 'rgba(225, 130, 120, 0.16)'
-      : role === 'gardener'
-        ? 'rgba(225, 125, 110, 0.22)'
-        : role === 'queen'
-          ? 'rgba(232, 122, 142, 0.30)'
-          : 'rgba(245, 132, 158, 0.38)';
+  const blushColor = isMale
+    ? role === 'gardener'
+      ? 'rgba(225, 125, 110, 0.22)'
+      : 'rgba(225, 130, 120, 0.16)'
+    : role === 'queen'
+      ? 'rgba(232, 122, 142, 0.30)'
+      : role === 'shanshan'
+        ? 'rgba(228, 126, 178, 0.34)'
+        : 'rgba(245, 132, 158, 0.38)';
   for (const cx of [364, 660]) {
     const bg = ctx.createRadialGradient(cx, 572, 8, cx, 572, 74);
     bg.addColorStop(0, blushColor);
@@ -63,7 +64,11 @@ export function createExquisiteFaceTexture(role: FaceRole): THREE.CanvasTexture 
   // Subtle eyeshadow for Queen, Princess & Messenger
   if (isFeminine) {
     ctx.fillStyle =
-      role === 'queen' ? 'rgba(186, 118, 126, 0.28)' : 'rgba(235, 158, 178, 0.25)';
+      role === 'queen'
+        ? 'rgba(186, 118, 126, 0.28)'
+        : role === 'shanshan'
+          ? 'rgba(176, 142, 224, 0.28)'
+          : 'rgba(235, 158, 178, 0.25)';
     for (const ex of [412, 612]) {
       ctx.beginPath();
       ctx.ellipse(ex, 464, 56, 30, 0, Math.PI, Math.PI * 2);
@@ -74,7 +79,8 @@ export function createExquisiteFaceTexture(role: FaceRole): THREE.CanvasTexture 
   // Expressive Luminous Eyes (placed cleanly around front hemisphere UV u ~ 0.5)
   const eyeY = 488;
   const eyeRX = isMale ? 42 : 48;
-  const eyeRY = role === 'wenxing' ? 28 : role === 'gardener' ? 24 : role === 'queen' ? 36 : 42;
+  const eyeRY =
+    role === 'gardener' ? 24 : isMale ? 29 : role === 'queen' ? 36 : 42;
 
   [412, 612].forEach((ex, idx) => {
     // Sclera
@@ -84,12 +90,17 @@ export function createExquisiteFaceTexture(role: FaceRole): THREE.CanvasTexture 
     ctx.fill();
 
     // Iris gradient
-    const irisR = role === 'wenxing' ? 23 : role === 'gardener' ? 20 : role === 'queen' ? 29 : 33;
+    const irisR =
+      role === 'gardener' ? 20 : isMale ? 24 : role === 'queen' ? 29 : 33;
     const ig = ctx.createRadialGradient(ex, eyeY + 4, 4, ex, eyeY, irisR);
     if (role === 'queen') {
       ig.addColorStop(0, '#2b1b2e');
       ig.addColorStop(0.55, '#683858');
       ig.addColorStop(1, '#261420');
+    } else if (role === 'shanshan') {
+      ig.addColorStop(0, '#1e1940');
+      ig.addColorStop(0.55, '#6854b8');
+      ig.addColorStop(1, '#221a48');
     } else if (role === 'dandan' || role === 'messenger') {
       ig.addColorStop(0, '#3a2216');
       ig.addColorStop(0.55, '#855034');
@@ -98,6 +109,14 @@ export function createExquisiteFaceTexture(role: FaceRole): THREE.CanvasTexture 
       ig.addColorStop(0, '#2c2924');
       ig.addColorStop(0.6, '#574e44');
       ig.addColorStop(1, '#211e1a');
+    } else if (role === 'jin') {
+      ig.addColorStop(0, '#30220f');
+      ig.addColorStop(0.58, '#8a6224');
+      ig.addColorStop(1, '#241a0b');
+    } else if (role === 'shangze') {
+      ig.addColorStop(0, '#1e1714');
+      ig.addColorStop(0.6, '#5c3c28');
+      ig.addColorStop(1, '#1a1412');
     } else {
       ig.addColorStop(0, '#1a1c28');
       ig.addColorStop(0.6, '#394263');
@@ -135,9 +154,11 @@ export function createExquisiteFaceTexture(role: FaceRole): THREE.CanvasTexture 
     ctx.strokeStyle =
       role === 'gardener'
         ? '#e8e2d8'
-        : role === 'dandan' || role === 'messenger'
-          ? '#5c3824'
-          : '#261c20';
+        : role === 'jin'
+          ? '#8c6528'
+          : role === 'dandan' || role === 'messenger'
+            ? '#5c3824'
+            : '#261c20';
     ctx.lineWidth = isMale ? 13 : 8.5;
     ctx.beginPath();
     const dir = idx === 0 ? -1 : 1;
@@ -165,7 +186,13 @@ export function createExquisiteFaceTexture(role: FaceRole): THREE.CanvasTexture 
 
   // Sweet / Noble Smile Lips
   ctx.fillStyle =
-    role === 'queen' ? '#c93855' : role === 'dandan' || role === 'messenger' ? '#eb6c88' : '#c97b6d';
+    role === 'queen'
+      ? '#c93855'
+      : role === 'shanshan'
+        ? '#df5f96'
+        : role === 'dandan' || role === 'messenger'
+          ? '#eb6c88'
+          : '#c97b6d';
   ctx.beginPath();
   if (isMale) {
     ctx.strokeStyle = '#a85d52';
@@ -235,9 +262,11 @@ export function buildExpressiveHead(
 ): ExpressiveHeadHandle {
   const headGroup = new THREE.Group();
   const faceTexture = createExquisiteFaceTexture(role);
+  const isMaleFace =
+    role === 'wenxing' || role === 'shangze' || role === 'jin' || role === 'gardener';
   const faceMat = new THREE.MeshStandardMaterial({
     map: faceTexture,
-    roughness: role === 'wenxing' || role === 'gardener' ? 0.5 : 0.44,
+    roughness: isMaleFace ? 0.5 : 0.44,
     metalness: 0.04,
   });
 
@@ -246,7 +275,12 @@ export function buildExpressiveHead(
 
   // Sculpted skin-toned eyelid patches for smooth natural blinking
   const eyelidMat = new THREE.MeshStandardMaterial({
-    color: role === 'wenxing' ? 0xf2c8ae : role === 'gardener' ? 0xe6b89a : 0xf9d7c2,
+    color:
+      role === 'wenxing' || role === 'shangze' || role === 'jin'
+        ? 0xf3cbb1
+        : role === 'gardener'
+          ? 0xe6b89a
+          : 0xf9d7c2,
     roughness: 0.52,
     metalness: 0.02,
   });
@@ -294,4 +328,116 @@ export function createNameplateSprite(text: string, bgHex?: string): THREE.Sprit
   const sp = new THREE.Sprite(mat);
   sp.scale.set(3.2, 0.84, 1);
   return sp;
+}
+
+export interface SpeechBubbleHandle {
+  sprite: THREE.Sprite;
+  show: (text: string, borderHex?: string, durationSec?: number) => void;
+  hide: () => void;
+  update: (dt: number) => void;
+}
+
+export function createSpeechBubbleSprite(): SpeechBubbleHandle {
+  const c = document.createElement('canvas');
+  c.width = 560;
+  c.height = 180;
+  const ctx = c.getContext('2d')!;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({
+    map: tex,
+    transparent: true,
+    opacity: 0,
+    depthTest: false,
+  });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(4.9, 1.58, 1);
+  sprite.visible = false;
+
+  let remaining = 0;
+
+  const drawTextBubble = (raw: string, borderHex: string) => {
+    ctx.clearRect(0, 0, c.width, c.height);
+
+    // Soft glassmorphic pill + downward pointer
+    ctx.fillStyle = 'rgba(26, 17, 40, 0.88)';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(14, 10, 532, 134, 28);
+    else ctx.rect(14, 10, 532, 134);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(262, 144);
+    ctx.lineTo(280, 172);
+    ctx.lineTo(298, 144);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = borderHex;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(14, 10, 532, 134, 28);
+    else ctx.rect(14, 10, 532, 134);
+    ctx.stroke();
+
+    // Word-wrap up to 2 crisp lines
+    ctx.fillStyle = '#fff9f2';
+    ctx.font = '600 26px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const maxWidth = 492;
+    const lines: string[] = [];
+    let current = '';
+    for (const ch of raw) {
+      const test = current + ch;
+      if (ctx.measureText(test).width > maxWidth && current.length > 0) {
+        lines.push(current);
+        current = ch;
+        if (lines.length >= 2) break;
+      } else {
+        current = test;
+      }
+    }
+    if (lines.length < 2 && current.length > 0) lines.push(current);
+    if (lines.length === 2 && raw.length > lines[0].length + lines[1].length) {
+      lines[1] = `${lines[1].slice(0, Math.max(1, lines[1].length - 1))}…`;
+    }
+
+    if (lines.length === 1) {
+      ctx.fillText(lines[0], 280, 77);
+    } else {
+      ctx.fillText(lines[0], 280, 56);
+      ctx.fillText(lines[1], 280, 100);
+    }
+    tex.needsUpdate = true;
+  };
+
+  return {
+    sprite,
+    show(text: string, borderHex = 'rgba(255, 198, 224, 0.92)', durationSec = 4.2) {
+      drawTextBubble(text, borderHex);
+      remaining = durationSec;
+      sprite.visible = true;
+      mat.opacity = 1;
+    },
+    hide() {
+      remaining = 0;
+      sprite.visible = false;
+      mat.opacity = 0;
+    },
+    update(dt: number) {
+      if (remaining <= 0) return;
+      remaining -= dt;
+      if (remaining <= 0) {
+        remaining = 0;
+        sprite.visible = false;
+        mat.opacity = 0;
+      } else if (remaining < 0.45) {
+        mat.opacity = Math.max(0, remaining / 0.45);
+      } else {
+        mat.opacity = 1;
+      }
+    },
+  };
 }

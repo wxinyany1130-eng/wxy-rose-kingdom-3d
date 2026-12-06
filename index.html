@@ -10,13 +10,16 @@
 <body class="text-slate-100">
   <div id="canvas-container"></div>
 
+  <!-- Smooth Scene Zone Transition Veil -->
+  <div id="zone-fade" class="fixed inset-0 z-50 bg-slate-950 pointer-events-none opacity-0 transition-opacity duration-300"></div>
+
   <!-- Cozy Welcome Title Overlay -->
-  <div id="welcome-overlay" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-md transition-opacity duration-500 p-4">
+  <div id="welcome-overlay" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-md transition-opacity duration-500 p-4">
     <div class="glass-panel rounded-3xl max-w-md w-full p-6 sm:p-7 text-center border border-rose-200/35 shadow-2xl">
       <div class="text-3xl mb-2">👑🌹🏰</div>
       <h2 class="text-xl sm:text-2xl font-bold text-amber-100 tracking-wide mb-2">wxy女王的玫瑰王国</h2>
       <p class="text-xs sm:text-sm text-rose-100/90 leading-relaxed mb-5">
-        欢迎回到你的童话玫瑰城堡！今天蛋蛋公主与潘文鑫王子正在花园大理石舞池甜蜜起舞，花匠爷爷与宫廷小信使也在园中漫步，等你一起点亮五盏玫瑰祝福灯。
+        城堡正门已为您敞开！现在可以走入宏伟玫瑰大厅与三间情侣套房（wxy女王 &amp; 黄尚泽王子、蛋蛋公主 &amp; 潘文鑫王子、珊珊公主 &amp; 金王子）。每位角色都可自由切换操控，闲置时还会自己散步、冒泡聊天，还有大钢琴音游与寻宝桌游等你来玩！
       </p>
       <button id="btn-enter-kingdom" class="w-full py-2.5 px-5 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-rose-400 via-pink-500 to-amber-400 hover:brightness-110 active:scale-[0.98] transition shadow-lg cursor-pointer">
         ✨ 踏入玫瑰王国
@@ -24,28 +27,49 @@
     </div>
   </div>
 
-  <!-- Top Left Title Badge -->
-  <div class="fixed top-3 left-3 z-20 flex flex-col gap-2 pointer-events-none max-w-[calc(100vw-110px)]">
-    <div class="glass-panel rounded-2xl px-4 py-2.5 pointer-events-auto flex items-center gap-3">
-      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-300 via-amber-200 to-rose-400 flex items-center justify-center text-slate-900 font-bold text-sm shadow-md shrink-0">
+  <!-- Top Left Title & Quick Switch Strip -->
+  <div class="fixed top-2.5 left-2.5 sm:top-3 sm:left-3 z-20 flex flex-col gap-1.5 pointer-events-none max-w-[calc(100vw-72px)] sm:max-w-[calc(100vw-115px)]">
+    <div class="glass-panel rounded-2xl px-3 sm:px-4 py-2 pointer-events-auto flex items-center gap-2.5">
+      <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-rose-300 via-amber-200 to-rose-400 flex items-center justify-center text-slate-900 font-bold text-xs sm:text-sm shadow-md shrink-0">
         3D
       </div>
-      <div class="min-w-0">
-        <h1 class="text-sm sm:text-base font-semibold tracking-tight text-amber-50 truncate">wxy女王的玫瑰王国 · 3D 温馨互动游戏</h1>
-        <p id="mode-hint" class="text-[11px] text-rose-200/85 truncate">WASD/方向键控制wxy女王走动 · E键互动 · 空格施放玫瑰祝福</p>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-1.5">
+          <h1 class="text-xs sm:text-sm font-semibold tracking-tight text-amber-50 truncate">wxy女王的玫瑰王国</h1>
+          <span id="room-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-rose-400/25 border border-rose-200/30 text-amber-100 shrink-0">📍 玫瑰花园</span>
+        </div>
+        <p id="mode-hint" class="text-[10px] sm:text-[11px] text-rose-200/85 truncate">WASD/方向键控制当前角色 · E键互动 · 空格施放玫瑰祝福</p>
       </div>
     </div>
-    <div class="pointer-events-auto flex flex-wrap items-center gap-1.5">
-      <button id="btn-game-mode" class="glass-panel btn-chip active rounded-xl px-3 py-1.5 text-xs font-medium cursor-pointer">🎮 女王游玩模式</button>
-      <button id="btn-free-mode" class="glass-panel btn-chip rounded-xl px-3 py-1.5 text-xs font-medium cursor-pointer">🎥 自由建模视角</button>
-      <button id="btn-sound-toggle" class="glass-panel btn-chip rounded-xl px-2.5 py-1.5 text-xs font-medium cursor-pointer" title="开关温馨音效">🔊 音效开</button>
-      <button id="btn-snapshot" class="glass-panel btn-chip rounded-xl px-2.5 py-1.5 text-xs font-medium cursor-pointer" title="保存当前3D画面为纪念明信片">📷 拍照留念</button>
+
+    <div class="pointer-events-auto flex flex-wrap items-center gap-1">
+      <button id="btn-game-mode" class="glass-panel btn-chip active rounded-xl px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium cursor-pointer">🎮 游玩</button>
+      <button id="btn-free-mode" class="glass-panel btn-chip rounded-xl px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium cursor-pointer">🎥 视角</button>
+      <select id="active-character-select" class="glass-panel rounded-xl px-2 py-1 text-[11px] sm:text-xs font-medium text-amber-100 bg-slate-900/80 border border-rose-200/25 focus:outline-none cursor-pointer" title="切换当前亲自操控的角色">
+        <option value="queen">👑 wxy女王</option>
+        <option value="shangze">🦁 黄尚泽王子</option>
+        <option value="dandan">🌸 蛋蛋公主</option>
+        <option value="wenxing">⚔ 潘文鑫王子</option>
+        <option value="shanshan">💎 珊珊公主</option>
+        <option value="jin">🌟 金王子</option>
+        <option value="gardener">🌷 花匠爷爷</option>
+        <option value="messenger">🕊 小信使</option>
+      </select>
+      <button id="btn-toggle-zone" class="glass-panel btn-chip rounded-xl px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium border border-amber-200/30 text-amber-100 cursor-pointer">🏰 进城堡</button>
+      <button id="btn-open-games" class="glass-panel btn-chip rounded-xl px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium text-rose-100 cursor-pointer">🎲 小游戏</button>
+      <button id="btn-sound-toggle" class="glass-panel btn-chip rounded-xl px-2 py-1 text-[11px] sm:text-xs font-medium cursor-pointer" title="开关温馨音效">🔊</button>
+      <button id="btn-snapshot" class="glass-panel btn-chip rounded-xl px-2 py-1 text-[11px] sm:text-xs font-medium cursor-pointer" title="保存当前3D画面为纪念照">📷</button>
     </div>
+
+    <!-- Ambient Live Chat Ticker -->
+    <button id="ambient-chat-pill" type="button" class="hidden pointer-events-auto glass-panel rounded-full px-3 py-1 text-[11px] text-rose-50 border border-rose-200/25 text-left truncate max-w-[calc(100vw-24px)] sm:max-w-lg hover:bg-white/15 transition cursor-pointer">
+      💬 <span id="ambient-chat-speaker" class="font-semibold text-amber-200"></span>：<span id="ambient-chat-text"></span>
+    </button>
   </div>
 
   <!-- Top Right Collapse Button -->
   <button id="toggle-panel-btn"
-    class="fixed top-3 right-3 z-30 glass-panel rounded-xl px-3 py-2 text-xs font-medium text-amber-50 hover:bg-white/15 transition flex items-center gap-1.5 cursor-pointer"
+    class="fixed top-2.5 right-2.5 sm:top-3 sm:right-3 z-30 glass-panel rounded-xl px-2.5 sm:px-3 py-2 text-xs font-medium text-amber-50 hover:bg-white/15 transition flex items-center gap-1.5 cursor-pointer"
     title="展开或收起控制面板">
     <span id="toggle-panel-icon">⚙</span>
     <span class="hidden sm:inline" id="toggle-panel-label">隐藏面板</span>
@@ -55,6 +79,21 @@
   <aside id="control-panel"
     class="fixed top-14 right-3 z-20 w-64 sm:w-72 max-h-[calc(100vh-244px)] overflow-y-auto scrollbar-thin glass-panel rounded-2xl p-3.5 flex flex-col gap-3.5 transition-all duration-200">
 
+    <!-- Interior & Room Quick Teleports -->
+    <div>
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-200/80 mb-2 flex items-center justify-between">
+        <span>城堡大厅 &amp; 情侣套房直达</span>
+        <button id="btn-gather-all" class="text-[10px] px-2 py-0.5 rounded-full bg-rose-400/25 border border-rose-200/35 text-amber-100 hover:bg-rose-400/40 cursor-pointer">🎉 全员齐聚</button>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5" id="room-teleports">
+        <button data-room="garden" class="btn-chip active text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🌹 室外花园</button>
+        <button data-room="hall" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🏛 城堡大厅</button>
+        <button data-room="suite_queen" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">👑 女王&amp;尚泽房</button>
+        <button data-room="suite_dandan" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🌸 蛋蛋&amp;文鑫房</button>
+        <button data-room="suite_shanshan" class="btn-chip col-span-2 text-xs py-1.5 px-2 rounded-lg border border-rose-200/25 bg-purple-400/10 text-left cursor-pointer">💎 珊珊公主 &amp; 金王子星辰房</button>
+      </div>
+    </div>
+
     <!-- Camera Presets -->
     <div>
       <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-200/80 mb-2 flex items-center justify-between">
@@ -62,13 +101,16 @@
         <button id="btn-reset-cam" class="text-[11px] text-amber-300 hover:text-amber-200 underline underline-offset-2 cursor-pointer">重置</button>
       </div>
       <div class="grid grid-cols-2 gap-1.5" id="camera-presets">
-        <button data-preset="overview" class="btn-chip active text-xs py-1.5 px-2.5 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🏰 全景总览</button>
-        <button data-preset="princess" class="btn-chip text-xs py-1.5 px-2.5 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">👑 公主房间</button>
-        <button data-preset="prince" class="btn-chip text-xs py-1.5 px-2.5 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🐎 王子马车</button>
-        <button data-preset="gate" class="btn-chip text-xs py-1.5 px-2.5 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🏛 城堡正门</button>
-        <button data-preset="garden" class="btn-chip text-xs py-1.5 px-2.5 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🌹 玫瑰花园</button>
-        <button data-preset="kingdom" class="btn-chip text-xs py-1.5 px-2.5 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🏘 远处小王国</button>
-        <button data-preset="dance" class="btn-chip col-span-2 text-xs py-1.5 px-2.5 rounded-lg border border-rose-300/35 bg-rose-400/10 text-left cursor-pointer">💃 女王与公主王子起舞</button>
+        <button data-preset="overview" class="btn-chip active text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🏰 全景总览</button>
+        <button data-preset="gate" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🚪 城堡大门</button>
+        <button data-preset="hall" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🏛 大厅俯瞰</button>
+        <button data-preset="suite_queen" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">👑 皇室主卧</button>
+        <button data-preset="suite_dandan" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🌸 粉钻情侣房</button>
+        <button data-preset="suite_shanshan" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">💎 星辰情侣房</button>
+        <button data-preset="prince" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🐎 王子马车</button>
+        <button data-preset="garden" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🌹 玫瑰花园</button>
+        <button data-preset="princess" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🗼 公主高塔</button>
+        <button data-preset="kingdom" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🏘 远处小王国</button>
       </div>
     </div>
 
@@ -95,7 +137,7 @@
 
     <!-- Princess OC Appearance -->
     <div class="flex flex-col gap-2">
-      <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-200/80">公主 OC 外观定制</div>
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-200/80">塔楼公主礼服定制</div>
       <div class="flex items-center justify-between gap-2">
         <span class="text-[11px] text-slate-300">礼服</span>
         <div class="flex items-center gap-1.5" id="gown-colors">
@@ -120,8 +162,12 @@
     <!-- Animation & Rendering Toggles -->
     <div class="flex flex-col gap-2 pt-2 border-t border-white/10">
       <label class="flex items-center justify-between text-xs cursor-pointer">
-        <span class="text-slate-200">👑 女王自主巡园漫步</span>
-        <input id="toggle-queen-auto" type="checkbox" class="accent-rose-400 w-4 h-4 cursor-pointer" />
+        <span class="text-slate-200">🚶 角色闲置自动走动</span>
+        <input id="toggle-queen-auto" type="checkbox" checked class="accent-rose-400 w-4 h-4 cursor-pointer" />
+      </label>
+      <label class="flex items-center justify-between text-xs cursor-pointer">
+        <span class="text-slate-200">💬 角色自主对话气泡</span>
+        <input id="toggle-ambient-chat" type="checkbox" checked class="accent-rose-400 w-4 h-4 cursor-pointer" />
       </label>
       <div class="flex flex-col gap-1">
         <div class="flex items-center justify-between text-xs">
@@ -162,8 +208,11 @@
       <div class="flex items-center gap-1.5">
         <select id="model-slot-role" class="flex-1 min-w-0 bg-slate-900/75 text-xs text-slate-100 rounded-lg border border-white/15 px-2 py-1.5 focus:outline-none focus:border-rose-300/60">
           <option value="queen">👑 wxy女王</option>
+          <option value="shangze">🦁 黄尚泽王子</option>
           <option value="dandan">🌸 蛋蛋公主</option>
           <option value="wenxing">⚔ 潘文鑫王子</option>
+          <option value="shanshan">💎 珊珊公主</option>
+          <option value="jin">🌟 金王子</option>
         </select>
         <button id="btn-load-model" class="btn-chip text-xs px-2.5 py-1.5 rounded-lg border border-white/15 bg-white/10 shrink-0 cursor-pointer">导入</button>
         <button id="btn-reset-model" class="btn-chip text-xs px-2 py-1.5 rounded-lg border border-white/15 bg-white/5 shrink-0 cursor-pointer" title="还原内置高精度角色">还原</button>
@@ -176,7 +225,7 @@
     <div class="pt-2 border-t border-white/10 text-[11px] text-slate-300/85 flex flex-col gap-0.5">
       <div class="flex items-center justify-between">
         <span id="mesh-stats">正在构建 3D 几何体...</span>
-        <span id="current-focus" class="text-amber-300 font-medium">wxy女王漫游</span>
+        <span id="current-focus" class="text-amber-300 font-medium">wxy女王</span>
       </div>
       <div id="tri-stats" class="text-[10px] text-slate-400">三角面统计中...</div>
     </div>
@@ -194,20 +243,21 @@
   </div>
 
   <!-- Cozy Kingdom Quest Card (Bottom-Left) -->
-  <div id="quest-card" class="fixed bottom-36 left-2.5 sm:bottom-16 sm:left-3 z-20 glass-panel rounded-2xl p-2.5 sm:p-3 w-44 sm:w-64 text-[11px] sm:text-xs flex flex-col gap-1 sm:gap-1.5">
+  <div id="quest-card" class="fixed bottom-36 left-2.5 sm:bottom-16 sm:left-3 z-20 glass-panel rounded-2xl p-2.5 sm:p-3 w-44 sm:w-64 text-[10px] sm:text-xs flex flex-col gap-1">
     <div class="flex items-center justify-between text-amber-200 font-semibold">
       <span>✨ 温馨王国日常</span>
-      <span id="happiness-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-rose-400/25 text-rose-100">幸福度 0</span>
+      <span id="happiness-badge" class="text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 rounded-full bg-rose-400/25 text-rose-100">幸福度 0</span>
     </div>
-    <div id="quest-dance" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span>祝福蛋蛋公主与潘文鑫王子</span></div>
-    <div id="quest-gardener" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span>问候巡园的玫瑰花匠爷爷</span></div>
-    <div id="quest-messenger" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span>和宫廷小信使打招呼</span></div>
-    <div id="quest-lanterns" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span>点亮玫瑰花园祝福灯 (0/5)</span></div>
+    <div id="quest-castle" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span class="truncate">走入城堡大厅 &amp; 套房</span></div>
+    <div id="quest-dance" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span class="truncate">问候蛋蛋与潘文鑫</span></div>
+    <div id="quest-shanshan" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span class="truncate">拜访珊珊与金王子</span></div>
+    <div id="quest-lanterns" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span class="truncate">点亮祝福灯 (0/5)</span></div>
+    <div id="quest-games" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span class="truncate">游玩城堡小游戏 (0次)</span></div>
   </div>
 
   <!-- Proximity Interact Prompt & Warm NPC Dialogue Box -->
   <div id="interact-prompt" class="hidden fixed bottom-36 right-2.5 sm:right-auto sm:bottom-28 sm:left-1/2 sm:-translate-x-1/2 max-w-[172px] sm:max-w-none z-30 glass-panel rounded-full px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-amber-100 border border-amber-200/40 shadow-lg cursor-pointer hover:bg-white/15 transition text-center">
-    按 <kbd class="px-1.5 py-0.5 rounded bg-rose-400/40 text-white mx-0.5">E</kbd> 或点击：<span id="interact-target-name">打招呼</span>
+    按 <kbd class="px-1.5 py-0.5 rounded bg-rose-400/40 text-white mx-0.5">E</kbd> 或点击：<span id="interact-target-name">互动</span>
   </div>
 
   <div id="dialogue-box" class="hidden fixed bottom-36 sm:bottom-16 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-2xl px-4 py-3 w-[min(92vw,420px)] border border-rose-200/40 shadow-2xl">
@@ -225,20 +275,120 @@
       <button data-dir="up" class="dpad-btn rounded-lg bg-white/10 hover:bg-white/25 active:bg-rose-400/50 text-sm font-bold flex items-center justify-center cursor-pointer">▲</button>
       <div></div>
       <button data-dir="left" class="dpad-btn rounded-lg bg-white/10 hover:bg-white/25 active:bg-rose-400/50 text-sm font-bold flex items-center justify-center cursor-pointer">◀</button>
-      <button id="btn-interact-action" class="rounded-lg bg-rose-400/40 hover:bg-rose-400/60 text-[11px] font-semibold flex items-center justify-center cursor-pointer" title="与附近人物或花灯互动 (E)">互动</button>
+      <button id="btn-interact-action" class="rounded-lg bg-rose-400/40 hover:bg-rose-400/60 text-[11px] font-semibold flex items-center justify-center cursor-pointer" title="与附近人物/城堡大门互动 (E)">互动</button>
       <button data-dir="right" class="dpad-btn rounded-lg bg-white/10 hover:bg-white/25 active:bg-rose-400/50 text-sm font-bold flex items-center justify-center cursor-pointer">▶</button>
       <div></div>
       <button data-dir="down" class="dpad-btn rounded-lg bg-white/10 hover:bg-white/25 active:bg-rose-400/50 text-sm font-bold flex items-center justify-center cursor-pointer">▼</button>
       <div></div>
     </div>
-    <button id="btn-rose-magic" class="glass-panel rounded-2xl px-3 py-3 text-xs font-semibold text-amber-100 hover:bg-rose-400/35 active:scale-95 transition flex flex-col items-center gap-0.5 border border-rose-200/35 cursor-pointer" title="施放女王玫瑰祝福 (空格)">
+    <button id="btn-rose-magic" class="glass-panel rounded-2xl px-3 py-3 text-xs font-semibold text-amber-100 hover:bg-rose-400/35 active:scale-95 transition flex flex-col items-center gap-0.5 border border-rose-200/35 cursor-pointer" title="施放玫瑰祝福 (空格)">
       <span class="text-base">✨</span>
       <span>玫瑰祝福</span>
     </button>
   </div>
 
+  <!-- Treasure Hunt Live HUD -->
+  <div id="treasure-hud" class="hidden fixed top-[210px] sm:top-32 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-full px-4 py-2 flex items-center gap-3 text-xs border border-amber-200/45 shadow-xl whitespace-nowrap">
+    <span class="font-semibold text-amber-200">🌹 寻宝：<span id="treasure-progress">0 / 8</span></span>
+    <span class="text-rose-200">⏱ <span id="treasure-timer">75s</span></span>
+    <span id="treasure-compass" class="text-slate-200 hidden sm:inline">寻找附近金玫瑰</span>
+    <button id="btn-exit-treasure" class="px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[11px] cursor-pointer">退出</button>
+  </div>
+
+  <!-- Mini-Game Hub Modal -->
+  <div id="minigame-hub" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-5 border border-rose-200/35 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base sm:text-lg font-bold text-amber-100">🎲 玫瑰王国游乐小游戏</h3>
+        <button id="btn-close-hub" class="text-slate-300 hover:text-white px-2 py-1 cursor-pointer">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button data-minigame="treasure" class="glass-panel btn-chip rounded-2xl p-3 text-left flex flex-col gap-1 border border-white/15 cursor-pointer">
+          <span class="text-xl">🌹</span>
+          <span class="text-xs sm:text-sm font-semibold text-amber-100">3D 金玫瑰寻宝</span>
+          <span class="text-[11px] text-rose-200/80">走动收集 8 朵发光玫瑰</span>
+        </button>
+        <button data-minigame="rhythm" class="glass-panel btn-chip rounded-2xl p-3 text-left flex flex-col gap-1 border border-white/15 cursor-pointer">
+          <span class="text-xl">🎹</span>
+          <span class="text-xs sm:text-sm font-semibold text-amber-100">浪漫舞池音游</span>
+          <span class="text-[11px] text-rose-200/80">随华尔兹音符踩拍得分</span>
+        </button>
+        <button data-minigame="memory" class="glass-panel btn-chip rounded-2xl p-3 text-left flex flex-col gap-1 border border-white/15 cursor-pointer">
+          <span class="text-xl">🃏</span>
+          <span class="text-xs sm:text-sm font-semibold text-amber-100">玫瑰记忆翻牌</span>
+          <span class="text-[11px] text-rose-200/80">配对 8 组童话图案卡片</span>
+        </button>
+        <button data-minigame="quiz" class="glass-panel btn-chip rounded-2xl p-3 text-left flex flex-col gap-1 border border-white/15 cursor-pointer">
+          <span class="text-xl">💌</span>
+          <span class="text-xs sm:text-sm font-semibold text-amber-100">甜蜜默契问答</span>
+          <span class="text-[11px] text-rose-200/80">童话灯谜与情侣趣味题</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rhythm Waltz Mini-Game Overlay -->
+  <div id="rhythm-overlay" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 w-[min(94vw,460px)] z-40 glass-panel rounded-3xl p-3.5 border border-rose-200/40 shadow-2xl">
+    <div class="flex items-center justify-between mb-2">
+      <div class="flex items-center gap-3 text-xs">
+        <span class="font-bold text-amber-200">🎹 分数：<span id="rhythm-score">0</span></span>
+        <span id="rhythm-combo" class="text-rose-200 font-semibold">0 连击</span>
+      </div>
+      <span id="rhythm-judge" class="text-xs text-rose-100">准备开始~</span>
+      <button id="btn-exit-rhythm" class="text-xs px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer">结束</button>
+    </div>
+    <div id="rhythm-lanes" class="grid grid-cols-4 gap-2 h-40 mb-2 relative">
+      <div class="rhythm-lane-track relative rounded-xl bg-white/5 border border-white/10 overflow-hidden" data-lane="0"></div>
+      <div class="rhythm-lane-track relative rounded-xl bg-white/5 border border-white/10 overflow-hidden" data-lane="1"></div>
+      <div class="rhythm-lane-track relative rounded-xl bg-white/5 border border-white/10 overflow-hidden" data-lane="2"></div>
+      <div class="rhythm-lane-track relative rounded-xl bg-white/5 border border-white/10 overflow-hidden" data-lane="3"></div>
+      <div class="pointer-events-none absolute left-1 right-1 bottom-[14%] h-1 rounded-full bg-amber-300/70 shadow"></div>
+    </div>
+    <div class="grid grid-cols-4 gap-2">
+      <button data-lane="0" class="rhythm-pad py-2 rounded-xl bg-rose-500/35 hover:bg-rose-500/50 border border-rose-200/40 text-xs font-bold cursor-pointer">🌹 D</button>
+      <button data-lane="1" class="rhythm-pad py-2 rounded-xl bg-amber-500/35 hover:bg-amber-500/50 border border-amber-200/40 text-xs font-bold cursor-pointer">✨ F</button>
+      <button data-lane="2" class="rhythm-pad py-2 rounded-xl bg-pink-500/35 hover:bg-pink-500/50 border border-pink-200/40 text-xs font-bold cursor-pointer">💖 J</button>
+      <button data-lane="3" class="rhythm-pad py-2 rounded-xl bg-purple-500/35 hover:bg-purple-500/50 border border-purple-200/40 text-xs font-bold cursor-pointer">👑 K</button>
+    </div>
+    <div id="rhythm-result" class="hidden mt-2 text-center text-xs font-semibold text-amber-200 bg-white/10 rounded-xl py-2 px-3"></div>
+  </div>
+
+  <!-- Memory Card Mini-Game Overlay -->
+  <div id="memory-overlay" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-3xl max-w-sm w-full p-5 border border-rose-200/35 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold text-amber-100">🃏 玫瑰记忆翻牌</h3>
+        <div class="flex items-center gap-2 text-xs">
+          <span id="memory-pairs" class="text-rose-200">0 / 8 对</span>
+          <span id="memory-moves" class="text-amber-200">0 步</span>
+          <button id="btn-exit-memory" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 cursor-pointer">✕</button>
+        </div>
+      </div>
+      <div id="memory-grid" class="grid grid-cols-4 gap-2 mb-3"></div>
+      <div id="memory-result" class="hidden text-center text-xs font-semibold text-amber-200 bg-rose-400/20 border border-rose-200/30 rounded-xl py-2 px-3 mb-2"></div>
+      <button id="btn-restart-memory" class="w-full py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold cursor-pointer">🔄 重新洗牌</button>
+    </div>
+  </div>
+
+  <!-- Sweet Quiz Mini-Game Overlay -->
+  <div id="quiz-overlay" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-5 border border-rose-200/35 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-sm font-bold text-amber-100">💌 甜蜜默契问答</span>
+        <div class="flex items-center gap-2 text-xs">
+          <span id="quiz-progress" class="text-rose-200">第 1 / 6 题</span>
+          <span id="quiz-score" class="text-amber-200">答对 0 题</span>
+          <button id="btn-exit-quiz" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 cursor-pointer">✕</button>
+        </div>
+      </div>
+      <p id="quiz-question" class="text-sm font-medium text-white leading-relaxed mb-3"></p>
+      <div id="quiz-options" class="flex flex-col gap-2 mb-3"></div>
+      <p id="quiz-feedback" class="text-xs text-amber-200 min-h-[1.25rem]"></p>
+    </div>
+  </div>
+
   <!-- Toast Celebration Banner -->
-  <div id="cozy-toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-40 glass-panel rounded-full px-5 py-2 text-xs sm:text-sm font-medium text-amber-100 border border-amber-300/50 shadow-xl"></div>
+  <div id="cozy-toast" class="hidden fixed top-[164px] sm:top-20 left-1/2 -translate-x-1/2 z-40 glass-panel rounded-full px-4 py-1.5 sm:px-5 sm:py-2 text-xs sm:text-sm font-medium text-amber-100 border border-amber-300/50 shadow-xl text-center max-w-[90vw]"></div>
 
   <script type="module" src="/src/main.ts"></script>
 </body>

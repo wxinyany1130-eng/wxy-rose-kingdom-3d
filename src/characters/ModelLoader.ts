@@ -92,7 +92,7 @@ export class CharacterModelLoader {
     const manifest = await this.fetchManifest();
     if (!manifest) return;
 
-    const roles: CharacterRole[] = ['queen', 'dandan', 'wenxing'];
+    const roles: CharacterRole[] = ['queen', 'shangze', 'dandan', 'wenxing', 'shanshan', 'jin'];
     await Promise.all(
       roles.map(async (role) => {
         const cfg = manifest[role];
