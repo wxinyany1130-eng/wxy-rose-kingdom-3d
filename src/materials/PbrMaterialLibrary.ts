@@ -98,7 +98,7 @@ export interface PbrMaterialLibrary {
   jewelPearl: THREE.MeshStandardMaterial;
   jewelSapphire: THREE.MeshStandardMaterial;
 
-  // Interior Suites & Portals
+  // Interior Suites, Themed Props & Rose Valley Town
   interiorFloor: THREE.MeshStandardMaterial;
   hallCarpet: THREE.MeshStandardMaterial;
   pinkCarpet: THREE.MeshStandardMaterial;
@@ -108,6 +108,26 @@ export interface PbrMaterialLibrary {
   wallStar: THREE.MeshStandardMaterial;
   crystalGlow: THREE.MeshStandardMaterial;
   portalGlow: THREE.MeshStandardMaterial;
+  kuromiBlack: THREE.MeshStandardMaterial;
+  kuromiPurple: THREE.MeshStandardMaterial;
+  kuromiPink: THREE.MeshStandardMaterial;
+  wallKuromiPink: THREE.MeshStandardMaterial;
+  kuromiCarpet: THREE.MeshStandardMaterial;
+  wallImperialGold: THREE.MeshStandardMaterial;
+  imperialRed: THREE.MeshStandardMaterial;
+  imperialGold: THREE.MeshStandardMaterial;
+  eggCream: THREE.MeshStandardMaterial;
+  eggMint: THREE.MeshStandardMaterial;
+  eggSky: THREE.MeshStandardMaterial;
+  eggLilac: THREE.MeshStandardMaterial;
+  eggGold: THREE.MeshStandardMaterial;
+  clinicWhite: THREE.MeshStandardMaterial;
+  clinicMint: THREE.MeshStandardMaterial;
+  clinicCrossRed: THREE.MeshStandardMaterial;
+  kinderYellow: THREE.MeshStandardMaterial;
+  kinderBlue: THREE.MeshStandardMaterial;
+  bakeryPeach: THREE.MeshStandardMaterial;
+  shopAwningPink: THREE.MeshStandardMaterial;
 
   // Viewport Shading Modes
   clay: THREE.MeshStandardMaterial;
@@ -589,6 +609,37 @@ export function createPbrMaterialLibrary(): PbrMaterialLibrary {
     })
   );
 
+  // Themed Suite & Rose Valley Town Materials
+  const kuromiBlack = trackMat(new THREE.MeshStandardMaterial({ color: 0x261c33, roughness: 0.56 }));
+  const kuromiPurple = trackMat(new THREE.MeshStandardMaterial({ color: 0x9b66e8, roughness: 0.48 }));
+  const kuromiPink = trackMat(new THREE.MeshStandardMaterial({ color: 0xff8ec8, roughness: 0.45 }));
+  const wallKuromiPink = trackMat(new THREE.MeshStandardMaterial({ color: 0xf0daf8, roughness: 0.78 }));
+  const kuromiCarpet = trackMat(new THREE.MeshStandardMaterial({ color: 0x8e52c8, roughness: 0.85 }));
+
+  const wallImperialGold = trackMat(new THREE.MeshStandardMaterial({ color: 0xf7ebd2, roughness: 0.72 }));
+  const imperialRed = trackMat(new THREE.MeshStandardMaterial({ color: 0x7a1026, roughness: 0.55 }));
+  const imperialGold = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0xe8b948, metalness: 0.78, roughness: 0.24 })
+  );
+
+  const eggCream = trackMat(new THREE.MeshStandardMaterial({ color: 0xfff6e5, roughness: 0.42 }));
+  const eggMint = trackMat(new THREE.MeshStandardMaterial({ color: 0xb5ecd6, roughness: 0.42 }));
+  const eggSky = trackMat(new THREE.MeshStandardMaterial({ color: 0xb8ddff, roughness: 0.42 }));
+  const eggLilac = trackMat(new THREE.MeshStandardMaterial({ color: 0xdec2ff, roughness: 0.42 }));
+  const eggGold = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0xf5cf72, metalness: 0.65, roughness: 0.28 })
+  );
+
+  const clinicWhite = trackMat(new THREE.MeshStandardMaterial({ color: 0xf6fbfa, roughness: 0.74 }));
+  const clinicMint = trackMat(new THREE.MeshStandardMaterial({ color: 0x76c9b2, roughness: 0.68 }));
+  const clinicCrossRed = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0xe84860, emissive: 0xd92b48, emissiveIntensity: 0.35, roughness: 0.4 })
+  );
+  const kinderYellow = trackMat(new THREE.MeshStandardMaterial({ color: 0xffe17d, roughness: 0.72 }));
+  const kinderBlue = trackMat(new THREE.MeshStandardMaterial({ color: 0x7ec4f8, roughness: 0.7 }));
+  const bakeryPeach = trackMat(new THREE.MeshStandardMaterial({ color: 0xffc8a8, roughness: 0.74 }));
+  const shopAwningPink = trackMat(new THREE.MeshStandardMaterial({ color: 0xf472a8, roughness: 0.68 }));
+
   const gardenerCoat = trackMat(new THREE.MeshStandardMaterial({ color: 0x3b7a3d, roughness: 0.82 }));
   const strawHat = trackMat(new THREE.MeshStandardMaterial({ color: 0xe6c36c, roughness: 0.78 }));
 
@@ -709,6 +760,26 @@ export function createPbrMaterialLibrary(): PbrMaterialLibrary {
     wallStar,
     crystalGlow,
     portalGlow,
+    kuromiBlack,
+    kuromiPurple,
+    kuromiPink,
+    wallKuromiPink,
+    kuromiCarpet,
+    wallImperialGold,
+    imperialRed,
+    imperialGold,
+    eggCream,
+    eggMint,
+    eggSky,
+    eggLilac,
+    eggGold,
+    clinicWhite,
+    clinicMint,
+    clinicCrossRed,
+    kinderYellow,
+    kinderBlue,
+    bakeryPeach,
+    shopAwningPink,
     clay,
     wireMat,
     wireOverlay,

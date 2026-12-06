@@ -1,7 +1,16 @@
 import * as THREE from 'three';
 import type { CharacterManagerHandle } from '../characters/CharacterManager';
-import type { BlessingLantern, MiniGameId, PlayableRole, QuestState, SceneZone } from '../types';
+import type { TownNPCsHandle } from '../characters/TownNPCs';
+import type {
+  BlessingLantern,
+  MiniGameId,
+  PlayableRole,
+  QuestState,
+  SceneZone,
+  TownNpcRole,
+} from '../types';
 import type { AudioSystem } from './AudioSystem';
+import type { StorySystem } from './StorySystem';
 
 export interface InteractableCandidate {
   type:
@@ -10,51 +19,21 @@ export interface InteractableCandidate {
     | 'piano'
     | 'gametable'
     | 'actor'
-    | 'lantern';
+    | 'town_npc'
+    | 'lantern'
+    | 'wardrobe_shop';
   label: string;
   dist: number;
   pos: THREE.Vector3;
   actorRole?: PlayableRole;
+  townRole?: TownNpcRole;
   lantern?: BlessingLantern;
 }
 
-const INTERACT_LINES: Record<PlayableRole, string[]> = {
-  queen: [
-    'wxy女王微笑着扬起手：「今天整座玫瑰王国和三间情侣套房都温暖闪亮，一起来散步或玩桌游吧！」',
-    'wxy女王：「不管是室外花海还是城堡大厅，有大家热闹地聊天陪伴，就是最甜的童话~」',
-  ],
-  shangze: [
-    '黄尚泽王子行了一个绅士礼：「放心把一切交给我来守护吧，玫瑰主套房随时为您泡好暖茶！」',
-    '黄尚泽王子笑道：「今天晴光与暮色都刚正好，连城堡里的音乐盒听起来都格外温柔呢。」',
-  ],
-  dandan: [
-    '蛋蛋公主笑着提起裙摆施礼：「潘文鑫王子今天又陪我跳了新的玫瑰华尔兹，有你在真幸福呀！」',
-    '蛋蛋公主眼眸闪亮：「我们的粉钻情侣房放了超多甜品马卡龙，欢迎随时进来小坐！」',
-  ],
-  wenxing: [
-    '潘文鑫王子温柔致意：「能和蛋蛋在玫瑰王国共舞，哪怕只是漫步聊天也是一辈子的幸福呢。」',
-    '潘文鑫王子：「听说大厅的钢琴音游很带感，一会儿也想上去大展身手！」',
-  ],
-  shanshan: [
-    '珊珊公主轻轻拢起星空裙摆：「欢迎来到东翼星辰薰衣草套房！刚刚金王子还想邀我玩记忆翻牌呢~」',
-    '珊珊公主笑道：「戴着这顶星辰紫水晶发冠，我觉得自己像住在银河糖果盒里一样！」',
-  ],
-  jin: [
-    '金王子行礼一笑：「这方星辰套房的竖琴和茶歇都已备好，愿玫瑰王国的每一天都像金色糖果一样甜！」',
-    '金王子：「随时可以找我或珊珊切换视角逛逛城堡大厅、或者比拼一场玫瑰寻宝挑战哦~」',
-  ],
-  gardener: [
-    '玫瑰花匠爷爷慈祥地笑道：「今早刚剪了几枝最香的粉白玫瑰送进城堡大厅，花开得可旺啦！」',
-    '玫瑰花匠爷爷擦擦额头：「看着三对小情侣在园里房里开心斗嘴散步，连花蕾都更精神了哩！」',
-  ],
-  messenger: [
-    '宫廷小信使敬礼道：「报告！大厅里的桌面游戏和钢琴都已擦亮就绪，护城河天鹅今天也很悠闲哦！」',
-    '宫廷小信使：「就算不按键盘，大家也会自己逛逛互相聊天呢，超热闹的！」',
-  ],
-};
-
 export interface QuestDeps {
   chars: CharacterManagerHandle;
+  townNpcs: TownNPCsHandle;
+  stories: StorySystem;
   getActiveZone: () => SceneZone;
   enterInterior: () => void;
   exitInterior: () => void;
@@ -66,6 +45,7 @@ export interface QuestDeps {
   audio: AudioSystem;
   triggerRoseBurst: (origin: THREE.Vector3, colorHex?: number) => void;
   openMiniGameHub: () => void;
+  openWardrobeStudio: () => void;
   startMiniGame: (id: MiniGameId) => void;
   showToast: (msg: string) => void;
   openDialogue: (speaker: string, text: string) => void;
@@ -78,15 +58,17 @@ export class QuestsAndDialogueSystem {
     dance: false,
     shanshan: false,
     castleVisit: false,
+    townVisit: false,
     gardener: false,
     messenger: false,
     lanterns: 0,
+    storiesRead: 0,
     miniGameWins: 0,
     celebrated: false,
   };
-  private lineIdx = 0;
   private readonly deps: QuestDeps;
   private readonly gatePortalPos = new THREE.Vector3(0, 1.65, 8.8);
+  private readonly boutiquePos = new THREE.Vector3(26.5, 1.0, -54.0);
 
   constructor(deps: QuestDeps) {
     this.deps = deps;
@@ -97,6 +79,15 @@ export class QuestsAndDialogueSystem {
       this.quests.castleVisit = true;
       this.happiness += 25;
       this.syncQuests();
+    }
+  }
+
+  public markTownVisited(): void {
+    if (!this.quests.townVisit) {
+      this.quests.townVisit = true;
+      this.happiness += 25;
+      this.syncQuests();
+      this.deps.showToast('🏘 欢迎来到玫瑰谷活力小镇！快去找 6 位居民听听他们的故事吧~');
     }
   }
 
@@ -123,6 +114,15 @@ export class QuestsAndDialogueSystem {
           pos: this.gatePortalPos,
         });
       }
+      const shopDist = Math.hypot(ax - this.boutiquePos.x, az - this.boutiquePos.z);
+      if (shopDist < 5.2) {
+        candidates.push({
+          type: 'wardrobe_shop',
+          label: '进入魔法服饰店（换装DIY）',
+          dist: shopDist,
+          pos: this.boutiquePos,
+        });
+      }
       for (const l of this.deps.blessingLanterns) {
         if (!l.lit) {
           const ld = Math.hypot(ax - l.x, az - l.z);
@@ -135,6 +135,18 @@ export class QuestsAndDialogueSystem {
               pos: l.group.position,
             });
           }
+        }
+      }
+      for (const npc of this.deps.townNpcs.allNpcs) {
+        const nd = Math.hypot(ax - npc.group.position.x, az - npc.group.position.z);
+        if (nd < 5.4) {
+          candidates.push({
+            type: 'town_npc',
+            townRole: npc.role,
+            label: `与${npc.meta.shortTitle}对话（专属故事）`,
+            dist: nd,
+            pos: npc.group.position,
+          });
         }
       }
     } else {
@@ -174,7 +186,7 @@ export class QuestsAndDialogueSystem {
         candidates.push({
           type: 'actor',
           actorRole: actor.role,
-          label: `和${actor.meta.shortTitle}互动聊天`,
+          label: `和${actor.meta.shortTitle}互动（触发故事）`,
           dist: d,
           pos: actor.group.position,
         });
@@ -200,7 +212,6 @@ export class QuestsAndDialogueSystem {
       return;
     }
 
-    this.lineIdx++;
     if (target.type === 'enter_castle') {
       this.deps.audio.playChimeNotes([523.25, 659.25, 783.99], 0.08);
       this.deps.enterInterior();
@@ -209,6 +220,11 @@ export class QuestsAndDialogueSystem {
     if (target.type === 'exit_castle') {
       this.deps.audio.playChimeNotes([659.25, 523.25], 0.08);
       this.deps.exitInterior();
+      return;
+    }
+    if (target.type === 'wardrobe_shop') {
+      this.deps.audio.playChimeNotes([523.25, 659.25, 880], 0.06);
+      this.deps.openWardrobeStudio();
       return;
     }
     if (target.type === 'piano') {
@@ -225,29 +241,60 @@ export class QuestsAndDialogueSystem {
     if (target.type === 'actor' && target.actorRole) {
       const role = target.actorRole;
       const actor = this.deps.chars.actors[role];
-      const pool = INTERACT_LINES[role];
-      const text = pool[this.lineIdx % pool.length];
-      this.deps.openDialogue(actor.meta.displayName, text);
-      this.deps.chars.showBubble(role, text.replace(/^[^「]+「|」$/g, ''), 4.5);
+      const story = this.deps.stories.advanceStory(role);
+      this.deps.chars.triggerExpression(role, story.beat.expression, story.beat.emoteIcon, 4.8);
+      this.deps.chars.showBubble(role, story.beat.text, 4.8);
+      this.deps.openDialogue(
+        `${actor.meta.displayName} · 📖 ${story.chapter}/${story.total}`,
+        story.beat.text
+      );
       this.deps.triggerRoseBurst(actor.group.position, 0xff9ec4);
       this.deps.audio.playChimeNotes([523.25, 659.25, 783.99, 1046.5], 0.08);
 
+      if (story.isNewChapter) {
+        this.happiness += 10;
+        this.quests.storiesRead = this.deps.stories.getTotalStoriesRead();
+      }
       if ((role === 'dandan' || role === 'wenxing') && !this.quests.dance) {
         this.quests.dance = true;
         this.happiness += 30;
-        this.syncQuests();
       } else if ((role === 'shanshan' || role === 'jin') && !this.quests.shanshan) {
         this.quests.shanshan = true;
         this.happiness += 30;
-        this.syncQuests();
       } else if (role === 'gardener' && !this.quests.gardener) {
         this.quests.gardener = true;
         this.happiness += 20;
-        this.syncQuests();
       } else if (role === 'messenger' && !this.quests.messenger) {
         this.quests.messenger = true;
         this.happiness += 20;
+      }
+      this.syncQuests();
+      return;
+    }
+
+    if (target.type === 'town_npc' && target.townRole) {
+      const npc = this.deps.townNpcs.npcs[target.townRole];
+      const story = this.deps.stories.advanceStory(target.townRole);
+      this.deps.townNpcs.triggerExpression(
+        target.townRole,
+        story.beat.expression,
+        story.beat.emoteIcon,
+        4.8
+      );
+      this.deps.townNpcs.showBubble(target.townRole, story.beat.text, 4.8);
+      this.deps.openDialogue(
+        `${npc.meta.displayName} (${npc.meta.jobTitle}) · 📖 ${story.chapter}/${story.total}`,
+        story.beat.text
+      );
+      this.deps.triggerRoseBurst(npc.group.position, 0xffe094);
+      this.deps.audio.playChimeNotes([587.33, 739.99, 880], 0.08);
+      if (story.isNewChapter) {
+        this.happiness += 15;
+        this.quests.storiesRead = this.deps.stories.getTotalStoriesRead();
         this.syncQuests();
+      }
+      if (target.townRole === 'shopkeeper') {
+        this.deps.showToast('👗 提示：点击顶部「👗 换装」或靠近商店即可打开魔法换装工作室~');
       }
       return;
     }
@@ -271,13 +318,14 @@ export class QuestsAndDialogueSystem {
       this.quests.dance &&
       this.quests.shanshan &&
       this.quests.castleVisit &&
+      this.quests.townVisit &&
       this.quests.lanterns >= 5
     ) {
       this.quests.celebrated = true;
       const active = this.deps.chars.getActiveActor();
       this.deps.audio.playChimeNotes([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.11);
       this.deps.triggerRoseBurst(active.group.position, 0xffe08a);
-      this.deps.showToast('✨ 恭喜！三对情侣与玫瑰城堡都幸福圆满，全体王室成员为你欢呼！ ✨');
+      this.deps.showToast('✨ 恭喜！城堡与玫瑰谷小镇圆满达成高幸福度，全体居民为你欢呼！ ✨');
     }
   }
 }

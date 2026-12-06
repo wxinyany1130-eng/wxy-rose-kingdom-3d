@@ -19,7 +19,7 @@
       <div class="text-3xl mb-2">👑🌹🏰</div>
       <h2 class="text-xl sm:text-2xl font-bold text-amber-100 tracking-wide mb-2">wxy女王的玫瑰王国</h2>
       <p class="text-xs sm:text-sm text-rose-100/90 leading-relaxed mb-5">
-        城堡正门已为您敞开！现在可以走入宏伟玫瑰大厅与三间情侣套房（wxy女王 &amp; 黄尚泽王子、蛋蛋公主 &amp; 潘文鑫王子、珊珊公主 &amp; 金王子）。每位角色都可自由切换操控，闲置时还会自己散步、冒泡聊天，还有大钢琴音游与寻宝桌游等你来玩！
+        花园、城堡大厅、三间主题情侣套房（金碧皇室主卧 / 蛋蛋唯美花蛋房 / 珊珊紫粉库洛米房）与玫瑰谷小镇现已全部打通！左手摇杆自由走动、右手划屏丝滑转视角，还能为每位角色 DIY 穿搭妆容并解锁 14 段专属故事！
       </p>
       <button id="btn-enter-kingdom" class="w-full py-2.5 px-5 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-rose-400 via-pink-500 to-amber-400 hover:brightness-110 active:scale-[0.98] transition shadow-lg cursor-pointer">
         ✨ 踏入玫瑰王国
@@ -28,7 +28,7 @@
   </div>
 
   <!-- Top Left Title & Quick Switch Strip -->
-  <div class="fixed top-2.5 left-2.5 sm:top-3 sm:left-3 z-20 flex flex-col gap-1.5 pointer-events-none max-w-[calc(100vw-72px)] sm:max-w-[calc(100vw-115px)]">
+  <div class="fixed top-2.5 left-2.5 sm:top-3 sm:left-3 z-20 flex flex-col gap-1.5 pointer-events-none max-w-[calc(100vw-68px)] sm:max-w-[calc(100vw-115px)]">
     <div class="glass-panel rounded-2xl px-3 sm:px-4 py-2 pointer-events-auto flex items-center gap-2.5">
       <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-rose-300 via-amber-200 to-rose-400 flex items-center justify-center text-slate-900 font-bold text-xs sm:text-sm shadow-md shrink-0">
         3D
@@ -38,7 +38,7 @@
           <h1 class="text-xs sm:text-sm font-semibold tracking-tight text-amber-50 truncate">wxy女王的玫瑰王国</h1>
           <span id="room-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-rose-400/25 border border-rose-200/30 text-amber-100 shrink-0">📍 玫瑰花园</span>
         </div>
-        <p id="mode-hint" class="text-[10px] sm:text-[11px] text-rose-200/85 truncate">WASD/方向键控制当前角色 · E键互动 · 空格施放玫瑰祝福</p>
+        <p id="mode-hint" class="text-[10px] sm:text-[11px] text-rose-200/85 truncate">左手摇杆/WASD走动 · 右侧拖动丝滑转视角 · E键互动</p>
       </div>
     </div>
 
@@ -56,7 +56,9 @@
         <option value="messenger">🕊 小信使</option>
       </select>
       <button id="btn-toggle-zone" class="glass-panel btn-chip rounded-xl px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium border border-amber-200/30 text-amber-100 cursor-pointer">🏰 进城堡</button>
+      <button id="btn-open-wardrobe" class="glass-panel btn-chip rounded-xl px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium text-pink-100 cursor-pointer">👗 换装</button>
       <button id="btn-open-games" class="glass-panel btn-chip rounded-xl px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium text-rose-100 cursor-pointer">🎲 小游戏</button>
+      <button id="btn-toggle-quests" class="glass-panel btn-chip rounded-xl px-2 py-1 text-[11px] sm:text-xs font-medium text-amber-100 cursor-pointer" title="展开/收起王国日常任务">📋 任务</button>
       <button id="btn-sound-toggle" class="glass-panel btn-chip rounded-xl px-2 py-1 text-[11px] sm:text-xs font-medium cursor-pointer" title="开关温馨音效">🔊</button>
       <button id="btn-snapshot" class="glass-panel btn-chip rounded-xl px-2 py-1 text-[11px] sm:text-xs font-medium cursor-pointer" title="保存当前3D画面为纪念照">📷</button>
     </div>
@@ -77,20 +79,21 @@
 
   <!-- Right Floating Control Panel -->
   <aside id="control-panel"
-    class="fixed top-14 right-3 z-20 w-64 sm:w-72 max-h-[calc(100vh-244px)] overflow-y-auto scrollbar-thin glass-panel rounded-2xl p-3.5 flex flex-col gap-3.5 transition-all duration-200">
+    class="fixed top-14 right-3 z-20 w-64 sm:w-72 max-h-[calc(100vh-220px)] overflow-y-auto scrollbar-thin glass-panel rounded-2xl p-3.5 flex flex-col gap-3.5 transition-all duration-200">
 
-    <!-- Interior & Room Quick Teleports -->
+    <!-- Kingdom & Room Quick Teleports -->
     <div>
       <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-200/80 mb-2 flex items-center justify-between">
-        <span>城堡大厅 &amp; 情侣套房直达</span>
+        <span>城堡套房 &amp; 小镇直达</span>
         <button id="btn-gather-all" class="text-[10px] px-2 py-0.5 rounded-full bg-rose-400/25 border border-rose-200/35 text-amber-100 hover:bg-rose-400/40 cursor-pointer">🎉 全员齐聚</button>
       </div>
       <div class="grid grid-cols-2 gap-1.5" id="room-teleports">
         <button data-room="garden" class="btn-chip active text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🌹 室外花园</button>
+        <button data-room="town" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🏘 玫瑰小镇</button>
         <button data-room="hall" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🏛 城堡大厅</button>
-        <button data-room="suite_queen" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">👑 女王&amp;尚泽房</button>
-        <button data-room="suite_dandan" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🌸 蛋蛋&amp;文鑫房</button>
-        <button data-room="suite_shanshan" class="btn-chip col-span-2 text-xs py-1.5 px-2 rounded-lg border border-rose-200/25 bg-purple-400/10 text-left cursor-pointer">💎 珊珊公主 &amp; 金王子星辰房</button>
+        <button data-room="suite_queen" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">👑 女王金碧房</button>
+        <button data-room="suite_dandan" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🌸 蛋蛋花蛋房</button>
+        <button data-room="suite_shanshan" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-rose-200/25 bg-purple-400/15 text-left cursor-pointer">💎 珊珊库洛米</button>
       </div>
     </div>
 
@@ -102,15 +105,13 @@
       </div>
       <div class="grid grid-cols-2 gap-1.5" id="camera-presets">
         <button data-preset="overview" class="btn-chip active text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🏰 全景总览</button>
+        <button data-preset="town" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🏘 小镇广场</button>
         <button data-preset="gate" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🚪 城堡大门</button>
         <button data-preset="hall" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🏛 大厅俯瞰</button>
-        <button data-preset="suite_queen" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">👑 皇室主卧</button>
-        <button data-preset="suite_dandan" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🌸 粉钻情侣房</button>
-        <button data-preset="suite_shanshan" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">💎 星辰情侣房</button>
+        <button data-preset="suite_queen" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">👑 金碧主卧</button>
+        <button data-preset="suite_dandan" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🌸 唯美花蛋房</button>
+        <button data-preset="suite_shanshan" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">💎 紫粉库洛米</button>
         <button data-preset="prince" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🐎 王子马车</button>
-        <button data-preset="garden" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🌹 玫瑰花园</button>
-        <button data-preset="princess" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🗼 公主高塔</button>
-        <button data-preset="kingdom" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-left cursor-pointer">🏘 远处小王国</button>
       </div>
     </div>
 
@@ -135,30 +136,6 @@
       </div>
     </div>
 
-    <!-- Princess OC Appearance -->
-    <div class="flex flex-col gap-2">
-      <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-200/80">塔楼公主礼服定制</div>
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-[11px] text-slate-300">礼服</span>
-        <div class="flex items-center gap-1.5" id="gown-colors">
-          <button data-color="#e8a4c8" title="樱花粉" class="swatch-btn w-5 h-5 rounded-full border-2 border-white ring-2 ring-rose-300 cursor-pointer" style="background:#e8a4c8"></button>
-          <button data-color="#9ec4f6" title="童话蓝" class="swatch-btn w-5 h-5 rounded-full border border-white/40 cursor-pointer" style="background:#9ec4f6"></button>
-          <button data-color="#f7da82" title="香槟金" class="swatch-btn w-5 h-5 rounded-full border border-white/40 cursor-pointer" style="background:#f7da82"></button>
-          <button data-color="#caa4f6" title="丁香紫" class="swatch-btn w-5 h-5 rounded-full border border-white/40 cursor-pointer" style="background:#caa4f6"></button>
-          <button data-color="#fbf7f2" title="珍珠白" class="swatch-btn w-5 h-5 rounded-full border border-white/40 cursor-pointer" style="background:#fbf7f2"></button>
-        </div>
-      </div>
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-[11px] text-slate-300">发色</span>
-        <div class="flex items-center gap-1.5" id="hair-colors">
-          <button data-hair="#5b341e" title="栗棕色" class="swatch-btn w-5 h-5 rounded-full border-2 border-white ring-2 ring-amber-300 cursor-pointer" style="background:#5b341e"></button>
-          <button data-hair="#f0cf7b" title="童话金" class="swatch-btn w-5 h-5 rounded-full border border-white/40 cursor-pointer" style="background:#f0cf7b"></button>
-          <button data-hair="#1e1b24" title="乌木黑" class="swatch-btn w-5 h-5 rounded-full border border-white/40 cursor-pointer" style="background:#1e1b24"></button>
-          <button data-hair="#e894ae" title="樱花粉" class="swatch-btn w-5 h-5 rounded-full border border-white/40 cursor-pointer" style="background:#e894ae"></button>
-        </div>
-      </div>
-    </div>
-
     <!-- Animation & Rendering Toggles -->
     <div class="flex flex-col gap-2 pt-2 border-t border-white/10">
       <label class="flex items-center justify-between text-xs cursor-pointer">
@@ -166,7 +143,7 @@
         <input id="toggle-queen-auto" type="checkbox" checked class="accent-rose-400 w-4 h-4 cursor-pointer" />
       </label>
       <label class="flex items-center justify-between text-xs cursor-pointer">
-        <span class="text-slate-200">💬 角色自主对话气泡</span>
+        <span class="text-slate-200">💬 角色自主对话表情</span>
         <input id="toggle-ambient-chat" type="checkbox" checked class="accent-rose-400 w-4 h-4 cursor-pointer" />
       </label>
       <div class="flex flex-col gap-1">
@@ -204,7 +181,7 @@
 
     <!-- GLB / VRM Character Slot Loader -->
     <div class="flex flex-col gap-2 pt-2 border-t border-white/10">
-      <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-200/80">3D 角色模型槽位 (GLB / VRM)</div>
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-200/80">外部 3D 模型槽位 (GLB / VRM)</div>
       <div class="flex items-center gap-1.5">
         <select id="model-slot-role" class="flex-1 min-w-0 bg-slate-900/75 text-xs text-slate-100 rounded-lg border border-white/15 px-2 py-1.5 focus:outline-none focus:border-rose-300/60">
           <option value="queen">👑 wxy女王</option>
@@ -215,10 +192,10 @@
           <option value="jin">🌟 金王子</option>
         </select>
         <button id="btn-load-model" class="btn-chip text-xs px-2.5 py-1.5 rounded-lg border border-white/15 bg-white/10 shrink-0 cursor-pointer">导入</button>
-        <button id="btn-reset-model" class="btn-chip text-xs px-2 py-1.5 rounded-lg border border-white/15 bg-white/5 shrink-0 cursor-pointer" title="还原内置高精度角色">还原</button>
+        <button id="btn-reset-model" class="btn-chip text-xs px-2 py-1.5 rounded-lg border border-white/15 bg-white/5 shrink-0 cursor-pointer" title="还原内置角色">还原</button>
         <input id="input-model-file" type="file" accept=".glb,.gltf,.vrm" class="hidden" />
       </div>
-      <div id="model-status" class="text-[10px] text-slate-400 truncate">内置高精骨骼角色（支持拖入或导入 .glb / .vrm）</div>
+      <div id="model-status" class="text-[10px] text-slate-400 truncate">支持导入现成 .glb / .vrm 角色或直接点「👗 换装」DIY</div>
     </div>
 
     <!-- 3D Viewport Mesh Readout -->
@@ -242,25 +219,26 @@
     <button id="btn-rotate-step" class="px-2 py-0.5 rounded-full hover:bg-white/15 transition cursor-pointer" title="旋转90度">↻ 转90°</button>
   </div>
 
-  <!-- Cozy Kingdom Quest Card (Bottom-Left) -->
-  <div id="quest-card" class="fixed bottom-36 left-2.5 sm:bottom-16 sm:left-3 z-20 glass-panel rounded-2xl p-2.5 sm:p-3 w-44 sm:w-64 text-[10px] sm:text-xs flex flex-col gap-1">
+  <!-- Cozy Kingdom Quest Card (Collapsible on Mobile so Left Joystick has Clean Space) -->
+  <div id="quest-card" class="hidden sm:flex fixed bottom-36 left-3 z-20 glass-panel rounded-2xl p-2.5 sm:p-3 w-52 sm:w-64 text-[10px] sm:text-xs flex-col gap-1">
     <div class="flex items-center justify-between text-amber-200 font-semibold">
       <span>✨ 温馨王国日常</span>
       <span id="happiness-badge" class="text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 rounded-full bg-rose-400/25 text-rose-100">幸福度 0</span>
     </div>
     <div id="quest-castle" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span class="truncate">走入城堡大厅 &amp; 套房</span></div>
-    <div id="quest-dance" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span class="truncate">问候蛋蛋与潘文鑫</span></div>
+    <div id="quest-town" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span class="truncate">逛逛玫瑰谷小镇店铺</span></div>
+    <div id="quest-dance" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span class="truncate">听蛋蛋与潘文鑫故事</span></div>
     <div id="quest-shanshan" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span class="truncate">拜访珊珊与金王子</span></div>
     <div id="quest-lanterns" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span class="truncate">点亮祝福灯 (0/5)</span></div>
     <div id="quest-games" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span class="truncate">游玩城堡小游戏 (0次)</span></div>
   </div>
 
-  <!-- Proximity Interact Prompt & Warm NPC Dialogue Box -->
-  <div id="interact-prompt" class="hidden fixed bottom-36 right-2.5 sm:right-auto sm:bottom-28 sm:left-1/2 sm:-translate-x-1/2 max-w-[172px] sm:max-w-none z-30 glass-panel rounded-full px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-amber-100 border border-amber-200/40 shadow-lg cursor-pointer hover:bg-white/15 transition text-center">
+  <!-- Proximity Interact Prompt & Warm NPC Story Dialogue Box -->
+  <div id="interact-prompt" class="hidden fixed bottom-36 right-3 sm:right-auto sm:bottom-24 sm:left-1/2 sm:-translate-x-1/2 max-w-[190px] sm:max-w-none z-30 glass-panel rounded-full px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-amber-100 border border-amber-200/40 shadow-lg cursor-pointer hover:bg-white/15 transition text-center">
     按 <kbd class="px-1.5 py-0.5 rounded bg-rose-400/40 text-white mx-0.5">E</kbd> 或点击：<span id="interact-target-name">互动</span>
   </div>
 
-  <div id="dialogue-box" class="hidden fixed bottom-36 sm:bottom-16 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-2xl px-4 py-3 w-[min(92vw,420px)] border border-rose-200/40 shadow-2xl">
+  <div id="dialogue-box" class="hidden fixed bottom-36 sm:bottom-16 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-2xl px-4 py-3 w-[min(92vw,440px)] border border-rose-200/40 shadow-2xl">
     <div class="flex items-center justify-between mb-1">
       <span id="dialogue-speaker" class="text-xs font-bold text-amber-200">🌸 蛋蛋公主</span>
       <button id="dialogue-close" class="text-xs text-slate-300 hover:text-white px-1.5 cursor-pointer">✕</button>
@@ -268,21 +246,22 @@
     <p id="dialogue-text" class="text-xs sm:text-sm text-rose-50 leading-relaxed"></p>
   </div>
 
-  <!-- On-Screen Cozy Controls (Touch / Mouse D-Pad + Magic Button, Bottom-Right) -->
-  <div id="mobile-controls" class="fixed bottom-4 right-2.5 sm:bottom-16 sm:right-3 z-20 flex items-end gap-2 sm:gap-2.5">
-    <div class="grid grid-cols-3 gap-1 w-28 h-28 glass-panel rounded-2xl p-1.5">
-      <div></div>
-      <button data-dir="up" class="dpad-btn rounded-lg bg-white/10 hover:bg-white/25 active:bg-rose-400/50 text-sm font-bold flex items-center justify-center cursor-pointer">▲</button>
-      <div></div>
-      <button data-dir="left" class="dpad-btn rounded-lg bg-white/10 hover:bg-white/25 active:bg-rose-400/50 text-sm font-bold flex items-center justify-center cursor-pointer">◀</button>
-      <button id="btn-interact-action" class="rounded-lg bg-rose-400/40 hover:bg-rose-400/60 text-[11px] font-semibold flex items-center justify-center cursor-pointer" title="与附近人物/城堡大门互动 (E)">互动</button>
-      <button data-dir="right" class="dpad-btn rounded-lg bg-white/10 hover:bg-white/25 active:bg-rose-400/50 text-sm font-bold flex items-center justify-center cursor-pointer">▶</button>
-      <div></div>
-      <button data-dir="down" class="dpad-btn rounded-lg bg-white/10 hover:bg-white/25 active:bg-rose-400/50 text-sm font-bold flex items-center justify-center cursor-pointer">▼</button>
-      <div></div>
+  <!-- Left-Hand Smooth 360° Virtual Analog Joystick (Bottom-Left) -->
+  <div id="virtual-joystick" class="fixed bottom-4 left-3 sm:bottom-6 sm:left-4 z-20 touch-none select-none">
+    <div id="joystick-pad" class="relative w-28 h-28 rounded-full glass-panel border-2 border-rose-200/35 flex items-center justify-center shadow-2xl touch-none cursor-pointer">
+      <div class="w-16 h-16 rounded-full border border-white/15 pointer-events-none"></div>
+      <div id="joystick-knob" class="absolute w-11 h-11 rounded-full bg-gradient-to-br from-rose-300 via-pink-400 to-amber-300 border-2 border-white/85 shadow-lg pointer-events-none transition-transform duration-75"></div>
     </div>
-    <button id="btn-rose-magic" class="glass-panel rounded-2xl px-3 py-3 text-xs font-semibold text-amber-100 hover:bg-rose-400/35 active:scale-95 transition flex flex-col items-center gap-0.5 border border-rose-200/35 cursor-pointer" title="施放玫瑰祝福 (空格)">
-      <span class="text-base">✨</span>
+  </div>
+
+  <!-- Right-Hand Action Buttons (Bottom-Right, leaving entire upper/right area free to look-drag!) -->
+  <div id="mobile-actions" class="fixed bottom-4 right-3 sm:bottom-6 sm:right-4 z-20 flex flex-col items-end gap-2">
+    <div class="flex items-center gap-2">
+      <button id="btn-emote-cycle" class="glass-panel rounded-2xl px-3 py-2 text-xs font-semibold text-amber-100 hover:bg-white/20 active:scale-95 transition border border-white/20 cursor-pointer" title="切换角色表情">😊 表情</button>
+      <button id="btn-interact-action" class="glass-panel rounded-2xl px-3.5 py-2 text-xs font-semibold text-white bg-rose-400/50 hover:bg-rose-400/70 active:scale-95 transition border border-rose-200/45 cursor-pointer" title="与附近人物/建筑互动 (E)">💬 互动</button>
+    </div>
+    <button id="btn-rose-magic" class="glass-panel rounded-2xl px-4 py-2.5 text-xs font-semibold text-amber-100 bg-gradient-to-r from-rose-500/45 to-amber-400/40 hover:brightness-110 active:scale-95 transition flex items-center gap-1.5 border border-rose-200/40 shadow-lg cursor-pointer" title="施放玫瑰祝福 (空格)">
+      <span>✨</span>
       <span>玫瑰祝福</span>
     </button>
   </div>
@@ -290,9 +269,131 @@
   <!-- Treasure Hunt Live HUD -->
   <div id="treasure-hud" class="hidden fixed top-[210px] sm:top-32 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-full px-4 py-2 flex items-center gap-3 text-xs border border-amber-200/45 shadow-xl whitespace-nowrap">
     <span class="font-semibold text-amber-200">🌹 寻宝：<span id="treasure-progress">0 / 8</span></span>
-    <span class="text-rose-200">⏱ <span id="treasure-timer">75s</span></span>
-    <span id="treasure-compass" class="text-slate-200 hidden sm:inline">寻找附近金玫瑰</span>
+    <span class="text-rose-200">⏱ <span id="treasure-timer">90s</span></span>
+    <span id="treasure-compass" class="text-slate-100 font-medium">🧭 寻找附近金玫瑰</span>
     <button id="btn-exit-treasure" class="px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[11px] cursor-pointer">退出</button>
+  </div>
+
+  <!-- Character DIY Wardrobe, Hair, Headwear & Makeup Studio Modal -->
+  <div id="wardrobe-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4">
+    <div class="glass-panel rounded-3xl max-w-lg w-full max-h-[86vh] overflow-y-auto scrollbar-thin p-4 sm:p-5 border border-rose-200/35 shadow-2xl flex flex-col gap-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base sm:text-lg font-bold text-amber-100">👗 王室装扮 DIY 工作室</h3>
+        <button id="btn-close-wardrobe" class="text-slate-300 hover:text-white px-2 py-1 cursor-pointer">✕</button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-rose-200 shrink-0">装扮角色：</span>
+        <select id="wardrobe-role-select" class="flex-1 bg-slate-900/85 text-xs sm:text-sm text-amber-100 rounded-xl border border-white/20 px-2.5 py-1.5 cursor-pointer">
+          <option value="queen">👑 wxy女王</option>
+          <option value="shangze">🦁 黄尚泽王子</option>
+          <option value="dandan">🌸 蛋蛋公主</option>
+          <option value="wenxing">⚔ 潘文鑫王子</option>
+          <option value="shanshan">💎 珊珊公主</option>
+          <option value="jin">🌟 金王子</option>
+          <option value="gardener">🌷 玫瑰花匠爷爷</option>
+          <option value="messenger">🕊 宫廷小信使</option>
+        </select>
+        <button id="btn-reset-wardrobe" class="text-xs px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 cursor-pointer shrink-0">还原默认</button>
+      </div>
+
+      <!-- Ready-made Outfit Presets -->
+      <div>
+        <div class="text-[11px] font-semibold text-rose-200/85 mb-1.5">✨ 一键换装套装（精选现成主题服饰）</div>
+        <div id="wardrobe-presets" class="grid grid-cols-2 gap-1.5"></div>
+      </div>
+
+      <!-- 3D Hair & Headwear & Cape -->
+      <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+        <div>
+          <label class="text-[11px] text-slate-300 block mb-1">💇 3D 发型</label>
+          <select id="wardrobe-hair-style" class="w-full bg-slate-900/85 text-xs text-slate-100 rounded-lg border border-white/15 px-2 py-1.5 cursor-pointer">
+            <option value="long_straight">丝滑长直发</option>
+            <option value="twin_tails">双马尾甜心</option>
+            <option value="royal_updo">高贵盘发</option>
+            <option value="prince_short">帅气短发</option>
+            <option value="wavy_bob">俏皮微卷波波</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[11px] text-slate-300 block mb-1">🎩 头饰 / 发冠</label>
+          <select id="wardrobe-hat-style" class="w-full bg-slate-900/85 text-xs text-slate-100 rounded-lg border border-white/15 px-2 py-1.5 cursor-pointer">
+            <option value="default">角色专属默认</option>
+            <option value="kuromi_ears">😈 紫粉库洛米恶魔耳</option>
+            <option value="crown">👑 皇室宝石王冠</option>
+            <option value="rose_wreath">🌸 唯美玫瑰花环</option>
+            <option value="star_tiara">💎 星辰蓝宝发冠</option>
+            <option value="pearl_band">🤍 珍珠发箍</option>
+            <option value="straw_hat">👒 浪漫花园草帽</option>
+            <option value="none">不戴头饰</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Custom Color DIY Swatches -->
+      <div class="flex flex-col gap-2 pt-2 border-t border-white/10">
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-slate-200">主礼服 / 服装配色</span>
+          <div class="flex items-center gap-1.5">
+            <button data-diy-field="outfitColor" data-diy-val="#6b122b" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#6b122b"></button>
+            <button data-diy-field="outfitColor" data-diy-val="#9b66e8" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#9b66e8"></button>
+            <button data-diy-field="outfitColor" data-diy-val="#f0a6be" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#f0a6be"></button>
+            <button data-diy-field="outfitColor" data-diy-val="#7cb8f8" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#7cb8f8"></button>
+            <button data-diy-field="outfitColor" data-diy-val="#f4ecd6" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#f4ecd6"></button>
+            <button data-diy-field="outfitColor" data-diy-val="#1b2038" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#1b2038"></button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-slate-200">滚边饰带 / 发色</span>
+          <div class="flex items-center gap-1.5">
+            <button data-diy-field="hairColor" data-diy-val="#1d1720" title="乌黑" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#1d1720"></button>
+            <button data-diy-field="hairColor" data-diy-val="#6b3e24" title="栗棕" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#6b3e24"></button>
+            <button data-diy-field="hairColor" data-diy-val="#e0b252" title="童话金" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#e0b252"></button>
+            <button data-diy-field="hairColor" data-diy-val="#c494f6" title="梦幻紫" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#c494f6"></button>
+            <button data-diy-field="hairColor" data-diy-val="#f49ac2" title="樱花粉" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#f49ac2"></button>
+            <button data-diy-field="hairColor" data-diy-val="#f5f5fa" title="月光银" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#f5f5fa"></button>
+          </div>
+        </div>
+        <label class="flex items-center justify-between text-xs cursor-pointer">
+          <span class="text-slate-200">🦋 佩戴飘逸披风</span>
+          <input id="wardrobe-cape-toggle" type="checkbox" checked class="accent-rose-400 w-4 h-4 cursor-pointer" />
+        </label>
+      </div>
+
+      <!-- DIY Makeup -->
+      <div class="flex flex-col gap-2 pt-2 border-t border-white/10">
+        <div class="text-[11px] font-semibold text-rose-200/85">💄 精致妆容 DIY（美瞳 / 唇色 / 腮红贴纸）</div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-slate-200">美瞳眸色</span>
+          <div class="flex items-center gap-1.5">
+            <button data-diy-field="eyeColor" data-diy-val="#683858" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#683858"></button>
+            <button data-diy-field="eyeColor" data-diy-val="#7e52c8" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#7e52c8"></button>
+            <button data-diy-field="eyeColor" data-diy-val="#3876cc" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#3876cc"></button>
+            <button data-diy-field="eyeColor" data-diy-val="#8a6224" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#8a6224"></button>
+            <button data-diy-field="eyeColor" data-diy-val="#d85484" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#d85484"></button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-slate-200">口红唇色</span>
+          <div class="flex items-center gap-1.5">
+            <button data-diy-field="lipColor" data-diy-val="#c93855" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#c93855"></button>
+            <button data-diy-field="lipColor" data-diy-val="#eb6c88" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#eb6c88"></button>
+            <button data-diy-field="lipColor" data-diy-val="#d84fa0" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#d84fa0"></button>
+            <button data-diy-field="lipColor" data-diy-val="#f2846c" class="w-5 h-5 rounded-full border border-white/70 cursor-pointer" style="background:#f2846c"></button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-slate-200">腮红 / 脸颊贴饰</span>
+          <select id="wardrobe-blush-style" class="bg-slate-900/85 text-xs text-slate-100 rounded-lg border border-white/15 px-2 py-1 cursor-pointer">
+            <option value="rosy">元气红润</option>
+            <option value="hearts">💖 双颊爱心贴</option>
+            <option value="star_gem">💎 额心星钻贴</option>
+            <option value="soft">淡雅微醺</option>
+            <option value="none">清透素颜</option>
+          </select>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Mini-Game Hub Modal -->
@@ -388,7 +489,7 @@
   </div>
 
   <!-- Toast Celebration Banner -->
-  <div id="cozy-toast" class="hidden fixed top-[164px] sm:top-20 left-1/2 -translate-x-1/2 z-40 glass-panel rounded-full px-4 py-1.5 sm:px-5 sm:py-2 text-xs sm:text-sm font-medium text-amber-100 border border-amber-300/50 shadow-xl text-center max-w-[90vw]"></div>
+  <div id="cozy-toast" class="hidden fixed top-[184px] sm:top-32 left-1/2 -translate-x-1/2 z-40 glass-panel rounded-full px-4 py-1.5 sm:px-5 sm:py-2 text-xs sm:text-sm font-medium text-amber-100 border border-amber-300/50 shadow-xl text-center max-w-[90vw]"></div>
 
   <script type="module" src="/src/main.ts"></script>
 </body>

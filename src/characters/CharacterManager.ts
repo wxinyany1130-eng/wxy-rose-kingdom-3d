@@ -3,13 +3,27 @@ import type { PbrMaterialLibrary } from '../materials/PbrMaterialLibrary';
 import type { CollisionWorld } from '../scene/CollisionSystem';
 import type { StrollPathsBundle } from '../scene/StrollPaths';
 import { addMesh } from '../scene/GeometryFactories';
-import type { CharacterRole, ControlMode, PlayableRole, RoomId, SceneZone } from '../types';
+import type {
+  CharacterCustomStyle,
+  CharacterRole,
+  ControlMode,
+  ExpressionType,
+  HairStyleId,
+  HatStyleId,
+  PlayableRole,
+  RoomId,
+  SceneZone,
+} from '../types';
 import { getRoomAtPosition, ROOM_SPAWNS } from '../scene/CastleInterior';
 import { CharacterRig, type RigJoints } from './CharacterRig';
 import {
   buildExpressiveHead,
+  createEmoteIconSprite,
   createNameplateSprite,
   createSpeechBubbleSprite,
+  getDefaultMakeupForRole,
+  type EmoteIconHandle,
+  type ExpressiveHeadHandle,
   type SpeechBubbleHandle,
 } from './FaceAndHeadBuilder';
 
@@ -23,6 +37,8 @@ export interface RoleMetadata {
   partner?: PlayableRole;
   homeRoom: RoomId;
   radius: number;
+  defaultHat: Exclude<HatStyleId, 'default' | 'none'>;
+  defaultHair: HairStyleId;
 }
 
 export const ROLE_META: Record<PlayableRole, RoleMetadata> = {
@@ -36,6 +52,8 @@ export const ROLE_META: Record<PlayableRole, RoleMetadata> = {
     partner: 'shangze',
     homeRoom: 'suite_queen',
     radius: 0.92,
+    defaultHat: 'crown',
+    defaultHair: 'royal_updo',
   },
   shangze: {
     role: 'shangze',
@@ -47,6 +65,8 @@ export const ROLE_META: Record<PlayableRole, RoleMetadata> = {
     partner: 'queen',
     homeRoom: 'suite_queen',
     radius: 0.78,
+    defaultHat: 'crown',
+    defaultHair: 'prince_short',
   },
   dandan: {
     role: 'dandan',
@@ -58,6 +78,8 @@ export const ROLE_META: Record<PlayableRole, RoleMetadata> = {
     partner: 'wenxing',
     homeRoom: 'suite_dandan',
     radius: 0.85,
+    defaultHat: 'rose_wreath',
+    defaultHair: 'long_straight',
   },
   wenxing: {
     role: 'wenxing',
@@ -69,6 +91,8 @@ export const ROLE_META: Record<PlayableRole, RoleMetadata> = {
     partner: 'dandan',
     homeRoom: 'suite_dandan',
     radius: 0.76,
+    defaultHat: 'pearl_band',
+    defaultHair: 'prince_short',
   },
   shanshan: {
     role: 'shanshan',
@@ -80,6 +104,8 @@ export const ROLE_META: Record<PlayableRole, RoleMetadata> = {
     partner: 'jin',
     homeRoom: 'suite_shanshan',
     radius: 0.85,
+    defaultHat: 'star_tiara',
+    defaultHair: 'twin_tails',
   },
   jin: {
     role: 'jin',
@@ -91,6 +117,8 @@ export const ROLE_META: Record<PlayableRole, RoleMetadata> = {
     partner: 'shanshan',
     homeRoom: 'suite_shanshan',
     radius: 0.76,
+    defaultHat: 'crown',
+    defaultHair: 'prince_short',
   },
   gardener: {
     role: 'gardener',
@@ -101,6 +129,8 @@ export const ROLE_META: Record<PlayableRole, RoleMetadata> = {
     bubbleBorder: 'rgba(176, 238, 186, 0.94)',
     homeRoom: 'garden',
     radius: 0.62,
+    defaultHat: 'straw_hat',
+    defaultHair: 'prince_short',
   },
   messenger: {
     role: 'messenger',
@@ -111,16 +141,33 @@ export const ROLE_META: Record<PlayableRole, RoleMetadata> = {
     bubbleBorder: 'rgba(255, 202, 240, 0.94)',
     homeRoom: 'garden',
     radius: 0.6,
+    defaultHat: 'pearl_band',
+    defaultHair: 'wavy_bob',
   },
 };
+
+export interface CustomizableMaterials {
+  outfitMat: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial;
+  accentMat: THREE.MeshStandardMaterial;
+  capeMat: THREE.MeshStandardMaterial;
+  hairMat: THREE.MeshStandardMaterial;
+}
 
 export interface ActorInstance {
   role: PlayableRole;
   meta: RoleMetadata;
   group: THREE.Group;
   rig: CharacterRig;
+  headHandle: ExpressiveHeadHandle;
   nameplate: THREE.Sprite;
   speechBubble: SpeechBubbleHandle;
+  emote: EmoteIconHandle;
+  customMats: CustomizableMaterials;
+  hairGroups: Record<HairStyleId, THREE.Group>;
+  hatGroups: Record<Exclude<HatStyleId, 'default' | 'none'>, THREE.Group>;
+  capeObj?: THREE.Object3D;
+  defaultStyle: CharacterCustomStyle;
+  currentStyle: CharacterCustomStyle;
   zone: SceneZone;
   walkSpeed: number;
   exteriorLoop: [number, number][];
@@ -131,6 +178,7 @@ export interface ActorInstance {
   walkSegmentTimer: number;
   chatTargetRole: PlayableRole | null;
   chatTimer: number;
+  exprTimer: number;
   animPhase: number;
   poseState: {
     spinePitch: number;
@@ -166,6 +214,15 @@ export interface CharacterManagerHandle {
   gatherAllToZone: (zone: SceneZone) => void;
   setChatPair: (a: PlayableRole, b: PlayableRole, durationSec: number) => void;
   showBubble: (role: PlayableRole, text: string, durationSec?: number) => void;
+  triggerExpression: (
+    role: PlayableRole,
+    expr: ExpressionType,
+    icon?: string,
+    durationSec?: number
+  ) => void;
+  applyCustomStyle: (role: PlayableRole, style: Partial<CharacterCustomStyle>) => CharacterCustomStyle;
+  getCustomStyle: (role: PlayableRole) => CharacterCustomStyle;
+  resetCustomStyle: (role: PlayableRole) => CharacterCustomStyle;
   update: (
     simDt: number,
     simElapsed: number,
@@ -197,17 +254,188 @@ export function createCharacterManager(
   intCollision: CollisionWorld,
   strollPaths: StrollPathsBundle
 ): CharacterManagerHandle {
+  const buildHairVariants = (
+    head: THREE.Group,
+    hairMat: THREE.Material
+  ): {
+    hairGroups: Record<HairStyleId, THREE.Group>;
+    hairBackRef: THREE.Group;
+  } => {
+    const hairGroups = {} as Record<HairStyleId, THREE.Group>;
+
+    // 1. long_straight
+    const gLong = new THREE.Group();
+    addMesh(gLong, new THREE.SphereGeometry(0.304, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat, 0, 0.06, -0.05, -0.23, 0, 0);
+    addMesh(gLong, new THREE.SphereGeometry(0.135, 10, 8), hairMat, -0.14, 0.19, 0.16);
+    addMesh(gLong, new THREE.SphereGeometry(0.135, 10, 8), hairMat, 0.14, 0.19, 0.16);
+    const backLong = addMesh(gLong, new THREE.ConeGeometry(0.36, 1.15, 14), hairMat, 0, -0.45, -0.24, 0.24, 0, 0);
+    backLong.scale.set(1.06, 1, 0.58);
+    addMesh(gLong, new THREE.ConeGeometry(0.095, 0.46, 8), hairMat, -0.23, -0.24, 0.06, 0.04, 0, 0.14);
+    addMesh(gLong, new THREE.ConeGeometry(0.095, 0.46, 8), hairMat, 0.23, -0.24, 0.06, 0.04, 0, -0.14);
+    head.add(gLong);
+    hairGroups.long_straight = gLong;
+
+    // 2. twin_tails
+    const gTwin = new THREE.Group();
+    addMesh(gTwin, new THREE.SphereGeometry(0.302, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat, 0, 0.06, -0.05, -0.2, 0, 0);
+    addMesh(gTwin, new THREE.SphereGeometry(0.13, 10, 8), hairMat, -0.13, 0.19, 0.16);
+    addMesh(gTwin, new THREE.SphereGeometry(0.13, 10, 8), hairMat, 0.13, 0.19, 0.16);
+    [-1, 1].forEach((side) => {
+      addMesh(gTwin, new THREE.SphereGeometry(0.12, 10, 8), hairMat, side * 0.3, 0.08, -0.08);
+      addMesh(gTwin, new THREE.ConeGeometry(0.15, 0.85, 10), hairMat, side * 0.36, -0.35, -0.1, 0.08, 0, side * 0.28);
+    });
+    head.add(gTwin);
+    hairGroups.twin_tails = gTwin;
+
+    // 3. royal_updo
+    const gUpdo = new THREE.Group();
+    addMesh(gUpdo, new THREE.SphereGeometry(0.304, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat, 0, 0.06, -0.05, -0.22, 0, 0);
+    addMesh(gUpdo, new THREE.SphereGeometry(0.19, 14, 12), hairMat, 0, 0.28, -0.18);
+    addMesh(gUpdo, new THREE.SphereGeometry(0.135, 10, 8), hairMat, -0.14, 0.19, 0.16);
+    addMesh(gUpdo, new THREE.SphereGeometry(0.135, 10, 8), hairMat, 0.14, 0.19, 0.16);
+    addMesh(gUpdo, new THREE.ConeGeometry(0.28, 0.72, 12), hairMat, 0, -0.26, -0.24, 0.22, 0, 0);
+    head.add(gUpdo);
+    hairGroups.royal_updo = gUpdo;
+
+    // 4. prince_short
+    const gShort = new THREE.Group();
+    addMesh(gShort, new THREE.SphereGeometry(0.296, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat, 0, 0.06, -0.04, -0.2, 0, 0);
+    addMesh(gShort, new THREE.SphereGeometry(0.16, 10, 8), hairMat, 0.1, 0.22, 0.16);
+    addMesh(gShort, new THREE.SphereGeometry(0.14, 10, 8), hairMat, -0.11, 0.2, 0.14);
+    head.add(gShort);
+    hairGroups.prince_short = gShort;
+
+    // 5. wavy_bob
+    const gBob = new THREE.Group();
+    addMesh(gBob, new THREE.SphereGeometry(0.305, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.64), hairMat, 0, 0.06, -0.05, -0.16, 0, 0);
+    addMesh(gBob, new THREE.SphereGeometry(0.16, 10, 8), hairMat, -0.24, -0.08, -0.02);
+    addMesh(gBob, new THREE.SphereGeometry(0.16, 10, 8), hairMat, 0.24, -0.08, -0.02);
+    addMesh(gBob, new THREE.SphereGeometry(0.22, 12, 10), hairMat, 0, -0.08, -0.22);
+    head.add(gBob);
+    hairGroups.wavy_bob = gBob;
+
+    return { hairGroups, hairBackRef: gLong };
+  };
+
+  const buildHatVariants = (
+    head: THREE.Group,
+    accentMat: THREE.Material
+  ): Record<Exclude<HatStyleId, 'default' | 'none'>, THREE.Group> => {
+    const hatGroups = {} as Record<Exclude<HatStyleId, 'default' | 'none'>, THREE.Group>;
+
+    // 1. crown
+    const hCrown = new THREE.Group();
+    addMesh(hCrown, new THREE.TorusGeometry(0.195, 0.034, 8, 20), accentMat, 0, 0.28, 0.03, Math.PI / 2 - 0.14, 0, 0);
+    for (let cp = 0; cp < 5; cp++) {
+      const ca = -Math.PI * 0.4 + (cp / 4) * Math.PI * 0.8;
+      const ch = cp === 2 ? 0.28 : 0.19;
+      addMesh(hCrown, new THREE.ConeGeometry(0.04, ch, 6), accentMat, Math.sin(ca) * 0.185, 0.3 + ch * 0.5, Math.cos(ca) * 0.185 + 0.02);
+      if (cp % 2 === 0) {
+        addMesh(hCrown, new THREE.OctahedronGeometry(0.034, 0), cp === 2 ? mats.jewelRuby : mats.jewelSapphire, Math.sin(ca) * 0.185, 0.32 + ch, Math.cos(ca) * 0.185 + 0.02);
+      }
+    }
+    head.add(hCrown);
+    hatGroups.crown = hCrown;
+
+    // 2. kuromi_ears
+    const hKuromi = new THREE.Group();
+    addMesh(hKuromi, new THREE.TorusGeometry(0.24, 0.04, 8, 20), mats.kuromiBlack, 0, 0.22, -0.02, Math.PI / 2 - 0.1, 0, 0);
+    [-1, 1].forEach((side) => {
+      const ear = addMesh(hKuromi, new THREE.ConeGeometry(0.11, 0.44, 10), mats.kuromiBlack, side * 0.22, 0.44, 0, 0, 0, -side * 0.36);
+      ear.scale.z = 0.72;
+      addMesh(hKuromi, new THREE.SphereGeometry(0.062, 8, 8), mats.kuromiPink, side * 0.3, 0.63, 0);
+    });
+    addMesh(hKuromi, new THREE.SphereGeometry(0.06, 8, 8), mats.kuromiPink, 0, 0.26, 0.22);
+    head.add(hKuromi);
+    hatGroups.kuromi_ears = hKuromi;
+
+    // 3. rose_wreath
+    const hWreath = new THREE.Group();
+    addMesh(hWreath, new THREE.TorusGeometry(0.24, 0.032, 8, 20), mats.hedgeLight, 0, 0.22, 0, Math.PI / 2 - 0.14, 0, 0);
+    [-0.16, 0, 0.16].forEach((rx, idx) => {
+      const r = addMesh(hWreath, sharedRoseGeo, idx === 1 ? mats.roseRed : mats.rosePink, rx, 0.26, 0.21 - Math.abs(rx) * 0.3);
+      r.scale.setScalar(0.32);
+    });
+    head.add(hWreath);
+    hatGroups.rose_wreath = hWreath;
+
+    // 4. star_tiara
+    const hStar = new THREE.Group();
+    addMesh(hStar, new THREE.TorusGeometry(0.195, 0.03, 8, 20), accentMat, 0, 0.27, 0.03, Math.PI / 2 - 0.14, 0, 0);
+    addMesh(hStar, new THREE.OctahedronGeometry(0.085, 0), mats.jewelSapphire, 0, 0.4, 0.18);
+    addMesh(hStar, new THREE.OctahedronGeometry(0.048, 0), mats.jewelPearl, -0.12, 0.35, 0.14);
+    addMesh(hStar, new THREE.OctahedronGeometry(0.048, 0), mats.jewelPearl, 0.12, 0.35, 0.14);
+    head.add(hStar);
+    hatGroups.star_tiara = hStar;
+
+    // 5. pearl_band
+    const hPearl = new THREE.Group();
+    addMesh(hPearl, new THREE.TorusGeometry(0.24, 0.025, 8, 20), accentMat, 0, 0.2, 0.02, Math.PI / 2 - 0.14, 0, 0);
+    [-0.15, -0.07, 0, 0.07, 0.15].forEach((px) => {
+      addMesh(hPearl, new THREE.SphereGeometry(0.032, 8, 8), mats.jewelPearl, px, 0.24, 0.23 - Math.abs(px) * 0.25);
+    });
+    head.add(hPearl);
+    hatGroups.pearl_band = hPearl;
+
+    // 6. straw_hat
+    const hStraw = new THREE.Group();
+    addMesh(hStraw, new THREE.CylinderGeometry(0.5, 0.54, 0.07, 16), mats.strawHat, 0, 0.24, 0);
+    addMesh(hStraw, new THREE.CylinderGeometry(0.25, 0.29, 0.22, 14), mats.strawHat, 0, 0.38, 0);
+    addMesh(hStraw, sharedRoseGeo, mats.roseRed, 0.26, 0.32, 0.2).scale.setScalar(0.36);
+    head.add(hStraw);
+    hatGroups.straw_hat = hStraw;
+
+    return hatGroups;
+  };
+
+  const applyVisibilityStyle = (
+    actor: ActorInstance,
+    style: CharacterCustomStyle
+  ) => {
+    actor.customMats.outfitMat.color.set(style.outfitColor);
+    actor.customMats.accentMat.color.set(style.accentColor);
+    actor.customMats.capeMat.color.set(style.capeColor);
+    actor.customMats.hairMat.color.set(style.hairColor);
+
+    if (actor.capeObj) {
+      actor.capeObj.visible = style.capeEnabled;
+    }
+
+    (Object.keys(actor.hairGroups) as HairStyleId[]).forEach((hid) => {
+      actor.hairGroups[hid].visible = hid === style.hairStyle;
+    });
+
+    const activeHat = style.hatStyle === 'default' ? actor.meta.defaultHat : style.hatStyle;
+    (Object.keys(actor.hatGroups) as Exclude<HatStyleId, 'default' | 'none'>[]).forEach((ht) => {
+      actor.hatGroups[ht].visible = ht === activeHat;
+    });
+
+    actor.headHandle.setMakeup({
+      eyeColor: style.eyeColor,
+      lipColor: style.lipColor,
+      blushStyle: style.blushStyle,
+      eyeshadowColor: style.eyeshadowColor,
+    });
+  };
+
   const buildFemaleRoyal = (opts: {
-    role: CharacterRole;
-    gownMat: THREE.Material;
-    trimMat: THREE.Material;
-    hairMat: THREE.Material;
-    capeMat?: THREE.Material;
+    role: PlayableRole;
+    gownMat: THREE.MeshPhysicalMaterial;
+    trimMat: THREE.MeshStandardMaterial;
+    hairMat: THREE.MeshStandardMaterial;
+    capeMat: THREE.MeshStandardMaterial;
     skirtScale: number;
-    crownKind: 'queen' | 'princess' | 'star';
+    capeEnabled: boolean;
     nameY: number;
     seed: number;
   }) => {
+    const customMats: CustomizableMaterials = {
+      outfitMat: opts.gownMat.clone(),
+      accentMat: opts.trimMat.clone(),
+      capeMat: opts.capeMat.clone(),
+      hairMat: opts.hairMat.clone(),
+    };
+
     const group = new THREE.Group();
     const proc = new THREE.Group();
     group.add(proc);
@@ -226,39 +454,37 @@ export function createCharacterManager(
     ];
     const skirt = new THREE.Group();
     hips.add(skirt);
-    addMesh(skirt, new THREE.LatheGeometry(pts, 28), opts.gownMat, 0, 0, 0);
-    addMesh(skirt, new THREE.TorusGeometry(1.04 * s, 0.045, 8, 28), mats.gold, 0, 0.06, 0, Math.PI / 2, 0, 0);
-    addMesh(skirt, new THREE.TorusGeometry(0.7 * s, 0.036, 8, 24), opts.trimMat, 0, 1.02 * s, 0, Math.PI / 2, 0, 0);
+    addMesh(skirt, new THREE.LatheGeometry(pts, 28), customMats.outfitMat, 0, 0, 0);
+    // Double lace hem trims & satin waist bow
+    addMesh(skirt, new THREE.TorusGeometry(1.04 * s, 0.048, 8, 28), customMats.accentMat, 0, 0.06, 0, Math.PI / 2, 0, 0);
+    addMesh(skirt, new THREE.TorusGeometry(0.92 * s, 0.028, 8, 28), mats.jewelPearl, 0, 0.48 * s, 0, Math.PI / 2, 0, 0);
+    addMesh(skirt, new THREE.TorusGeometry(0.7 * s, 0.036, 8, 24), customMats.accentMat, 0, 1.02 * s, 0, Math.PI / 2, 0, 0);
 
     const spine = new THREE.Group();
     spine.position.set(0, 1.94 * s, 0);
     hips.add(spine);
-    addMesh(spine, new THREE.TorusGeometry(0.25 * s, 0.038, 8, 20), mats.gold, 0, 0.02, 0, Math.PI / 2, 0, 0);
-    addMesh(
-      spine,
-      new THREE.OctahedronGeometry(0.058, 0),
-      opts.crownKind === 'star' ? mats.jewelSapphire : mats.jewelRuby,
-      0,
-      0.52 * s,
-      0.2 * s
-    );
+    addMesh(spine, new THREE.TorusGeometry(0.25 * s, 0.04, 8, 20), customMats.accentMat, 0, 0.02, 0, Math.PI / 2, 0, 0);
+    // Waist bow behind/front + bodice pendant
+    addMesh(spine, new THREE.SphereGeometry(0.065, 8, 8), customMats.accentMat, 0, 0.02, -0.26 * s);
+    addMesh(spine, new THREE.BoxGeometry(0.24, 0.12, 0.06), customMats.accentMat, -0.1, 0.02, -0.28 * s, 0, 0.25, 0.2);
+    addMesh(spine, new THREE.BoxGeometry(0.24, 0.12, 0.06), customMats.accentMat, 0.1, 0.02, -0.28 * s, 0, -0.25, -0.2);
+    addMesh(spine, new THREE.OctahedronGeometry(0.058, 0), mats.jewelRuby, 0, 0.52 * s, 0.2 * s);
 
-    let cape: THREE.Group | undefined;
-    if (opts.capeMat) {
-      cape = new THREE.Group();
-      cape.position.set(0, 0.54 * s, -0.19);
-      const capeGeo = new THREE.ConeGeometry(1.24 * s, 2.32 * s, 16, 1, true, Math.PI * 0.55, Math.PI * 0.9);
-      addMesh(cape, capeGeo, opts.capeMat, 0, -1.16 * s, -0.05);
-      spine.add(cape);
-    }
+    const cape = new THREE.Group();
+    cape.position.set(0, 0.54 * s, -0.19);
+    const capeGeo = new THREE.ConeGeometry(1.24 * s, 2.32 * s, 16, 1, true, Math.PI * 0.55, Math.PI * 0.9);
+    addMesh(cape, capeGeo, customMats.capeMat, 0, -1.16 * s, -0.05);
+    cape.visible = opts.capeEnabled;
+    spine.add(cape);
 
     const buildArm = (side: -1 | 1) => {
       const arm = new THREE.Group();
       arm.position.set(side * 0.3, 0.48 * s, 0.02);
-      addMesh(arm, new THREE.SphereGeometry(0.145, 10, 8), opts.trimMat, 0, 0, 0);
-      addMesh(arm, new THREE.CylinderGeometry(0.06, 0.05, 0.4, 8), opts.gownMat, side * 0.02, -0.2, 0.02);
+      addMesh(arm, new THREE.SphereGeometry(0.145, 10, 8), customMats.accentMat, 0, 0, 0);
+      addMesh(arm, new THREE.CylinderGeometry(0.06, 0.05, 0.4, 8), customMats.outfitMat, side * 0.02, -0.2, 0.02);
       const forearm = new THREE.Group();
       forearm.position.set(side * 0.03, -0.39, 0.04);
+      addMesh(forearm, new THREE.TorusGeometry(0.058, 0.02, 6, 10), customMats.accentMat, 0, 0, 0, Math.PI / 2, 0, 0);
       addMesh(forearm, new THREE.CylinderGeometry(0.048, 0.04, 0.36, 8), mats.skin, 0, -0.18, 0.03);
       addMesh(forearm, new THREE.SphereGeometry(0.052, 8, 8), mats.skin, 0, -0.37, 0.05);
       arm.add(forearm);
@@ -278,68 +504,8 @@ export function createCharacterManager(
     head.position.set(0, 0.32, 0);
     neck.add(head);
 
-    addMesh(
-      head,
-      new THREE.SphereGeometry(0.304, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.62),
-      opts.hairMat,
-      0,
-      0.06,
-      -0.05,
-      -0.23,
-      0,
-      0
-    );
-    addMesh(head, new THREE.SphereGeometry(0.135, 10, 8), opts.hairMat, -0.14, 0.19, 0.16);
-    addMesh(head, new THREE.SphereGeometry(0.135, 10, 8), opts.hairMat, 0.14, 0.19, 0.16);
-
-    const hairBack = new THREE.Group();
-    hairBack.position.set(0, -0.02, -0.2);
-    const hbMesh = addMesh(hairBack, new THREE.ConeGeometry(0.36, 1.15, 14), opts.hairMat, 0, -0.45, -0.08, 0.24, 0, 0);
-    hbMesh.scale.set(1.06, 1, 0.58);
-    head.add(hairBack);
-
-    const hairLeft = new THREE.Group();
-    hairLeft.position.set(-0.23, -0.03, 0.05);
-    addMesh(hairLeft, new THREE.ConeGeometry(0.095, 0.46, 8), opts.hairMat, 0, -0.22, 0.02, 0.04, 0, 0.14);
-    head.add(hairLeft);
-
-    const hairRight = new THREE.Group();
-    hairRight.position.set(0.23, -0.03, 0.05);
-    addMesh(hairRight, new THREE.ConeGeometry(0.095, 0.46, 8), opts.hairMat, 0, -0.22, 0.02, 0.04, 0, -0.14);
-    head.add(hairRight);
-
-    // Crown / Tiara
-    addMesh(
-      head,
-      new THREE.TorusGeometry(0.195, 0.034, 8, 20),
-      opts.crownKind === 'star' ? mats.gold : mats.roseGold,
-      0,
-      0.28,
-      0.03,
-      Math.PI / 2 - 0.14,
-      0,
-      0
-    );
-    if (opts.crownKind === 'queen') {
-      for (let cp = 0; cp < 5; cp++) {
-        const ca = -Math.PI * 0.4 + (cp / 4) * Math.PI * 0.8;
-        const ch = cp === 2 ? 0.3 : 0.2;
-        addMesh(head, new THREE.ConeGeometry(0.042, ch, 6), mats.roseGold, Math.sin(ca) * 0.19, 0.3 + ch * 0.5, Math.cos(ca) * 0.19 + 0.02);
-        if (cp % 2 === 0) {
-          addMesh(head, new THREE.OctahedronGeometry(0.034, 0), cp === 2 ? mats.jewelRuby : mats.jewelSapphire, Math.sin(ca) * 0.19, 0.32 + ch, Math.cos(ca) * 0.19 + 0.02);
-        }
-      }
-    } else {
-      addMesh(head, new THREE.ConeGeometry(0.052, 0.18, 6), mats.gold, 0, 0.36, 0.17);
-      addMesh(
-        head,
-        new THREE.OctahedronGeometry(0.038, 0),
-        opts.crownKind === 'star' ? mats.jewelSapphire : mats.jewelPearl,
-        0,
-        0.46,
-        0.17
-      );
-    }
+    const { hairGroups, hairBackRef } = buildHairVariants(head, customMats.hairMat);
+    const hatGroups = buildHatVariants(head, customMats.accentMat);
 
     const meta = ROLE_META[opts.role];
     const nameplate = createNameplateSprite(meta.displayName, meta.badgeColor);
@@ -351,6 +517,9 @@ export function createCharacterManager(
     speechBubble.sprite.position.set(0, opts.nameY + 1.18, 0);
     group.add(speechBubble.sprite);
 
+    const emote = createEmoteIconSprite(opts.nameY + 0.55);
+    group.add(emote.sprite);
+
     const joints: RigJoints = {
       hips,
       spine,
@@ -360,28 +529,47 @@ export function createCharacterManager(
       leftForearm: left.forearm,
       rightArm: right.arm,
       rightForearm: right.forearm,
-      hairBack,
-      hairLeft,
-      hairRight,
+      hairBack: hairBackRef,
       cape,
       skirt,
     };
     const rig = new CharacterRig(group, proc, joints, headHandle, opts.seed);
     rig.nameplate = nameplate;
 
-    return { group, rig, nameplate, speechBubble, leftLeg: undefined, rightLeg: undefined };
+    return {
+      group,
+      rig,
+      headHandle,
+      nameplate,
+      speechBubble,
+      emote,
+      customMats,
+      hairGroups,
+      hatGroups,
+      capeObj: cape,
+      leftLeg: undefined,
+      rightLeg: undefined,
+    };
   };
 
   const buildPrinceRig = (opts: {
-    role: CharacterRole;
-    coatMat: THREE.Material;
-    capeMat: THREE.Material;
-    hairMat: THREE.Material;
+    role: PlayableRole;
+    coatMat: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial;
+    capeMat: THREE.MeshStandardMaterial;
+    hairMat: THREE.MeshStandardMaterial;
+    accentMat: THREE.MeshStandardMaterial;
     trimJewel: THREE.Material;
-    hasCrown: boolean;
     scaleY: number;
+    capeEnabled: boolean;
     seed: number;
   }) => {
+    const customMats: CustomizableMaterials = {
+      outfitMat: opts.coatMat.clone(),
+      accentMat: opts.accentMat.clone(),
+      capeMat: opts.capeMat.clone(),
+      hairMat: opts.hairMat.clone(),
+    };
+
     const group = new THREE.Group();
     const proc = new THREE.Group();
     group.add(proc);
@@ -392,7 +580,8 @@ export function createCharacterManager(
     const buildLeg = (side: -1 | 1) => {
       const leg = new THREE.Group();
       leg.position.set(side * 0.18, 1.24, 0);
-      addMesh(leg, new THREE.CylinderGeometry(0.13, 0.11, 0.72, 10), opts.coatMat, 0, -0.36, 0);
+      addMesh(leg, new THREE.CylinderGeometry(0.13, 0.11, 0.72, 10), customMats.outfitMat, 0, -0.36, 0);
+      addMesh(leg, new THREE.TorusGeometry(0.128, 0.022, 6, 14), customMats.accentMat, 0, -0.7, 0, Math.PI / 2, 0, 0);
       addMesh(leg, new THREE.CylinderGeometry(0.125, 0.125, 0.52, 10), mats.woodDark, 0, -0.96, 0);
       hips.add(leg);
       return leg;
@@ -403,25 +592,30 @@ export function createCharacterManager(
     const spine = new THREE.Group();
     spine.position.set(0, 1.24, 0);
     hips.add(spine);
-    addMesh(spine, new THREE.CylinderGeometry(0.32, 0.28, 1.18, 14), opts.coatMat, 0, 0.58, 0);
-    addMesh(spine, new THREE.TorusGeometry(0.28, 0.048, 8, 16), mats.gold, 0, 0.24, 0, Math.PI / 2, 0, 0);
-    addMesh(spine, new THREE.SphereGeometry(0.135, 8, 8), mats.gold, -0.35, 1.1, 0);
-    addMesh(spine, new THREE.SphereGeometry(0.135, 8, 8), mats.gold, 0.35, 1.1, 0);
-    addMesh(spine, new THREE.BoxGeometry(0.08, 1.02, 0.56), mats.gold, 0, 0.62, 0.02, 0, 0, -0.54);
-    addMesh(spine, new THREE.OctahedronGeometry(0.06, 0), opts.trimJewel, 0, 1.0, 0.31);
+    addMesh(spine, new THREE.CylinderGeometry(0.32, 0.28, 1.18, 14), customMats.outfitMat, 0, 0.58, 0);
+    addMesh(spine, new THREE.TorusGeometry(0.28, 0.048, 8, 16), customMats.accentMat, 0, 0.24, 0, Math.PI / 2, 0, 0);
+    addMesh(spine, new THREE.SphereGeometry(0.135, 8, 8), customMats.accentMat, -0.35, 1.1, 0);
+    addMesh(spine, new THREE.SphereGeometry(0.135, 8, 8), customMats.accentMat, 0.35, 1.1, 0);
+    addMesh(spine, new THREE.BoxGeometry(0.08, 1.02, 0.56), customMats.accentMat, 0, 0.62, 0.02, 0, 0, -0.54);
+    for (let bi = 0; bi < 3; bi++) {
+      addMesh(spine, new THREE.SphereGeometry(0.032, 8, 8), customMats.accentMat, 0, 0.48 + bi * 0.22, 0.3);
+    }
+    addMesh(spine, new THREE.OctahedronGeometry(0.06, 0), opts.trimJewel, 0, 1.02, 0.31);
 
     const cape = new THREE.Group();
     cape.position.set(0, 1.08, -0.3);
-    addMesh(cape, new THREE.PlaneGeometry(0.95, 1.72, 4, 4), opts.capeMat, 0, -0.82, -0.08, 0.22, 0, 0);
+    addMesh(cape, new THREE.PlaneGeometry(0.95, 1.72, 4, 4), customMats.capeMat, 0, -0.82, -0.08, 0.22, 0, 0);
+    cape.visible = opts.capeEnabled;
     spine.add(cape);
 
     const buildArm = (side: -1 | 1) => {
       const arm = new THREE.Group();
       arm.position.set(side * 0.36, 1.06, 0.02);
-      addMesh(arm, new THREE.CylinderGeometry(0.075, 0.064, 0.45, 8), opts.coatMat, 0, -0.22, 0);
+      addMesh(arm, new THREE.CylinderGeometry(0.075, 0.064, 0.45, 8), customMats.outfitMat, 0, -0.22, 0);
       const forearm = new THREE.Group();
       forearm.position.set(0, -0.44, 0);
-      addMesh(forearm, new THREE.CylinderGeometry(0.062, 0.052, 0.42, 8), opts.coatMat, 0, -0.2, 0);
+      addMesh(forearm, new THREE.TorusGeometry(0.064, 0.02, 6, 12), customMats.accentMat, 0, -0.38, 0, Math.PI / 2, 0, 0);
+      addMesh(forearm, new THREE.CylinderGeometry(0.062, 0.052, 0.42, 8), customMats.outfitMat, 0, -0.2, 0);
       addMesh(forearm, new THREE.SphereGeometry(0.056, 8, 8), mats.skin, 0, -0.43, 0);
       arm.add(forearm);
       spine.add(arm);
@@ -440,24 +634,8 @@ export function createCharacterManager(
     head.position.set(0, 0.36, 0);
     neck.add(head);
 
-    addMesh(
-      head,
-      new THREE.SphereGeometry(0.295, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
-      opts.hairMat,
-      0,
-      0.06,
-      -0.04,
-      -0.2,
-      0,
-      0
-    );
-    addMesh(head, new THREE.SphereGeometry(0.16, 10, 8), opts.hairMat, 0.1, 0.22, 0.16);
-
-    if (opts.hasCrown) {
-      addMesh(head, new THREE.TorusGeometry(0.19, 0.034, 8, 18), mats.gold, 0, 0.27, 0.02, Math.PI / 2 - 0.12, 0, 0);
-      addMesh(head, new THREE.ConeGeometry(0.05, 0.18, 6), mats.gold, 0, 0.36, 0.17);
-      addMesh(head, new THREE.OctahedronGeometry(0.036, 0), opts.trimJewel, 0, 0.45, 0.17);
-    }
+    const { hairGroups } = buildHairVariants(head, customMats.hairMat);
+    const hatGroups = buildHatVariants(head, customMats.accentMat);
 
     const meta = ROLE_META[opts.role];
     const nameplate = createNameplateSprite(meta.displayName, meta.badgeColor);
@@ -468,6 +646,9 @@ export function createCharacterManager(
     const speechBubble = createSpeechBubbleSprite();
     speechBubble.sprite.position.set(0, 5.18, 0);
     group.add(speechBubble.sprite);
+
+    const emote = createEmoteIconSprite(4.55);
+    group.add(emote.sprite);
 
     const rig = new CharacterRig(
       group,
@@ -490,10 +671,29 @@ export function createCharacterManager(
     );
     rig.nameplate = nameplate;
 
-    return { group, rig, nameplate, speechBubble, leftLeg, rightLeg };
+    return {
+      group,
+      rig,
+      headHandle,
+      nameplate,
+      speechBubble,
+      emote,
+      customMats,
+      hairGroups,
+      hatGroups,
+      capeObj: cape,
+      leftLeg,
+      rightLeg,
+    };
   };
 
   const buildGardener = () => {
+    const customMats: CustomizableMaterials = {
+      outfitMat: mats.gardenerCoat.clone(),
+      accentMat: mats.strawHat.clone(),
+      capeMat: mats.princeCape.clone(),
+      hairMat: mats.jewelPearl.clone(),
+    };
     const group = new THREE.Group();
     const proc = new THREE.Group();
     group.add(proc);
@@ -513,17 +713,17 @@ export function createCharacterManager(
     const spine = new THREE.Group();
     spine.position.set(0, 0.52, 0);
     hips.add(spine);
-    addMesh(spine, new THREE.CylinderGeometry(0.28, 0.34, 1.05, 14), mats.gardenerCoat, 0, 0.52, 0);
+    addMesh(spine, new THREE.CylinderGeometry(0.28, 0.34, 1.05, 14), customMats.outfitMat, 0, 0.52, 0);
 
     const armL = new THREE.Group();
     armL.position.set(-0.35, 0.92, 0);
-    addMesh(armL, new THREE.CylinderGeometry(0.065, 0.055, 0.55, 8), mats.gardenerCoat, 0, -0.25, 0);
+    addMesh(armL, new THREE.CylinderGeometry(0.065, 0.055, 0.55, 8), customMats.outfitMat, 0, -0.25, 0);
     addMesh(armL, new THREE.SphereGeometry(0.06, 8, 8), mats.skin, 0, -0.54, 0);
     spine.add(armL);
 
     const armR = new THREE.Group();
     armR.position.set(0.35, 0.92, 0);
-    addMesh(armR, new THREE.CylinderGeometry(0.065, 0.055, 0.55, 8), mats.gardenerCoat, 0, -0.25, 0);
+    addMesh(armR, new THREE.CylinderGeometry(0.065, 0.055, 0.55, 8), customMats.outfitMat, 0, -0.25, 0);
     addMesh(armR, new THREE.SphereGeometry(0.06, 8, 8), mats.skin, 0, -0.54, 0);
     addMesh(armR, new THREE.CylinderGeometry(0.16, 0.18, 0.32, 10), mats.roseGold, 0.12, -0.56, 0.2);
     spine.add(armR);
@@ -535,9 +735,9 @@ export function createCharacterManager(
     const head = headHandle.headGroup;
     head.position.set(0, 0.26, 0);
     neck.add(head);
-    addMesh(head, new THREE.CylinderGeometry(0.52, 0.56, 0.07, 16), mats.strawHat, 0, 0.26, 0);
-    addMesh(head, new THREE.CylinderGeometry(0.26, 0.3, 0.24, 14), mats.strawHat, 0, 0.4, 0);
-    addMesh(head, sharedRoseGeo, mats.roseRed, 0.28, 0.34, 0.22);
+
+    const { hairGroups } = buildHairVariants(head, customMats.hairMat);
+    const hatGroups = buildHatVariants(head, customMats.accentMat);
 
     const meta = ROLE_META.gardener;
     const nameplate = createNameplateSprite(meta.displayName, meta.badgeColor);
@@ -549,6 +749,9 @@ export function createCharacterManager(
     speechBubble.sprite.position.set(0, 4.2, 0);
     group.add(speechBubble.sprite);
 
+    const emote = createEmoteIconSprite(3.6);
+    group.add(emote.sprite);
+
     const rig = new CharacterRig(
       group,
       proc,
@@ -558,21 +761,40 @@ export function createCharacterManager(
     );
     rig.nameplate = nameplate;
 
-    return { group, rig, nameplate, speechBubble, leftLeg, rightLeg };
+    return {
+      group,
+      rig,
+      headHandle,
+      nameplate,
+      speechBubble,
+      emote,
+      customMats,
+      hairGroups,
+      hatGroups,
+      capeObj: undefined,
+      leftLeg,
+      rightLeg,
+    };
   };
 
   const buildMessenger = () => {
+    const customMats: CustomizableMaterials = {
+      outfitMat: mats.bannerPink.clone(),
+      accentMat: mats.princessGownTrim.clone(),
+      capeMat: mats.queenCape.clone(),
+      hairMat: mats.dandanHair.clone(),
+    };
     const group = new THREE.Group();
     const proc = new THREE.Group();
     group.add(proc);
     const hips = new THREE.Group();
     proc.add(hips);
-    addMesh(hips, new THREE.ConeGeometry(0.55, 1.28, 16), mats.princessGownTrim, 0, 0.66, 0);
+    addMesh(hips, new THREE.ConeGeometry(0.55, 1.28, 16), customMats.accentMat, 0, 0.66, 0);
 
     const spine = new THREE.Group();
     spine.position.set(0, 1.24, 0);
     hips.add(spine);
-    addMesh(spine, new THREE.CylinderGeometry(0.2, 0.24, 0.55, 12), mats.bannerPink, 0, 0.26, 0);
+    addMesh(spine, new THREE.CylinderGeometry(0.2, 0.24, 0.55, 12), customMats.outfitMat, 0, 0.26, 0);
     addMesh(spine, new THREE.BoxGeometry(0.24, 0.24, 0.14), mats.strawHat, 0.24, 0.08, 0.14, 0, 0, 0.25);
 
     const armL = new THREE.Group();
@@ -592,7 +814,9 @@ export function createCharacterManager(
     const head = headHandle.headGroup;
     head.position.set(0, 0.24, 0);
     neck.add(head);
-    addMesh(head, new THREE.SphereGeometry(0.29, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), mats.dandanHair, 0, 0.06, -0.04);
+
+    const { hairGroups } = buildHairVariants(head, customMats.hairMat);
+    const hatGroups = buildHatVariants(head, customMats.accentMat);
 
     const meta = ROLE_META.messenger;
     const nameplate = createNameplateSprite(meta.displayName, meta.badgeColor);
@@ -604,6 +828,9 @@ export function createCharacterManager(
     speechBubble.sprite.position.set(0, 4.2, 0);
     group.add(speechBubble.sprite);
 
+    const emote = createEmoteIconSprite(3.6);
+    group.add(emote.sprite);
+
     const rig = new CharacterRig(
       group,
       proc,
@@ -613,18 +840,30 @@ export function createCharacterManager(
     );
     rig.nameplate = nameplate;
 
-    return { group, rig, nameplate, speechBubble, leftLeg: undefined, rightLeg: undefined };
+    return {
+      group,
+      rig,
+      headHandle,
+      nameplate,
+      speechBubble,
+      emote,
+      customMats,
+      hairGroups,
+      hatGroups,
+      capeObj: undefined,
+      leftLeg: undefined,
+      rightLeg: undefined,
+    };
   };
 
-  // Build all 8 actors cleanly
   const builtQueen = buildFemaleRoyal({
     role: 'queen',
     gownMat: mats.queenVelvet,
-    trimMat: mats.gold,
+    trimMat: mats.imperialGold,
     hairMat: mats.queenHair,
     capeMat: mats.queenCape,
     skirtScale: 1.06,
-    crownKind: 'queen',
+    capeEnabled: true,
     nameY: 4.18,
     seed: 0.4,
   });
@@ -633,9 +872,10 @@ export function createCharacterManager(
     coatMat: mats.shangzeCoat,
     capeMat: mats.shangzeCape,
     hairMat: mats.shangzeHair,
+    accentMat: mats.imperialGold,
     trimJewel: mats.jewelRuby,
-    hasCrown: true,
     scaleY: 1.03,
+    capeEnabled: true,
     seed: 0.9,
   });
   const builtDandan = buildFemaleRoyal({
@@ -643,8 +883,9 @@ export function createCharacterManager(
     gownMat: mats.dandanGown,
     trimMat: mats.princessGownTrim,
     hairMat: mats.dandanHair,
+    capeMat: mats.queenCape,
     skirtScale: 0.92,
-    crownKind: 'princess',
+    capeEnabled: false,
     nameY: 3.88,
     seed: 1.3,
   });
@@ -653,19 +894,20 @@ export function createCharacterManager(
     coatMat: mats.wenxingCoat,
     capeMat: mats.princeCape,
     hairMat: mats.wenxingHair,
+    accentMat: mats.gold,
     trimJewel: mats.jewelSapphire,
-    hasCrown: false,
     scaleY: 1.0,
+    capeEnabled: true,
     seed: 1.8,
   });
   const builtShanshan = buildFemaleRoyal({
     role: 'shanshan',
     gownMat: mats.shanshanGown,
-    trimMat: mats.princessGownTrim,
+    trimMat: mats.kuromiPink,
     hairMat: mats.shanshanHair,
     capeMat: mats.shanshanCape,
     skirtScale: 0.95,
-    crownKind: 'star',
+    capeEnabled: true,
     nameY: 3.96,
     seed: 2.2,
   });
@@ -674,9 +916,10 @@ export function createCharacterManager(
     coatMat: mats.jinCoat,
     capeMat: mats.jinCape,
     hairMat: mats.jinHair,
+    accentMat: mats.imperialGold,
     trimJewel: mats.jewelRuby,
-    hasCrown: true,
     scaleY: 1.01,
+    capeEnabled: true,
     seed: 2.7,
   });
   const builtGardener = buildGardener();
@@ -684,16 +927,20 @@ export function createCharacterManager(
 
   const makeLoop = (curvePts: THREE.Vector3[]): [number, number][] => curvePts.map((p) => [p.x, p.z]);
 
+  const toHex = (col: THREE.Color): string => `#${col.getHexString()}`;
+
+  type BuiltActorParts = Omit<
+    ReturnType<typeof buildFemaleRoyal>,
+    'capeObj' | 'leftLeg' | 'rightLeg'
+  > & {
+    capeObj?: THREE.Group;
+    leftLeg?: THREE.Group;
+    rightLeg?: THREE.Group;
+  };
+
   const makeActor = (
     role: PlayableRole,
-    built: {
-      group: THREE.Group;
-      rig: CharacterRig;
-      nameplate: THREE.Sprite;
-      speechBubble: SpeechBubbleHandle;
-      leftLeg?: THREE.Group;
-      rightLeg?: THREE.Group;
-    },
+    built: BuiltActorParts,
     zone: SceneZone,
     startX: number,
     startZ: number,
@@ -702,20 +949,44 @@ export function createCharacterManager(
     exteriorLoop: [number, number][],
     interiorLoop: [number, number][]
   ): ActorInstance => {
+    const meta = ROLE_META[role];
     const parent = zone === 'exterior' ? extActorsGroup : intActorsGroup;
     const col = zone === 'exterior' ? extCollision : intCollision;
     built.group.position.set(startX, col.getGroundHeight(startX, startZ), startZ);
     built.group.rotation.y = startYaw;
     parent.add(built.group);
-    col.setDynamicActor(role, startX, startZ, ROLE_META[role].radius);
+    col.setDynamicActor(role, startX, startZ, meta.radius);
 
-    return {
+    const makeup = getDefaultMakeupForRole(role);
+    const defaultStyle: CharacterCustomStyle = {
+      outfitColor: toHex(built.customMats.outfitMat.color),
+      accentColor: toHex(built.customMats.accentMat.color),
+      capeEnabled: built.capeObj ? built.capeObj.visible : false,
+      capeColor: toHex(built.customMats.capeMat.color),
+      hairColor: toHex(built.customMats.hairMat.color),
+      hairStyle: meta.defaultHair,
+      hatStyle: 'default',
+      eyeColor: makeup.eyeColor,
+      lipColor: makeup.lipColor,
+      blushStyle: makeup.blushStyle,
+      eyeshadowColor: makeup.eyeshadowColor,
+    };
+
+    const inst: ActorInstance = {
       role,
-      meta: ROLE_META[role],
+      meta,
       group: built.group,
       rig: built.rig,
+      headHandle: built.headHandle,
       nameplate: built.nameplate,
       speechBubble: built.speechBubble,
+      emote: built.emote,
+      customMats: built.customMats,
+      hairGroups: built.hairGroups,
+      hatGroups: built.hatGroups,
+      capeObj: built.capeObj,
+      defaultStyle,
+      currentStyle: { ...defaultStyle },
       zone,
       walkSpeed,
       exteriorLoop,
@@ -726,10 +997,13 @@ export function createCharacterManager(
       walkSegmentTimer: 7 + Math.random() * 5,
       chatTargetRole: null,
       chatTimer: 0,
+      exprTimer: 0,
       animPhase: Math.random() * Math.PI * 2,
       poseState: { spinePitch: 0, leftArmX: -0.22, rightArmX: -0.22, leftArmZ: -0.16, rightArmZ: 0.16 },
       customJoints: { leftLeg: built.leftLeg, rightLeg: built.rightLeg },
     };
+    applyVisibilityStyle(inst, inst.currentStyle);
+    return inst;
   };
 
   const queenSuiteIntLoop: [number, number][] = [
@@ -771,7 +1045,7 @@ export function createCharacterManager(
       -17.1,
       25.15,
       Math.PI * 0.42,
-      5.2,
+      5.6,
       makeLoop(strollPaths.queenAutoPath.getPoints(24)),
       queenSuiteIntLoop
     ),
@@ -782,7 +1056,7 @@ export function createCharacterManager(
       -19.3,
       23.8,
       Math.PI * 0.4,
-      4.2,
+      4.6,
       [
         [-19.3, 23.8],
         [-15.2, 20.6],
@@ -806,7 +1080,7 @@ export function createCharacterManager(
       -12.78,
       25.95,
       Math.PI * 0.5,
-      4.0,
+      4.5,
       [
         [-14.2, 25.2],
         [-11.6, 27.6],
@@ -822,7 +1096,7 @@ export function createCharacterManager(
       -11.02,
       25.95,
       -Math.PI * 0.5,
-      4.1,
+      4.6,
       [
         [-10.4, 25.4],
         [-13.0, 23.2],
@@ -844,7 +1118,7 @@ export function createCharacterManager(
       15.6,
       2.2,
       -Math.PI * 0.3,
-      4.1,
+      4.6,
       [
         [7.2, 27.8],
         [14.2, 24.8],
@@ -861,7 +1135,7 @@ export function createCharacterManager(
       17.9,
       2.2,
       Math.PI * 0.3,
-      4.2,
+      4.6,
       [
         [9.2, 27.4],
         [16.0, 24.2],
@@ -884,7 +1158,7 @@ export function createCharacterManager(
       strollPaths.gardenerPath.getPointAt(0).x,
       strollPaths.gardenerPath.getPointAt(0).z,
       0,
-      3.1,
+      3.8,
       makeLoop(strollPaths.gardenerPath.getPoints(24)),
       hallLoop
     ),
@@ -895,7 +1169,7 @@ export function createCharacterManager(
       strollPaths.messengerPath.getPointAt(0.3).x,
       strollPaths.messengerPath.getPointAt(0.3).z,
       0,
-      3.6,
+      4.2,
       makeLoop(strollPaths.messengerPath.getPoints(24)),
       hallLoop
     ),
@@ -911,7 +1185,6 @@ export function createCharacterManager(
     jin: actors.jin.rig,
   };
 
-  // Shared Rose-Blessing magic halo attached dynamically to whichever character casts blessing
   const blessHaloGeo = new THREE.TorusGeometry(1.4, 0.045, 10, 42);
   const blessHaloMat = new THREE.MeshBasicMaterial({
     color: 0xffcce0,
@@ -971,6 +1244,18 @@ export function createCharacterManager(
     a.pauseTimer = 0.8;
     a.chatTargetRole = null;
     a.chatTimer = 0;
+  };
+
+  const triggerExpression = (
+    role: PlayableRole,
+    expr: ExpressionType,
+    icon?: string,
+    durationSec = 4.2
+  ) => {
+    const a = actors[role];
+    a.headHandle.setExpression(expr);
+    a.exprTimer = durationSec;
+    if (icon) a.emote.show(icon, Math.min(durationSec, 3.2));
   };
 
   const animateActorLimbs = (
@@ -1060,6 +1345,7 @@ export function createCharacterManager(
     a.rig.updateLookAt(simDt, lookWorld);
     a.rig.updateBlinkAndExternal(simDt, simElapsed);
     a.speechBubble.update(simDt);
+    a.emote.update(simDt, simElapsed);
   };
 
   return {
@@ -1088,6 +1374,7 @@ export function createCharacterManager(
       target.group.add(blessHalo);
       magicSpinTimer = 1.45;
       target.rig.setState('bless');
+      triggerExpression(target.role, 'happy', '✨', 3.2);
     },
 
     moveActorTo(role, zone, x, z, yaw, bringPartner = false) {
@@ -1135,6 +1422,26 @@ export function createCharacterManager(
       a.speechBubble.show(text, a.meta.bubbleBorder, durationSec);
     },
 
+    triggerExpression,
+
+    applyCustomStyle(role: PlayableRole, partial: Partial<CharacterCustomStyle>): CharacterCustomStyle {
+      const a = actors[role];
+      a.currentStyle = { ...a.currentStyle, ...partial };
+      applyVisibilityStyle(a, a.currentStyle);
+      return { ...a.currentStyle };
+    },
+
+    getCustomStyle(role: PlayableRole): CharacterCustomStyle {
+      return { ...actors[role].currentStyle };
+    },
+
+    resetCustomStyle(role: PlayableRole): CharacterCustomStyle {
+      const a = actors[role];
+      a.currentStyle = { ...a.defaultStyle };
+      applyVisibilityStyle(a, a.currentStyle);
+      return { ...a.currentStyle };
+    },
+
     getActorRoom(role: PlayableRole): RoomId {
       const a = actors[role];
       return getRoomAtPosition(a.zone, a.group.position.x, a.group.position.z);
@@ -1148,7 +1455,6 @@ export function createCharacterManager(
       animateDance: boolean,
       activeZone: SceneZone
     ) {
-      // Update magic blessing halo
       if (magicSpinTimer > 0) {
         magicSpinTimer = Math.max(0, magicSpinTimer - simDt);
         const tNorm = 1 - magicSpinTimer / 1.45;
@@ -1169,35 +1475,37 @@ export function createCharacterManager(
         const isActive = a.role === activeRole;
         const isBlessing = isActive && magicSpinTimer > 0;
 
+        if (a.exprTimer > 0) {
+          a.exprTimer = Math.max(0, a.exprTimer - simDt);
+          if (a.exprTimer === 0) a.headHandle.setExpression('neutral');
+        }
+
         if (a.chatTimer > 0) {
           a.chatTimer = Math.max(0, a.chatTimer - simDt);
           if (a.chatTimer === 0) a.chatTargetRole = null;
         }
 
-        // Handle Active Controlled Actor
-        if (isActive && mode === 'play') {
-          if (hasManualInput) {
-            a.chatTargetRole = null;
-            a.chatTimer = 0;
-            const norm = moveVec.clone().normalize();
-            const step = a.walkSpeed * simDt;
-            const next = col.resolveMovement(
-              a.group.position.x + norm.x * step,
-              a.group.position.z + norm.z * step,
-              a.meta.radius,
-              a.role
-            );
-            a.group.position.x = next.x;
-            a.group.position.z = next.z;
-            const targetYaw = Math.atan2(norm.x, norm.z);
-            a.group.rotation.y = lerpAngle(a.group.rotation.y, targetYaw, Math.min(1, simDt * 9.0));
-            col.setDynamicActor(a.role, a.group.position.x, a.group.position.z, a.meta.radius);
-            animateActorLimbs(a, simDt, simElapsed, true, isBlessing, false, false, null);
-            continue;
-          }
+        if (isActive && mode === 'play' && hasManualInput) {
+          a.chatTargetRole = null;
+          a.chatTimer = 0;
+          const norm = moveVec.clone().normalize();
+          const mag = Math.min(1, moveVec.length());
+          const step = a.walkSpeed * mag * simDt;
+          const next = col.resolveMovement(
+            a.group.position.x + norm.x * step,
+            a.group.position.z + norm.z * step,
+            a.meta.radius,
+            a.role
+          );
+          a.group.position.x = next.x;
+          a.group.position.z = next.z;
+          const targetYaw = Math.atan2(norm.x, norm.z);
+          a.group.rotation.y = lerpAngle(a.group.rotation.y, targetYaw, Math.min(1, simDt * 10.0));
+          col.setDynamicActor(a.role, a.group.position.x, a.group.position.z, a.meta.radius);
+          animateActorLimbs(a, simDt, simElapsed, true, isBlessing, false, false, null);
+          continue;
         }
 
-        // Special Exterior Waltz for Dandan & Wenxing when neither is active and animateDance is ON
         if (
           (a.role === 'dandan' || a.role === 'wenxing') &&
           !isActive &&
@@ -1224,7 +1532,6 @@ export function createCharacterManager(
           }
         }
 
-        // Chatting pause & mutual gaze
         if (a.chatTimer > 0 && a.chatTargetRole && actors[a.chatTargetRole].zone === a.zone) {
           const partner = actors[a.chatTargetRole];
           const yawToPartner = Math.atan2(
@@ -1237,7 +1544,6 @@ export function createCharacterManager(
           continue;
         }
 
-        // Autonomous idle strolling (enabled for NPCs always, and for active role after 5.5s idle if autoStrollEnabled)
         const canStroll = !isActive || (autoStrollEnabled && manualCooldown <= 0 && !isBlessing);
         if (!canStroll) {
           col.setDynamicActor(a.role, a.group.position.x, a.group.position.z, a.meta.radius);
@@ -1250,7 +1556,6 @@ export function createCharacterManager(
           continue;
         }
 
-        // Non-active characters turn warmly if active character gets very close (< 3.8m)
         if (!isActive) {
           const dActive = Math.hypot(
             activeActor.group.position.x - a.group.position.x,
@@ -1268,7 +1573,6 @@ export function createCharacterManager(
           }
         }
 
-        // Pause / Walk cycle along zone loop
         if (a.pauseTimer > 0) {
           a.pauseTimer = Math.max(0, a.pauseTimer - simDt);
           if (a.pauseTimer === 0) a.walkSegmentTimer = 7.5 + Math.random() * 5.0;
@@ -1329,6 +1633,10 @@ export function createCharacterManager(
       blessHaloMat.dispose();
       for (const a of allActors) {
         a.speechBubble.hide();
+        a.customMats.outfitMat.dispose();
+        a.customMats.accentMat.dispose();
+        a.customMats.capeMat.dispose();
+        a.customMats.hairMat.dispose();
         a.rig.dispose();
       }
     },

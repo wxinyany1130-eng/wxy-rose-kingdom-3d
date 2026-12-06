@@ -76,6 +76,7 @@ export class CollisionWorld {
   private readonly segments: SegmentObstacle[] = [];
   private readonly dynamicActors = new Map<string, DynamicActor>();
   private drivewayPoints: THREE.Vector3[] = [];
+  private townRoadPoints: THREE.Vector3[] = [];
 
   constructor(mode: 'exterior' | 'interior' = 'exterior') {
     this.mode = mode;
@@ -109,6 +110,10 @@ export class CollisionWorld {
     this.drivewayPoints = curve.getPoints(60);
   }
 
+  public setTownRoadCurve(curve: THREE.CatmullRomCurve3): void {
+    this.townRoadPoints = curve.getPoints(72);
+  }
+
   public setDynamicActor(id: string, x: number, z: number, radius: number): void {
     this.dynamicActors.set(id, { id, x, z, radius });
   }
@@ -117,30 +122,38 @@ export class CollisionWorld {
     this.dynamicActors.delete(id);
   }
 
-  private getDrivewayInfo(x: number, z: number): { dist: number; y: number } {
-    if (this.drivewayPoints.length < 2) {
-      return { dist: Infinity, y: 0.08 };
+  private getCurveClosestInfo(
+    points: THREE.Vector3[],
+    x: number,
+    z: number
+  ): { dist: number; y: number; cx: number; cz: number } {
+    if (points.length < 2) {
+      return { dist: Infinity, y: 0.08, cx: x, cz: z };
     }
     let bestDist = Infinity;
     let bestY = 0.08;
-    for (let i = 0; i < this.drivewayPoints.length - 1; i++) {
-      const a = this.drivewayPoints[i];
-      const b = this.drivewayPoints[i + 1];
+    let bestX = x;
+    let bestZ = z;
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = points[i];
+      const b = points[i + 1];
       const hit = closestPointOnSegment2D(x, z, a.x, a.z, b.x, b.z);
       if (hit.dist < bestDist) {
         bestDist = hit.dist;
         bestY = a.y + (b.y - a.y) * hit.t;
+        bestX = hit.x;
+        bestZ = hit.z;
       }
     }
-    return { dist: bestDist, y: bestY };
+    return { dist: bestDist, y: bestY, cx: bestX, cz: bestZ };
   }
 
   public getDrivewayDistance(x: number, z: number): number {
-    return this.getDrivewayInfo(x, z).dist;
+    return this.getCurveClosestInfo(this.drivewayPoints, x, z).dist;
   }
 
   public isOnDriveway(x: number, z: number, halfWidth = 2.65): boolean {
-    return this.getDrivewayInfo(x, z).dist <= halfWidth;
+    return this.getCurveClosestInfo(this.drivewayPoints, x, z).dist <= halfWidth;
   }
 
   public getGroundHeight(x: number, z: number): number {
@@ -156,14 +169,30 @@ export class CollisionWorld {
       h = 0.08 + smooth * (0.52 - 0.08);
     }
 
-    const dw = this.getDrivewayInfo(x, z);
+    const dw = this.getCurveClosestInfo(this.drivewayPoints, x, z);
     if (dw.dist <= 2.7) {
       h = Math.max(h, dw.y);
     }
     if (Math.abs(x) <= 2.35 && z >= 8.2 && z <= 11.4) {
       h = Math.max(h, 1.65);
     }
+
+    // Rose Valley Town plateau & approach bridge road
+    const townDist = Math.hypot(x - 38, z + 58);
+    if (townDist <= 25.0) {
+      h = Math.max(h, 1.0);
+    }
+    const tr = this.getCurveClosestInfo(this.townRoadPoints, x, z);
+    if (tr.dist <= 4.2) {
+      h = Math.max(h, tr.y);
+    }
+
     return h;
+  }
+
+  public isWalkablePoint(x: number, z: number, actorRadius: number): boolean {
+    const res = this.resolveMovement(x, z, actorRadius);
+    return Math.hypot(res.x - x, res.z - z) < 0.05;
   }
 
   public resolveMovement(
@@ -177,7 +206,7 @@ export class CollisionWorld {
     let collided = false;
 
     for (let iter = 0; iter < 4; iter++) {
-      // 1. Dynamic actors (resolved before hard walls so walls always win)
+      // 1. Dynamic actors
       for (const actor of this.dynamicActors.values()) {
         if (actor.id === selfId) continue;
         const dx = cx - actor.x;
@@ -214,7 +243,7 @@ export class CollisionWorld {
         }
       }
 
-      // 3. Axis-aligned Box obstacles (furniture, tables, beds, fireplaces)
+      // 3. Axis-aligned Box obstacles
       for (const box of this.boxes) {
         const minX = box.minX - actorRadius;
         const maxX = box.maxX + actorRadius;
@@ -255,7 +284,7 @@ export class CollisionWorld {
       }
 
       if (this.mode === 'exterior') {
-        // 5a. Castle Moat & Open Gate Archway boundary (walkable up to z = 8.4 into archway portal)
+        // 5a. Castle Moat & Open Gate Archway boundary
         const onRoad =
           this.isOnDriveway(cx, cz, 2.55) || (Math.abs(cx) <= 2.35 && cz >= 8.2 && cz <= 11.4);
         if (onRoad && cz < 8.4) {
@@ -275,14 +304,50 @@ export class CollisionWorld {
           }
         }
 
-        // Outer castle garden perimeter
-        const maxOuter = 44.5;
-        const outerDist = Math.hypot(cx, cz);
-        if (outerDist > maxOuter) {
+        // Open-World Union: Castle Garden (r=44.5) ∪ Valley Road Corridor (w=3.6) ∪ Rose Valley Town (r=22.8)
+        const gardenR = 44.5;
+        const townR = 22.8;
+        const townCx = 38;
+        const townCz = -58;
+        const roadHalfW = 3.6;
+
+        const inGarden = distCenter <= gardenR;
+        const townDist = Math.hypot(cx - townCx, cz - townCz);
+        const inTown = townDist <= townR;
+        const roadHit = this.getCurveClosestInfo(this.townRoadPoints, cx, cz);
+        const inTownRoad = roadHit.dist <= roadHalfW;
+
+        if (!inGarden && !inTown && !inTownRoad) {
           collided = true;
-          const s = maxOuter / outerDist;
-          cx *= s;
-          cz *= s;
+          // Project to closest of the 3 connected regions
+          const gScale = gardenR / Math.max(1e-5, distCenter);
+          const gx = cx * gScale;
+          const gz = cz * gScale;
+          const gDistSq = (cx - gx) ** 2 + (cz - gz) ** 2;
+
+          const tScale = townR / Math.max(1e-5, townDist);
+          const tx = townCx + (cx - townCx) * tScale;
+          const tz = townCz + (cz - townCz) * tScale;
+          const tDistSq = (cx - tx) ** 2 + (cz - tz) ** 2;
+
+          let bestX = gDistSq <= tDistSq ? gx : tx;
+          let bestZ = gDistSq <= tDistSq ? gz : tz;
+          let bestSq = Math.min(gDistSq, tDistSq);
+
+          if (this.townRoadPoints.length >= 2) {
+            const rDx = cx - roadHit.cx;
+            const rDz = cz - roadHit.cz;
+            const rLen = Math.hypot(rDx, rDz) || 1;
+            const rx = roadHit.cx + (rDx / rLen) * roadHalfW;
+            const rz = roadHit.cz + (rDz / rLen) * roadHalfW;
+            const rSq = (cx - rx) ** 2 + (cz - rz) ** 2;
+            if (rSq < bestSq) {
+              bestX = rx;
+              bestZ = rz;
+            }
+          }
+          cx = bestX;
+          cz = bestZ;
         }
       } else if (this.walkableRects.length > 0) {
         // 5b. Interior walkable room union clamp

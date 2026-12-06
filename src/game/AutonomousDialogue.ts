@@ -1,30 +1,46 @@
 import type * as THREE from 'three';
 import type { ActorInstance, CharacterManagerHandle } from '../characters/CharacterManager';
-import type { PlayableRole, SceneZone, TimeOfDay } from '../types';
-import { getTimeRemark, pickPairExchange, ROOM_REMARKS, SOLO_MUSINGS } from './DialogueCorpus';
+import type { TownNPCsHandle } from '../characters/TownNPCs';
+import type { AnyActorRole, PlayableRole, SceneZone, TimeOfDay } from '../types';
+import {
+  getTimeRemark,
+  PAIR_EXCHANGES,
+  pickPairExchange,
+  ROOM_REMARKS,
+  SOLO_MUSINGS,
+  TOWN_SOLO_LINES,
+} from './DialogueCorpus';
 
 export interface AmbientDialogueCallbacks {
-  onAmbientLine: (speakerRole: PlayableRole, speakerName: string, text: string) => void;
+  onAmbientLine: (speakerRole: AnyActorRole, speakerName: string, text: string) => void;
   triggerRoseBurst: (origin: THREE.Vector3, colorHex?: number) => void;
 }
 
 interface PendingTurn {
-  role: PlayableRole;
+  role: AnyActorRole;
+  isTownNpc: boolean;
   text: string;
   delay: number;
   burstColor?: number;
+  isCouple?: boolean;
 }
 
 export class AutonomousDialogueEngine {
   private enabled = true;
-  private cooldown = 3.2;
+  private cooldown = 3.0;
   private pendingTurns: PendingTurn[] = [];
   private readonly chars: CharacterManagerHandle;
+  private readonly townNpcs: TownNPCsHandle;
   private readonly callbacks: AmbientDialogueCallbacks;
   private currentTime: TimeOfDay = 'sunset';
 
-  constructor(chars: CharacterManagerHandle, callbacks: AmbientDialogueCallbacks) {
+  constructor(
+    chars: CharacterManagerHandle,
+    townNpcs: TownNPCsHandle,
+    callbacks: AmbientDialogueCallbacks
+  ) {
     this.chars = chars;
+    this.townNpcs = townNpcs;
     this.callbacks = callbacks;
   }
 
@@ -32,9 +48,8 @@ export class AutonomousDialogueEngine {
     this.enabled = enabled;
     if (!enabled) {
       this.pendingTurns = [];
-      for (const a of this.chars.allActors) {
-        a.speechBubble.hide();
-      }
+      for (const a of this.chars.allActors) a.speechBubble.hide();
+      for (const n of this.townNpcs.allNpcs) n.speechBubble.hide();
     }
   }
 
@@ -49,18 +64,32 @@ export class AutonomousDialogueEngine {
   public update(simDt: number, activeZone: SceneZone): void {
     if (!this.enabled) return;
 
-    // Dispatch staggered multi-turn speech bubbles
     for (let i = this.pendingTurns.length - 1; i >= 0; i--) {
       const turn = this.pendingTurns[i];
       turn.delay -= simDt;
       if (turn.delay <= 0) {
         this.pendingTurns.splice(i, 1);
-        const actor = this.chars.actors[turn.role];
-        if (actor.zone === activeZone) {
-          this.chars.showBubble(turn.role, turn.text, 4.3);
-          this.callbacks.onAmbientLine(turn.role, actor.meta.displayName, turn.text);
-          if (turn.burstColor !== undefined) {
-            this.callbacks.triggerRoseBurst(actor.group.position, turn.burstColor);
+        if (turn.isTownNpc) {
+          if (activeZone === 'exterior') {
+            const npc = this.townNpcs.npcs[turn.role as keyof typeof this.townNpcs.npcs];
+            this.townNpcs.showBubble(npc.role, turn.text, 4.3);
+            this.townNpcs.triggerExpression(npc.role, 'happy', '💬', 3.6);
+            this.callbacks.onAmbientLine(npc.role, npc.meta.displayName, turn.text);
+          }
+        } else {
+          const actor = this.chars.actors[turn.role as PlayableRole];
+          if (actor.zone === activeZone) {
+            this.chars.showBubble(actor.role, turn.text, 4.3);
+            this.chars.triggerExpression(
+              actor.role,
+              turn.isCouple ? 'love' : 'happy',
+              turn.isCouple ? '💖' : '💬',
+              3.6
+            );
+            this.callbacks.onAmbientLine(actor.role, actor.meta.displayName, turn.text);
+            if (turn.burstColor !== undefined) {
+              this.callbacks.triggerRoseBurst(actor.group.position, turn.burstColor);
+            }
           }
         }
       }
@@ -71,17 +100,42 @@ export class AutonomousDialogueEngine {
     this.cooldown -= simDt;
     if (this.cooldown <= 0) {
       this.triggerNow(activeZone);
-      this.cooldown = 6.2 + Math.random() * 3.0;
+      this.cooldown = 6.0 + Math.random() * 2.8;
     }
   }
 
   public triggerNow(activeZone: SceneZone): boolean {
     if (!this.enabled) return false;
-    const activeRole = this.chars.getActiveRole();
+    const active = this.chars.getActiveActor();
+
+    // If visitor is near Rose Valley Town, prioritize lively Town NPC chatter!
+    if (
+      activeZone === 'exterior' &&
+      Math.hypot(active.group.position.x - 38, active.group.position.z + 58) < 32
+    ) {
+      const pairPool = PAIR_EXCHANGES.town_life;
+      const turns = pairPool[Math.floor(Math.random() * pairPool.length)];
+      const townKeys = this.townNpcs.allNpcs;
+      const idxA = Math.floor(Math.random() * townKeys.length);
+      const idxB = (idxA + 1 + Math.floor(Math.random() * (townKeys.length - 1))) % townKeys.length;
+      const aNpc = townKeys[idxA];
+      const bNpc = townKeys[idxB];
+      turns.forEach((turn, idx) => {
+        const who = turn.speaker === 'a' ? aNpc.role : bNpc.role;
+        this.pendingTurns.push({
+          role: who,
+          isTownNpc: true,
+          text: turn.text,
+          delay: idx * 3.5,
+        });
+      });
+      return true;
+    }
+
+    const activeRole = active.role;
     const zoneActors = this.chars.allActors.filter((a) => a.zone === activeZone);
     if (zoneActors.length === 0) return false;
 
-    // 1. Prefer nearby pairs (especially couples!) within 7.2 units who aren't actively user-driven
     const candidates: { a: ActorInstance; b: ActorInstance; score: number }[] = [];
     for (let i = 0; i < zoneActors.length; i++) {
       for (let j = i + 1; j < zoneActors.length; j++) {
@@ -91,7 +145,7 @@ export class AutonomousDialogueEngine {
           a.group.position.x - b.group.position.x,
           a.group.position.z - b.group.position.z
         );
-        if (d <= 7.2) {
+        if (d <= 7.8) {
           const isCouple = a.meta.partner === b.role;
           let score = isCouple ? 3.5 : 1.0;
           if (a.role === activeRole || b.role === activeRole) score += 0.35;
@@ -119,15 +173,25 @@ export class AutonomousDialogueEngine {
           isCouple && idx === exchange.turns.length - 1 ? 0xff9ec8 : undefined;
         this.pendingTurns.push({
           role: speakerRole,
+          isTownNpc: false,
           text: turn.text,
           delay: idx * 3.6,
           burstColor,
+          isCouple,
         });
       });
       return true;
     }
 
-    // 2. Fallback: Pick a room/time-aware solo ambient remark
+    // Fallback: ambient Town line or room/time solo remark
+    if (activeZone === 'exterior' && Math.random() < 0.25) {
+      const line = TOWN_SOLO_LINES[Math.floor(Math.random() * TOWN_SOLO_LINES.length)];
+      const randNpc = this.townNpcs.allNpcs[Math.floor(Math.random() * this.townNpcs.allNpcs.length)];
+      this.townNpcs.showBubble(randNpc.role, line, 4.3);
+      this.callbacks.onAmbientLine(randNpc.role, randNpc.meta.displayName, line);
+      return true;
+    }
+
     const pool = zoneActors.filter((a) => a.role !== activeRole);
     const speaker = pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : zoneActors[0];
     const room = this.chars.getActorRoom(speaker.role);
@@ -138,6 +202,7 @@ export class AutonomousDialogueEngine {
     ];
     const text = soloPool[Math.floor(Math.random() * soloPool.length)];
     this.chars.showBubble(speaker.role, text, 4.4);
+    this.chars.triggerExpression(speaker.role, 'happy', '✨', 3.4);
     this.callbacks.onAmbientLine(speaker.role, speaker.meta.displayName, text);
     return true;
   }

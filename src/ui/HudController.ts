@@ -1,9 +1,8 @@
-import type * as THREE from 'three';
 import type {
+  AnyActorRole,
   CameraPresetKey,
   CharacterRole,
   ControlMode,
-  DpadState,
   PlayableRole,
   QuestState,
   RenderMode,
@@ -11,463 +10,445 @@ import type {
   SceneZone,
   TimeOfDay,
 } from '../types';
-import type { AudioSystem } from '../game/AudioSystem';
-import type { CameraController } from '../game/CameraController';
 
 export interface HudCallbacks {
+  onEnterKingdom: () => void;
   onModeChange: (mode: ControlMode) => void;
-  onActiveCharacterChange: (role: PlayableRole) => void;
+  onSelectCharacter: (role: PlayableRole) => void;
+  onFocusSpeaker: (role: AnyActorRole) => void;
   onToggleZone: () => void;
   onTeleportRoom: (room: RoomId) => void;
   onGatherAll: () => void;
-  onOpenGames: () => void;
-  onAmbientChatToggle: (enabled: boolean) => void;
-  onPresetZoneNeeded: (zone: SceneZone) => void;
-  onTimeChange: (time: TimeOfDay) => void;
+  onPresetSelect: (preset: CameraPresetKey) => void;
+  onResetCam: () => void;
   onRenderModeChange: (mode: RenderMode) => void;
-  onBloomToggle: (enabled: boolean) => void;
-  onQueenAutoToggle: (enabled: boolean) => void;
+  onTimeChange: (time: TimeOfDay) => void;
+  onAutoStrollToggle: (enabled: boolean) => void;
+  onAmbientChatToggle: (enabled: boolean) => void;
   onAnimSpeedChange: (speed: number) => void;
+  onBloomToggle: (enabled: boolean) => void;
   onCarriageToggle: (enabled: boolean) => void;
+  onAutoRotateToggle: (enabled: boolean) => void;
   onPetalsToggle: (enabled: boolean) => void;
   onDanceToggle: (enabled: boolean) => void;
   onLabelsToggle: (enabled: boolean) => void;
-  onGownColorChange: (hex: string) => void;
-  onHairColorChange: (hex: string) => void;
-  onSnapshot: () => string;
-  onInteract: () => void;
+  onSoundToggle: () => boolean;
+  onSnapshot: () => void;
+  onOpenWardrobe: () => void;
+  onOpenGames: () => void;
   onRoseMagic: () => void;
-  onImportModelFile: (role: CharacterRole, file: File) => Promise<void>;
-  onResetModelSlot: (role: CharacterRole) => void;
+  onEmoteCycle: () => void;
+  onInteract: () => void;
+  onZoom: (factor: number) => void;
+  onRotate: (rad: number) => void;
+  onLoadModelFile: (role: CharacterRole, file: File) => void;
+  onResetModelRole: (role: CharacterRole) => void;
 }
 
-const ROOM_BADGE_TEXT: Record<RoomId, string> = {
-  garden: '📍 玫瑰花园',
-  hall: '📍 城堡大厅',
-  suite_queen: '📍 皇室主套房',
-  suite_dandan: '📍 粉钻情侣房',
-  suite_shanshan: '📍 星辰情侣房',
-};
-
 export class HudController {
-  public readonly keys: Record<string, boolean> = {};
-  public readonly dpadState: DpadState = { up: false, down: false, left: false, right: false };
+  public readonly joystickVec = { x: 0, y: 0 };
 
-  private readonly toastEl = document.getElementById('cozy-toast')!;
-  private readonly dialogueBox = document.getElementById('dialogue-box')!;
-  private readonly dialogueSpeaker = document.getElementById('dialogue-speaker')!;
-  private readonly dialogueText = document.getElementById('dialogue-text')!;
-  private readonly interactPrompt = document.getElementById('interact-prompt')!;
-  private readonly interactTargetName = document.getElementById('interact-target-name')!;
-  private readonly meshStatsEl = document.getElementById('mesh-stats')!;
-  private readonly triStatsEl = document.getElementById('tri-stats')!;
-  private readonly currentFocusEl = document.getElementById('current-focus')!;
-  private readonly modelStatusEl = document.getElementById('model-status')!;
+  private readonly callbacks: HudCallbacks;
+  private readonly modeHintEl = document.getElementById('mode-hint')!;
   private readonly roomBadgeEl = document.getElementById('room-badge')!;
-  private readonly toggleZoneBtn = document.getElementById('btn-toggle-zone')!;
-  private readonly charSelectEl = document.getElementById('active-character-select') as HTMLSelectElement;
+  private readonly currentFocusEl = document.getElementById('current-focus')!;
+  private readonly activeCharSelect = document.getElementById(
+    'active-character-select'
+  ) as HTMLSelectElement;
+  private readonly btnToggleZone = document.getElementById('btn-toggle-zone')!;
+  private readonly btnGameMode = document.getElementById('btn-game-mode')!;
+  private readonly btnFreeMode = document.getElementById('btn-free-mode')!;
+  private readonly btnSound = document.getElementById('btn-sound-toggle')!;
+  private readonly panelEl = document.getElementById('control-panel')!;
+  private readonly toggleIconEl = document.getElementById('toggle-panel-icon')!;
+  private readonly toggleLabelEl = document.getElementById('toggle-panel-label')!;
+  private readonly virtualJoystickEl = document.getElementById('virtual-joystick')!;
+  private readonly joystickPadEl = document.getElementById('joystick-pad')!;
+  private readonly joystickKnobEl = document.getElementById('joystick-knob')!;
+  private readonly mobileActionsEl = document.getElementById('mobile-actions')!;
+  private readonly questCardEl = document.getElementById('quest-card')!;
+  private readonly toastEl = document.getElementById('cozy-toast')!;
+  private readonly dialogueBoxEl = document.getElementById('dialogue-box')!;
+  private readonly dialogueSpeakerEl = document.getElementById('dialogue-speaker')!;
+  private readonly dialogueTextEl = document.getElementById('dialogue-text')!;
+  private readonly interactPromptEl = document.getElementById('interact-prompt')!;
+  private readonly interactNameEl = document.getElementById('interact-target-name')!;
   private readonly ambientPillEl = document.getElementById('ambient-chat-pill')!;
   private readonly ambientSpeakerEl = document.getElementById('ambient-chat-speaker')!;
   private readonly ambientTextEl = document.getElementById('ambient-chat-text')!;
-  private readonly zoneFadeEl = document.getElementById('zone-fade')!;
+  private readonly modelStatusEl = document.getElementById('model-status')!;
+  private readonly modelRoleSelect = document.getElementById('model-slot-role') as HTMLSelectElement;
+  private readonly inputModelFile = document.getElementById('input-model-file') as HTMLInputElement;
 
-  private toastTimer: number | null = null;
-  private dialogueTimer: number | null = null;
-  private ambientTimer: number | null = null;
-  private lastAmbientSpeaker: PlayableRole | null = null;
-  private gameMode: ControlMode = 'play';
-  private activeCharLabel = '👑 wxy女王';
-  private readonly callbacks: HudCallbacks;
-  private readonly cameraCtrl: CameraController;
-  private readonly audio: AudioSystem;
+  private toastTimer = 0;
+  private dialogueTimer = 0;
+  private ambientTimer = 0;
+  private lastAmbientSpeaker: AnyActorRole | null = null;
+  private panelCollapsed = window.innerWidth < 768;
+  private questsOpenMobile = false;
+  private joyPointerId: number | null = null;
 
-  constructor(cameraCtrl: CameraController, audio: AudioSystem, callbacks: HudCallbacks) {
-    this.cameraCtrl = cameraCtrl;
-    this.audio = audio;
+  constructor(callbacks: HudCallbacks) {
     this.callbacks = callbacks;
+    this.applyPanelCollapsedState();
     this.bindEvents();
   }
 
-  public getGameMode(): ControlMode {
-    return this.gameMode;
+  private applyPanelCollapsedState(): void {
+    this.panelEl.classList.toggle('hidden', this.panelCollapsed);
+    this.toggleIconEl.textContent = this.panelCollapsed ? '☰' : '⚙';
+    this.toggleLabelEl.textContent = this.panelCollapsed ? '展开面板' : '隐藏面板';
   }
 
-  public flashZoneVeil(): void {
-    this.zoneFadeEl.style.opacity = '0.68';
-    window.setTimeout(() => {
-      this.zoneFadeEl.style.opacity = '0';
-    }, 140);
-  }
+  private bindEvents(): void {
+    const welcomeEl = document.getElementById('welcome-overlay')!;
+    document.getElementById('btn-enter-kingdom')!.addEventListener('click', () => {
+      welcomeEl.style.opacity = '0';
+      welcomeEl.style.pointerEvents = 'none';
+      setTimeout(() => welcomeEl.classList.add('hidden'), 500);
+      this.callbacks.onEnterKingdom();
+    });
 
-  public showCozyToast(msg: string): void {
-    this.toastEl.textContent = msg;
-    this.toastEl.classList.remove('hidden');
-    if (this.toastTimer !== null) clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => this.toastEl.classList.add('hidden'), 3600);
-  }
+    document.getElementById('toggle-panel-btn')!.addEventListener('click', () => {
+      this.panelCollapsed = !this.panelCollapsed;
+      this.applyPanelCollapsedState();
+    });
 
-  public openDialogue(speaker: string, text: string): void {
-    this.dialogueSpeaker.textContent = speaker;
-    this.dialogueText.textContent = text;
-    this.dialogueBox.classList.remove('hidden');
-    if (this.dialogueTimer !== null) clearTimeout(this.dialogueTimer);
-    this.dialogueTimer = window.setTimeout(() => this.dialogueBox.classList.add('hidden'), 5600);
-  }
+    this.btnGameMode.addEventListener('click', () => this.callbacks.onModeChange('play'));
+    this.btnFreeMode.addEventListener('click', () => this.callbacks.onModeChange('free'));
 
-  public showAmbientChat(role: PlayableRole, speakerName: string, text: string): void {
-    this.lastAmbientSpeaker = role;
-    this.ambientSpeakerEl.textContent = speakerName;
-    this.ambientTextEl.textContent = text;
-    this.ambientPillEl.classList.remove('hidden');
-    if (this.ambientTimer !== null) clearTimeout(this.ambientTimer);
-    this.ambientTimer = window.setTimeout(() => {
-      this.ambientPillEl.classList.add('hidden');
-    }, 6200);
-  }
+    this.activeCharSelect.addEventListener('change', () => {
+      this.callbacks.onSelectCharacter(this.activeCharSelect.value as PlayableRole);
+    });
 
-  public updateInteractPrompt(label: string | null): void {
-    if (label && this.gameMode === 'play') {
-      this.interactTargetName.textContent = label;
-      this.interactPrompt.classList.remove('hidden');
-    } else {
-      this.interactPrompt.classList.add('hidden');
-    }
-  }
+    this.btnToggleZone.addEventListener('click', () => this.callbacks.onToggleZone());
+    document.getElementById('btn-open-wardrobe')!.addEventListener('click', () => {
+      this.callbacks.onOpenWardrobe();
+    });
+    document.getElementById('btn-open-games')!.addEventListener('click', () => {
+      this.callbacks.onOpenGames();
+    });
 
-  public updateRoomAndZoneUI(zone: SceneZone, room: RoomId): void {
-    this.roomBadgeEl.textContent = ROOM_BADGE_TEXT[room];
-    this.toggleZoneBtn.textContent = zone === 'interior' ? '🌹 回花园' : '🏰 进城堡';
-    document.querySelectorAll('#room-teleports button[data-room]').forEach((b) => {
-      b.classList.toggle('active', (b as HTMLElement).dataset.room === room);
+    document.getElementById('btn-toggle-quests')!.addEventListener('click', () => {
+      if (window.innerWidth < 640) {
+        this.questsOpenMobile = !this.questsOpenMobile;
+        this.questCardEl.classList.toggle('hidden', !this.questsOpenMobile);
+        this.questCardEl.classList.toggle('flex', this.questsOpenMobile);
+      } else {
+        const currentlyHidden = this.questCardEl.classList.contains('sm:hidden');
+        this.questCardEl.classList.toggle('sm:hidden', !currentlyHidden);
+        this.questCardEl.classList.toggle('sm:flex', currentlyHidden);
+      }
+    });
+
+    document.getElementById('btn-gather-all')!.addEventListener('click', () => {
+      this.callbacks.onGatherAll();
+    });
+
+    this.btnSound.addEventListener('click', () => {
+      const on = this.callbacks.onSoundToggle();
+      this.btnSound.textContent = on ? '🔊' : '🔇';
+    });
+
+    document.getElementById('btn-snapshot')!.addEventListener('click', () => {
+      this.callbacks.onSnapshot();
+    });
+
+    document.getElementById('btn-rose-magic')!.addEventListener('click', () => {
+      this.callbacks.onRoseMagic();
+    });
+    document.getElementById('btn-emote-cycle')!.addEventListener('click', () => {
+      this.callbacks.onEmoteCycle();
+    });
+    document.getElementById('btn-interact-action')!.addEventListener('click', () => {
+      this.callbacks.onInteract();
+    });
+    this.interactPromptEl.addEventListener('click', () => this.callbacks.onInteract());
+    document.getElementById('dialogue-close')!.addEventListener('click', () => this.closeDialogue());
+
+    this.ambientPillEl.addEventListener('click', () => {
+      if (this.lastAmbientSpeaker) {
+        this.callbacks.onFocusSpeaker(this.lastAmbientSpeaker);
+      }
+    });
+
+    document.querySelectorAll<HTMLElement>('#room-teleports button[data-room]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.callbacks.onTeleportRoom(btn.dataset.room as RoomId);
+      });
+    });
+
+    document.querySelectorAll<HTMLElement>('#camera-presets button[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document
+          .querySelectorAll('#camera-presets button')
+          .forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.callbacks.onPresetSelect(btn.dataset.preset as CameraPresetKey);
+      });
+    });
+
+    document.getElementById('btn-reset-cam')!.addEventListener('click', () => {
+      this.callbacks.onResetCam();
+    });
+
+    document.querySelectorAll<HTMLElement>('#render-modes button[data-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#render-modes button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.callbacks.onRenderModeChange(btn.dataset.mode as RenderMode);
+      });
+    });
+
+    document.querySelectorAll<HTMLElement>('#time-modes button[data-time]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#time-modes button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.callbacks.onTimeChange(btn.dataset.time as TimeOfDay);
+      });
+    });
+
+    const speedSlider = document.getElementById('slider-anim-speed') as HTMLInputElement;
+    const speedLabel = document.getElementById('anim-speed-label')!;
+    speedSlider.addEventListener('input', () => {
+      const val = parseFloat(speedSlider.value);
+      const desc = val <= 0.65 ? '舒缓' : val <= 1.05 ? '悠闲' : '轻快';
+      speedLabel.textContent = `${val.toFixed(1)}× ${desc}`;
+      this.callbacks.onAnimSpeedChange(val);
+    });
+
+    (document.getElementById('toggle-queen-auto') as HTMLInputElement).addEventListener(
+      'change',
+      (e) => this.callbacks.onAutoStrollToggle((e.target as HTMLInputElement).checked)
+    );
+    (document.getElementById('toggle-ambient-chat') as HTMLInputElement).addEventListener(
+      'change',
+      (e) => this.callbacks.onAmbientChatToggle((e.target as HTMLInputElement).checked)
+    );
+    (document.getElementById('toggle-bloom') as HTMLInputElement).addEventListener('change', (e) =>
+      this.callbacks.onBloomToggle((e.target as HTMLInputElement).checked)
+    );
+    (document.getElementById('toggle-carriage') as HTMLInputElement).addEventListener('change', (e) =>
+      this.callbacks.onCarriageToggle((e.target as HTMLInputElement).checked)
+    );
+    (document.getElementById('toggle-autorotate') as HTMLInputElement).addEventListener(
+      'change',
+      (e) => this.callbacks.onAutoRotateToggle((e.target as HTMLInputElement).checked)
+    );
+    (document.getElementById('toggle-petals') as HTMLInputElement).addEventListener('change', (e) =>
+      this.callbacks.onPetalsToggle((e.target as HTMLInputElement).checked)
+    );
+    (document.getElementById('toggle-dance') as HTMLInputElement).addEventListener('change', (e) =>
+      this.callbacks.onDanceToggle((e.target as HTMLInputElement).checked)
+    );
+    (document.getElementById('toggle-labels') as HTMLInputElement).addEventListener('change', (e) =>
+      this.callbacks.onLabelsToggle((e.target as HTMLInputElement).checked)
+    );
+
+    document.getElementById('btn-zoom-in')!.addEventListener('click', () => this.callbacks.onZoom(0.84));
+    document.getElementById('btn-zoom-out')!.addEventListener('click', () => this.callbacks.onZoom(1.18));
+    document
+      .getElementById('btn-rotate-left')!
+      .addEventListener('click', () => this.callbacks.onRotate(-0.35));
+    document
+      .getElementById('btn-rotate-right')!
+      .addEventListener('click', () => this.callbacks.onRotate(0.35));
+    document
+      .getElementById('btn-rotate-step')!
+      .addEventListener('click', () => this.callbacks.onRotate(Math.PI * 0.5));
+
+    this.bindVirtualJoystick();
+
+    document.getElementById('btn-load-model')!.addEventListener('click', () => {
+      this.inputModelFile.click();
+    });
+    this.inputModelFile.addEventListener('change', () => {
+      const file = this.inputModelFile.files?.[0];
+      if (!file) return;
+      this.callbacks.onLoadModelFile(this.modelRoleSelect.value as CharacterRole, file);
+      this.inputModelFile.value = '';
+    });
+    document.getElementById('btn-reset-model')!.addEventListener('click', () => {
+      this.callbacks.onResetModelRole(this.modelRoleSelect.value as CharacterRole);
     });
   }
 
-  public setActiveCharacterUI(role: PlayableRole, displayName: string): void {
-    this.charSelectEl.value = role;
-    this.activeCharLabel = displayName;
-    if (this.gameMode === 'play') {
-      this.currentFocusEl.textContent = displayName;
+  private resetJoystick(): void {
+    this.joyPointerId = null;
+    this.joystickVec.x = 0;
+    this.joystickVec.y = 0;
+    this.joystickKnobEl.style.transform = 'translate3d(0px, 0px, 0)';
+  }
+
+  private updateJoystickFromClient(clientX: number, clientY: number): void {
+    const rect = this.joystickPadEl.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.5;
+    const cy = rect.top + rect.height * 0.5;
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    const maxRadius = 38;
+    const dist = Math.hypot(dx, dy);
+    const clamped = Math.min(maxRadius, dist);
+    const scale = dist > 0.001 ? clamped / dist : 0;
+    const kx = dx * scale;
+    const ky = dy * scale;
+
+    this.joystickKnobEl.style.transform = `translate3d(${kx.toFixed(1)}px, ${ky.toFixed(1)}px, 0)`;
+
+    const norm = clamped / maxRadius;
+    if (norm < 0.08) {
+      this.joystickVec.x = 0;
+      this.joystickVec.y = 0;
+    } else {
+      this.joystickVec.x = kx / maxRadius;
+      this.joystickVec.y = -ky / maxRadius;
     }
   }
 
-  public updateQuestUI(happiness: number, quests: QuestState): void {
-    document.getElementById('happiness-badge')!.textContent = `幸福度 ${happiness}`;
-    document.getElementById('quest-castle')!.innerHTML = `${quests.castleVisit ? '💖' : '⬜'}<span class="truncate">走入城堡大厅 &amp; 套房</span>`;
-    document.getElementById('quest-dance')!.innerHTML = `${quests.dance ? '💖' : '⬜'}<span class="truncate">问候蛋蛋与潘文鑫</span>`;
-    document.getElementById('quest-shanshan')!.innerHTML = `${quests.shanshan ? '💖' : '⬜'}<span class="truncate">拜访珊珊与金王子</span>`;
-    document.getElementById('quest-lanterns')!.innerHTML = `${quests.lanterns >= 5 ? '💖' : '⬜'}<span class="truncate">点亮祝福灯 (${quests.lanterns}/5)</span>`;
-    document.getElementById('quest-games')!.innerHTML = `${quests.miniGameWins > 0 ? '💖' : '⬜'}<span class="truncate">游玩城堡小游戏 (${quests.miniGameWins}次)</span>`;
+  private bindVirtualJoystick(): void {
+    this.joystickPadEl.addEventListener('pointerdown', (e) => {
+      if (this.joyPointerId !== null) return;
+      e.preventDefault();
+      e.stopPropagation();
+      this.joyPointerId = e.pointerId;
+      this.joystickPadEl.setPointerCapture(e.pointerId);
+      this.updateJoystickFromClient(e.clientX, e.clientY);
+    });
+
+    this.joystickPadEl.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== this.joyPointerId) return;
+      e.preventDefault();
+      e.stopPropagation();
+      this.updateJoystickFromClient(e.clientX, e.clientY);
+    });
+
+    const release = (e: PointerEvent) => {
+      if (e.pointerId !== this.joyPointerId) return;
+      e.stopPropagation();
+      if (this.joystickPadEl.hasPointerCapture(e.pointerId)) {
+        this.joystickPadEl.releasePointerCapture(e.pointerId);
+      }
+      this.resetJoystick();
+    };
+
+    this.joystickPadEl.addEventListener('pointerup', release);
+    this.joystickPadEl.addEventListener('pointercancel', release);
+    this.joystickPadEl.addEventListener('lostpointercapture', () => {
+      if (this.joyPointerId !== null) this.resetJoystick();
+    });
+  }
+
+  public setControlMode(mode: ControlMode, activeShortTitle: string): void {
+    this.btnGameMode.classList.toggle('active', mode === 'play');
+    this.btnFreeMode.classList.toggle('active', mode === 'free');
+    this.virtualJoystickEl.classList.toggle('hidden', mode === 'free');
+    this.mobileActionsEl.classList.toggle('hidden', mode === 'free');
+    if (mode === 'free') {
+      this.resetJoystick();
+      this.modeHintEl.textContent = '自由视角模式 · WASD平移相机 · 拖动旋转 · 滚轮/双指缩放';
+      this.currentFocusEl.textContent = '自由视角摄影';
+    } else {
+      this.modeHintEl.textContent = `操控 ${activeShortTitle} · 左摇杆/WASD走动 · 右侧拖动丝滑转视角 · E键互动`;
+      this.currentFocusEl.textContent = activeShortTitle;
+    }
+  }
+
+  public setActiveCharacterUI(role: PlayableRole, shortTitle: string, mode: ControlMode): void {
+    this.activeCharSelect.value = role;
+    if (mode === 'play') {
+      this.currentFocusEl.textContent = shortTitle;
+      this.modeHintEl.textContent = `操控 ${shortTitle} · 左摇杆/WASD走动 · 右侧拖动丝滑转视角 · E键互动`;
+    }
+  }
+
+  public setZoneUI(zone: SceneZone): void {
+    this.btnToggleZone.textContent = zone === 'exterior' ? '🏰 进城堡' : '🌹 出花园';
+  }
+
+  public setRoomBadge(room: RoomId, displayName: string): void {
+    this.roomBadgeEl.textContent = `📍 ${displayName}`;
+    document.querySelectorAll<HTMLElement>('#room-teleports button[data-room]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.room === room);
+    });
   }
 
   public setModelStatus(msg: string): void {
     this.modelStatusEl.textContent = msg;
   }
 
-  public setQueenAutoUI(enabled: boolean): void {
-    const el = document.getElementById('toggle-queen-auto') as HTMLInputElement;
-    el.checked = enabled;
-    this.callbacks.onQueenAutoToggle(enabled);
+  public setMeshStats(meshCount: number, totalTriangles: number): void {
+    document.getElementById('mesh-stats')!.textContent = `精细部件: ${meshCount}`;
+    document.getElementById('tri-stats')!.textContent =
+      `三角面片: ${(totalTriangles / 1000).toFixed(1)}k`;
   }
 
-  public setAnimSpeedUI(speed: number): void {
-    const slider = document.getElementById('slider-anim-speed') as HTMLInputElement;
-    const label = document.getElementById('anim-speed-label')!;
-    slider.value = speed.toFixed(1);
-    const desc = speed <= 0.65 ? '慢享' : speed <= 1.15 ? '悠闲' : '轻快';
-    label.textContent = `${speed.toFixed(1)}× ${desc}`;
-    this.callbacks.onAnimSpeedChange(speed);
+  public showToast(msg: string, duration = 3.2): void {
+    this.toastEl.textContent = msg;
+    this.toastEl.classList.remove('hidden');
+    this.toastTimer = duration;
   }
 
-  public recomputeMeshStats(worldGroup: THREE.Group): { meshCount: number; triCount: number } {
-    let meshCount = 0;
-    let triCount = 0;
-    worldGroup.traverse((obj) => {
-      const mesh = obj as THREE.Mesh;
-      if (mesh.isMesh && !mesh.userData.__isWireOverlay) {
-        meshCount++;
-        const g = mesh.geometry;
-        const mult = (mesh as THREE.InstancedMesh).isInstancedMesh
-          ? (mesh as THREE.InstancedMesh).count
-          : 1;
-        if (g.index) {
-          triCount += (g.index.count / 3) * mult;
-        } else if (g.attributes && g.attributes.position) {
-          triCount += (g.attributes.position.count / 3) * mult;
-        }
-      }
-    });
-    const rounded = Math.round(triCount);
-    this.meshStatsEl.textContent = `3D 网格对象: ${meshCount} 个`;
-    this.triStatsEl.textContent = `实时三角面: ${rounded.toLocaleString()} tris`;
-    return { meshCount, triCount: rounded };
+  public openDialogue(speaker: string, text: string, duration = 5.4): void {
+    this.dialogueSpeakerEl.textContent = speaker;
+    this.dialogueTextEl.textContent = text;
+    this.dialogueBoxEl.classList.remove('hidden');
+    this.dialogueTimer = duration;
   }
 
-  public setControlMode(mode: ControlMode): void {
-    this.gameMode = mode;
-    const btnGameMode = document.getElementById('btn-game-mode')!;
-    const btnFreeMode = document.getElementById('btn-free-mode')!;
-    const modeHint = document.getElementById('mode-hint')!;
-    const questCard = document.getElementById('quest-card')!;
-    const mobileControls = document.getElementById('mobile-controls')!;
+  public closeDialogue(): void {
+    this.dialogueBoxEl.classList.add('hidden');
+    this.dialogueTimer = 0;
+  }
 
-    btnGameMode.classList.toggle('active', mode === 'play');
-    btnFreeMode.classList.toggle('active', mode === 'free');
-    questCard.classList.toggle('hidden', mode !== 'play');
-    mobileControls.classList.toggle('hidden', mode !== 'play');
+  public setAmbientChat(speakerRole: AnyActorRole, speakerName: string, text: string): void {
+    this.lastAmbientSpeaker = speakerRole;
+    this.ambientSpeakerEl.textContent = speakerName;
+    this.ambientTextEl.textContent = text;
+    this.ambientPillEl.classList.remove('hidden');
+    this.ambientTimer = 6.0;
+  }
 
-    if (mode === 'play') {
-      modeHint.textContent = 'WASD/方向键控制当前角色 · E键互动 · 空格施放玫瑰祝福';
-      this.currentFocusEl.textContent = this.activeCharLabel;
+  public clearAmbientChat(): void {
+    this.ambientPillEl.classList.add('hidden');
+    this.ambientTimer = 0;
+  }
+
+  public updateInteractPrompt(label: string | null): void {
+    if (!label) {
+      this.interactPromptEl.classList.add('hidden');
     } else {
-      modeHint.textContent = '左键旋转 · 右键/Shift平移 · 滚轮缩放 · 自由检视3D建模';
-      this.interactPrompt.classList.add('hidden');
-      this.currentFocusEl.textContent = '自由建模视角';
+      this.interactNameEl.textContent = label;
+      this.interactPromptEl.classList.remove('hidden');
     }
-    this.callbacks.onModeChange(mode);
   }
 
-  public applyPresetUI(key: CameraPresetKey): void {
-    if (this.gameMode === 'play') this.setControlMode('free');
-    const preset = this.cameraCtrl.applyPreset(key);
-    this.callbacks.onPresetZoneNeeded(preset.zone);
-    this.currentFocusEl.textContent = preset.label;
-    document
-      .querySelectorAll('#camera-presets button[data-preset]')
-      .forEach((b) => b.classList.toggle('active', (b as HTMLElement).dataset.preset === key));
+  public updateQuestUI(happiness: number, quests: QuestState): void {
+    document.getElementById('happiness-badge')!.textContent = `幸福度 ${happiness}`;
+    const setItem = (id: string, done: boolean, label: string) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = `<span>${done ? '✅' : '⬜'}</span><span class="truncate">${label}</span>`;
+    };
+    setItem('quest-castle', quests.castleVisit, '走入城堡大厅 & 套房');
+    setItem('quest-town', quests.townVisit, '逛逛玫瑰谷小镇店铺');
+    setItem('quest-dance', quests.dance, '听蛋蛋与潘文鑫故事');
+    setItem('quest-shanshan', quests.shanshan, '拜访珊珊与金王子');
+    setItem('quest-lanterns', quests.lanterns >= 5, `点亮祝福灯 (${quests.lanterns}/5)`);
+    setItem('quest-games', quests.miniGameWins > 0, `游玩城堡小游戏 (${quests.miniGameWins}次)`);
   }
 
-  public setTimeUI(time: TimeOfDay): void {
-    this.callbacks.onTimeChange(time);
-    document
-      .querySelectorAll('#time-modes button[data-time]')
-      .forEach((b) => b.classList.toggle('active', (b as HTMLElement).dataset.time === time));
-  }
-
-  public setRenderModeUI(mode: RenderMode): void {
-    this.callbacks.onRenderModeChange(mode);
-    document
-      .querySelectorAll('#render-modes button[data-mode]')
-      .forEach((b) => b.classList.toggle('active', (b as HTMLElement).dataset.mode === mode));
-  }
-
-  private bindEvents(): void {
-    document.getElementById('dialogue-close')!.addEventListener('click', () => {
-      this.dialogueBox.classList.add('hidden');
-    });
-
-    // Welcome Overlay
-    const welcomeOverlay = document.getElementById('welcome-overlay')!;
-    document.getElementById('btn-enter-kingdom')!.addEventListener('click', () => {
-      welcomeOverlay.style.opacity = '0';
-      window.setTimeout(() => welcomeOverlay.classList.add('hidden'), 500);
-      this.audio.playChimeNotes([523.25, 659.25, 783.99, 1046.5], 0.1);
-      this.audio.startBGM();
-    });
-
-    // Mode switch & Quick Strip
-    document.getElementById('btn-game-mode')!.addEventListener('click', () => this.setControlMode('play'));
-    document.getElementById('btn-free-mode')!.addEventListener('click', () => this.setControlMode('free'));
-    this.charSelectEl.addEventListener('change', () => {
-      this.callbacks.onActiveCharacterChange(this.charSelectEl.value as PlayableRole);
-    });
-    this.toggleZoneBtn.addEventListener('click', () => this.callbacks.onToggleZone());
-    document.getElementById('btn-open-games')!.addEventListener('click', () => this.callbacks.onOpenGames());
-    this.ambientPillEl.addEventListener('click', () => {
-      if (this.lastAmbientSpeaker) {
-        this.callbacks.onActiveCharacterChange(this.lastAmbientSpeaker);
-      }
-    });
-
-    // Room teleports & gather all
-    document.getElementById('room-teleports')!.addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest('button[data-room]') as HTMLElement | null;
-      if (b?.dataset.room) this.callbacks.onTeleportRoom(b.dataset.room as RoomId);
-    });
-    document.getElementById('btn-gather-all')!.addEventListener('click', () => this.callbacks.onGatherAll());
-
-    // Sound toggle
-    document.getElementById('btn-sound-toggle')!.addEventListener('click', (e) => {
-      const next = !this.audio.isEnabled();
-      this.audio.setEnabled(next);
-      (e.currentTarget as HTMLElement).textContent = next ? '🔊' : '🔇';
-    });
-
-    // Snapshot export
-    document.getElementById('btn-snapshot')!.addEventListener('click', () => {
-      try {
-        const url = this.callbacks.onSnapshot();
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'wxy_rose_kingdom_3d.png';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        this.audio.playChimeNotes([659.25, 880], 0.07);
-        this.showCozyToast('📷 已保存《wxy女王的玫瑰王国》3D 纪念照！');
-      } catch {
-        this.showCozyToast('当前预览窗口不支持直接下载图片，可使用系统截图留念。');
-      }
-    });
-
-    // Interact & Magic
-    document.getElementById('btn-interact-action')!.addEventListener('click', () => this.callbacks.onInteract());
-    this.interactPrompt.addEventListener('click', () => this.callbacks.onInteract());
-    document.getElementById('btn-rose-magic')!.addEventListener('click', () => this.callbacks.onRoseMagic());
-
-    // Touch / Mouse D-pad
-    document.querySelectorAll('.dpad-btn').forEach((btn) => {
-      const dir = (btn as HTMLElement).dataset.dir as keyof DpadState;
-      const on = (e: Event) => {
-        e.preventDefault();
-        this.dpadState[dir] = true;
-      };
-      const off = () => {
-        this.dpadState[dir] = false;
-      };
-      btn.addEventListener('mousedown', on);
-      btn.addEventListener('touchstart', on, { passive: false });
-      btn.addEventListener('mouseup', off);
-      btn.addEventListener('mouseleave', off);
-      btn.addEventListener('touchend', off);
-      btn.addEventListener('touchcancel', off);
-    });
-
-    // Keyboard controls
-    window.addEventListener('keydown', (e) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-      this.keys[e.code] = true;
-      if (e.code === 'KeyE') this.callbacks.onInteract();
-      if (e.code === 'Space' && this.gameMode === 'play') {
-        e.preventDefault();
-        this.callbacks.onRoseMagic();
-      }
-    });
-    window.addEventListener('keyup', (e) => {
-      this.keys[e.code] = false;
-    });
-
-    // Camera presets
-    document.getElementById('camera-presets')!.addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest('button[data-preset]') as HTMLElement | null;
-      if (b?.dataset.preset) this.applyPresetUI(b.dataset.preset as CameraPresetKey);
-    });
-    document.getElementById('btn-reset-cam')!.addEventListener('click', () => this.applyPresetUI('overview'));
-
-    // Shading modes
-    document.getElementById('render-modes')!.addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest('button[data-mode]') as HTMLElement | null;
-      if (b?.dataset.mode) this.setRenderModeUI(b.dataset.mode as RenderMode);
-    });
-
-    // Time of day
-    document.getElementById('time-modes')!.addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest('button[data-time]') as HTMLElement | null;
-      if (b?.dataset.time) this.setTimeUI(b.dataset.time as TimeOfDay);
-    });
-
-    // Princess OC swatches
-    document.getElementById('gown-colors')!.addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest('button[data-color]') as HTMLElement | null;
-      if (!b?.dataset.color) return;
-      this.callbacks.onGownColorChange(b.dataset.color);
-      document.querySelectorAll('#gown-colors button').forEach((btn) => {
-        btn.classList.remove('ring-2', 'ring-rose-300', 'border-white', 'border-2');
-        btn.classList.add('border', 'border-white/40');
-      });
-      b.classList.add('ring-2', 'ring-rose-300', 'border-white', 'border-2');
-      b.classList.remove('border', 'border-white/40');
-    });
-
-    document.getElementById('hair-colors')!.addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest('button[data-hair]') as HTMLElement | null;
-      if (!b?.dataset.hair) return;
-      this.callbacks.onHairColorChange(b.dataset.hair);
-      document.querySelectorAll('#hair-colors button').forEach((btn) => {
-        btn.classList.remove('ring-2', 'ring-amber-300', 'border-white', 'border-2');
-        btn.classList.add('border', 'border-white/40');
-      });
-      b.classList.add('ring-2', 'ring-amber-300', 'border-white', 'border-2');
-      b.classList.remove('border', 'border-white/40');
-    });
-
-    // Toggles & Speed Slider
-    (document.getElementById('toggle-queen-auto') as HTMLInputElement).addEventListener('change', (e) => {
-      const checked = (e.target as HTMLInputElement).checked;
-      this.callbacks.onQueenAutoToggle(checked);
-      if (checked) {
-        this.showCozyToast('🚶 角色闲置自动散步已开启（按方向键随时接管）');
-      }
-    });
-    (document.getElementById('toggle-ambient-chat') as HTMLInputElement).addEventListener('change', (e) => {
-      this.callbacks.onAmbientChatToggle((e.target as HTMLInputElement).checked);
-    });
-    (document.getElementById('slider-anim-speed') as HTMLInputElement).addEventListener('input', (e) => {
-      const val = parseFloat((e.target as HTMLInputElement).value);
-      this.setAnimSpeedUI(val);
-    });
-    (document.getElementById('toggle-bloom') as HTMLInputElement).addEventListener('change', (e) => {
-      this.callbacks.onBloomToggle((e.target as HTMLInputElement).checked);
-    });
-    (document.getElementById('toggle-carriage') as HTMLInputElement).addEventListener('change', (e) => {
-      this.callbacks.onCarriageToggle((e.target as HTMLInputElement).checked);
-    });
-    (document.getElementById('toggle-autorotate') as HTMLInputElement).addEventListener('change', (e) => {
-      this.cameraCtrl.setAutoRotate((e.target as HTMLInputElement).checked);
-    });
-    (document.getElementById('toggle-petals') as HTMLInputElement).addEventListener('change', (e) => {
-      this.callbacks.onPetalsToggle((e.target as HTMLInputElement).checked);
-    });
-    (document.getElementById('toggle-dance') as HTMLInputElement).addEventListener('change', (e) => {
-      this.callbacks.onDanceToggle((e.target as HTMLInputElement).checked);
-    });
-    (document.getElementById('toggle-labels') as HTMLInputElement).addEventListener('change', (e) => {
-      this.callbacks.onLabelsToggle((e.target as HTMLInputElement).checked);
-    });
-
-    // GLB / VRM Model Slot Loader
-    const roleSelect = document.getElementById('model-slot-role') as HTMLSelectElement;
-    const fileInput = document.getElementById('input-model-file') as HTMLInputElement;
-    document.getElementById('btn-load-model')!.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', async () => {
-      const file = fileInput.files?.[0];
-      if (!file) return;
-      const role = roleSelect.value as CharacterRole;
-      this.setModelStatus(`正在载入 ${file.name}...`);
-      try {
-        await this.callbacks.onImportModelFile(role, file);
-        this.setModelStatus(`已替换角色模型：${file.name}`);
-        this.showCozyToast(`✨ 已成功导入 3D 模型 ${file.name}！`);
-      } catch {
-        this.setModelStatus('模型解析失败，请确认有效的 .glb / .vrm 文件');
-        this.showCozyToast('模型加载失败，请确认文件为有效 .glb 或 .vrm 格式。');
-      } finally {
-        fileInput.value = '';
-      }
-    });
-    document.getElementById('btn-reset-model')!.addEventListener('click', () => {
-      const role = roleSelect.value as CharacterRole;
-      this.callbacks.onResetModelSlot(role);
-      this.setModelStatus('已还原为内置高精度骨骼角色');
-    });
-
-    // Panel Collapse (auto-collapsed on mobile screens so 3D viewport stays open)
-    const panel = document.getElementById('control-panel')!;
-    const panelLabel = document.getElementById('toggle-panel-label')!;
-    let panelOpen = window.innerWidth >= 768;
-    panel.classList.toggle('hidden', !panelOpen);
-    panelLabel.textContent = panelOpen ? '隐藏面板' : '展开控制';
-    document.getElementById('toggle-panel-btn')!.addEventListener('click', () => {
-      panelOpen = !panelOpen;
-      panel.classList.toggle('hidden', !panelOpen);
-      panelLabel.textContent = panelOpen ? '隐藏面板' : '展开控制';
-    });
-
-    // Bottom Quick Camera Bar
-    document.getElementById('btn-zoom-in')!.addEventListener('click', () => this.cameraCtrl.zoomBy(0.8));
-    document.getElementById('btn-zoom-out')!.addEventListener('click', () => this.cameraCtrl.zoomBy(1.25));
-    document.getElementById('btn-rotate-left')!.addEventListener('click', () => this.cameraCtrl.rotateAzimuth(-Math.PI / 4));
-    document.getElementById('btn-rotate-right')!.addEventListener('click', () => this.cameraCtrl.rotateAzimuth(Math.PI / 4));
-    document.getElementById('btn-rotate-step')!.addEventListener('click', () => this.cameraCtrl.rotateAzimuth(Math.PI / 2));
+  public updateTimers(dt: number): void {
+    if (this.toastTimer > 0) {
+      this.toastTimer = Math.max(0, this.toastTimer - dt);
+      if (this.toastTimer === 0) this.toastEl.classList.add('hidden');
+    }
+    if (this.dialogueTimer > 0) {
+      this.dialogueTimer = Math.max(0, this.dialogueTimer - dt);
+      if (this.dialogueTimer === 0) this.dialogueBoxEl.classList.add('hidden');
+    }
+    if (this.ambientTimer > 0) {
+      this.ambientTimer = Math.max(0, this.ambientTimer - dt);
+      if (this.ambientTimer === 0) this.ambientPillEl.classList.add('hidden');
+    }
   }
 }

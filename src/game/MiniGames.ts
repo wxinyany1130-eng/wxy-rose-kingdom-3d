@@ -1,11 +1,15 @@
 import * as THREE from 'three';
 import type { PbrMaterialLibrary } from '../materials/PbrMaterialLibrary';
-import type { MiniGameId, SceneZone } from '../types';
+import type { CollisionWorld } from '../scene/CollisionSystem';
+import { getRoomAtPosition } from '../scene/CastleInterior';
+import type { MiniGameId, RoomId, SceneZone } from '../types';
 import type { AudioSystem } from './AudioSystem';
 
 export interface MiniGameDeps {
   extSceneGroup: THREE.Group;
   intSceneGroup: THREE.Group;
+  extCollision: CollisionWorld;
+  intCollision: CollisionWorld;
   mats: PbrMaterialLibrary;
   audio: AudioSystem;
   getActiveZone: () => SceneZone;
@@ -145,15 +149,24 @@ const EXTERIOR_TREASURE_SPOTS: [number, number][] = [
 ];
 
 const INTERIOR_TREASURE_SPOTS: [number, number][] = [
-  [-3.8, 5.2],
-  [3.8, -1.5],
-  [0, -13.5],
-  [-6.2, -17.5],
-  [-19.2, 2.2],
-  [-16.4, -1.0],
-  [19.2, 2.2],
-  [16.6, -1.0],
+  [0, 1.5],
+  [-4.0, -1.8],
+  [0, -13.0],
+  [-3.6, -16.2],
+  [-19.0, 2.2],
+  [-14.2, 3.0],
+  [19.0, 2.2],
+  [14.2, 3.0],
 ];
+
+const ROOM_HINT_NAME: Record<RoomId, string> = {
+  garden: '花园',
+  hall: '大厅',
+  suite_queen: '女王金碧套房',
+  suite_dandan: '蛋蛋花蛋房',
+  suite_shanshan: '珊珊库洛米房',
+  town: '玫瑰谷小镇',
+};
 
 export class MiniGameManager {
   private readonly deps: MiniGameDeps;
@@ -325,18 +338,22 @@ export class MiniGameManager {
   }
 
   // -----------------------------------------------------------------------
-  // 1. 🌹 3D Treasure Hunt
+  // 1. 🌹 3D Treasure Hunt (collision-verified reachable spots + room compass)
   // -----------------------------------------------------------------------
   private startTreasure(): void {
     const zone = this.deps.getActiveZone();
     const spots = zone === 'exterior' ? EXTERIOR_TREASURE_SPOTS : INTERIOR_TREASURE_SPOTS;
     const parent = zone === 'exterior' ? this.deps.extSceneGroup : this.deps.intSceneGroup;
+    const col = zone === 'exterior' ? this.deps.extCollision : this.deps.intCollision;
 
-    this.treasureTimeLeft = 75;
+    this.treasureTimeLeft = 90;
     this.treasureCollected = 0;
-    this.treasureOrbs = spots.map(([sx, sz]) => {
+    this.treasureOrbs = spots.map(([rawX, rawZ]) => {
+      const safe = col.resolveMovement(rawX, rawZ, 0.95);
+      const sx = safe.x;
+      const sz = safe.z;
+      const yBase = col.getGroundHeight(sx, sz) + 1.35;
       const g = new THREE.Group();
-      const yBase = zone === 'exterior' ? 1.45 : 1.35;
       g.position.set(sx, yBase, sz);
       const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), this.deps.mats.crystalGlow);
       gem.userData.__isEffect = true;
@@ -350,13 +367,14 @@ export class MiniGameManager {
 
     this.treasureHud.classList.remove('hidden');
     this.updateTreasureHUD();
-    this.deps.showToast('🌹 金玫瑰寻宝开始！请操纵角色靠近并收集 8 朵发光金玫瑰~');
+    this.deps.showToast('🌹 金玫瑰寻宝开始！请沿着指南针走动收集 8 朵发光金玫瑰~');
   }
 
   private updateTreasureHUD(): void {
     this.treasureProg.textContent = `${this.treasureCollected} / ${this.treasureOrbs.length}`;
     this.treasureTimerEl.textContent = `${Math.ceil(this.treasureTimeLeft)}s`;
 
+    const zone = this.deps.getActiveZone();
     const pos = this.deps.getActivePos();
     let nearest: TreasureOrb | null = null;
     let bestD = Infinity;
@@ -369,7 +387,8 @@ export class MiniGameManager {
       }
     }
     if (nearest) {
-      this.treasureCompassEl.textContent = `最近玫瑰 ${bestD.toFixed(1)}m`;
+      const targetRoom = getRoomAtPosition(zone, nearest.x, nearest.z);
+      this.treasureCompassEl.textContent = `🧭 前往${ROOM_HINT_NAME[targetRoom]} ${bestD.toFixed(1)}m`;
     } else {
       this.treasureCompassEl.textContent = '全部集齐！';
     }
@@ -377,20 +396,23 @@ export class MiniGameManager {
 
   private updateTreasure(dt: number, elapsed: number): void {
     this.treasureTimeLeft = Math.max(0, this.treasureTimeLeft - dt);
+    const zone = this.deps.getActiveZone();
+    const col = zone === 'exterior' ? this.deps.extCollision : this.deps.intCollision;
     const pos = this.deps.getActivePos();
 
     for (let i = 0; i < this.treasureOrbs.length; i++) {
       const o = this.treasureOrbs[i];
       if (o.collected) continue;
       o.mesh.rotation.y = elapsed * 2.2 + i;
-      o.mesh.position.y = 1.38 + Math.sin(elapsed * 3.0 + i) * 0.2;
+      const baseH = col.getGroundHeight(o.x, o.z) + 1.32;
+      o.mesh.position.y = baseH + Math.sin(elapsed * 3.0 + i) * 0.2;
 
       const dist = Math.hypot(o.x - pos.x, o.z - pos.z);
-      if (dist < 2.65) {
+      if (dist < 2.75) {
         o.collected = true;
         if (o.mesh.parent) o.mesh.parent.remove(o.mesh);
         this.treasureCollected++;
-        this.deps.triggerRoseBurst(new THREE.Vector3(o.x, 1.4, o.z), 0xffe084);
+        this.deps.triggerRoseBurst(new THREE.Vector3(o.x, baseH, o.z), 0xffe084);
         this.deps.audio.playChimeNotes([523.25, 659.25, 783.99 + this.treasureCollected * 40], 0.05);
       }
     }
@@ -398,10 +420,14 @@ export class MiniGameManager {
     this.updateTreasureHUD();
 
     if (this.treasureCollected >= this.treasureOrbs.length) {
-      const secUsed = Math.round(75 - this.treasureTimeLeft);
+      const secUsed = Math.round(90 - this.treasureTimeLeft);
       const bestKey = 'wxy_rose_treasure_best';
-      const prevBest = Number(localStorage.getItem(bestKey) || '999');
-      if (secUsed < prevBest) localStorage.setItem(bestKey, String(secUsed));
+      try {
+        const prevBest = Number(localStorage.getItem(bestKey) || '999');
+        if (secUsed < prevBest) localStorage.setItem(bestKey, String(secUsed));
+      } catch {
+        // Ignore storage error
+      }
       this.deps.onMiniGameWin('treasure', 50);
       this.deps.audio.playChimeNotes([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.09);
       this.deps.showToast(`🎉 寻宝大成功！用时 ${secUsed} 秒找齐全部金玫瑰，幸福度 +50！`);

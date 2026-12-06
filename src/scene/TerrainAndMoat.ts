@@ -5,6 +5,7 @@ import { addMesh } from './GeometryFactories';
 
 export interface TerrainAndMoatHandle {
   drivewayCurve: THREE.CatmullRomCurve3;
+  townRoadCurve: THREE.CatmullRomCurve3;
   update: (dt: number, elapsed: number) => void;
 }
 
@@ -20,7 +21,17 @@ export function buildTerrainAndMoat(
   mats: PbrMaterialLibrary,
   collision: CollisionWorld
 ): TerrainAndMoatHandle {
-  // Undulating meadow terrain (flat in the castle/garden zone, rolling hills in the distance)
+  // Walkable Valley Road connecting NE Rose Garden -> River Stone Bridge -> Rose Valley Town
+  const townRoadCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(21.0, 0.12, -21.0),
+    new THREE.Vector3(23.5, 0.48, -30.0),
+    new THREE.Vector3(26.2, 1.24, -39.5),
+    new THREE.Vector3(31.0, 1.06, -46.5),
+    new THREE.Vector3(34.8, 1.02, -50.8),
+  ]);
+  collision.setTownRoadCurve(townRoadCurve);
+
+  // Undulating meadow terrain (flat in castle garden & Rose Valley Town plaza)
   const terrainGeo = new THREE.PlaneGeometry(340, 340, 96, 96);
   terrainGeo.rotateX(-Math.PI / 2);
   const tPos = terrainGeo.attributes.position;
@@ -28,6 +39,7 @@ export function buildTerrainAndMoat(
     const x = tPos.getX(i);
     const z = tPos.getZ(i);
     const distFromCastle = Math.hypot(x, z - 4);
+    const distTown = Math.hypot(x - 38, z + 58);
     let h = 0;
     if (distFromCastle > 46) {
       const blend = Math.min(1, (distFromCastle - 46) / 38);
@@ -38,12 +50,14 @@ export function buildTerrainAndMoat(
         blend;
       const riverZ = -34 - Math.sin((x + 20) * 0.035) * 14 - Math.max(0, x - 20) * 0.42;
       const distRiver = Math.abs(z - riverZ);
-      if (distRiver < 12) {
-        h *= Math.pow(distRiver / 12, 1.8);
+      if (distRiver < 11 && distTown > 22) {
+        h *= Math.pow(distRiver / 11, 1.8);
       }
-      const distKingdom = Math.hypot(x - 38, z + 58);
-      if (distKingdom < 26) {
-        h = Math.max(h, (1 - distKingdom / 26) * 4.2 + 1.2);
+      if (distTown <= 24.5) {
+        h = 0.96;
+      } else if (distTown < 33) {
+        const t = (distTown - 24.5) / 8.5;
+        h = 0.96 + (h - 0.96) * (t * t * (3 - 2 * t));
       }
     }
     tPos.setY(i, h);
@@ -206,8 +220,55 @@ export function buildTerrainAndMoat(
   gardenRing.receiveShadow = true;
   worldGroup.add(gardenRing);
 
+  // Continuous Cobblestone Town Valley Road + Low Curb Railings over the River Bridge
+  const trPts = townRoadCurve.getPoints(48);
+  const trVerts: number[] = [];
+  const trUvs: number[] = [];
+  const trIdx: number[] = [];
+  const trHalfW = 2.65;
+  for (let i = 0; i < trPts.length; i++) {
+    const p = trPts[i];
+    const next = trPts[Math.min(i + 1, trPts.length - 1)];
+    const prev = trPts[Math.max(i - 1, 0)];
+    const tan = new THREE.Vector3().subVectors(next, prev).normalize();
+    const perp = new THREE.Vector3(-tan.z, 0, tan.x).multiplyScalar(trHalfW);
+    trVerts.push(p.x + perp.x, p.y, p.z + perp.z);
+    trVerts.push(p.x - perp.x, p.y, p.z - perp.z);
+    trUvs.push(0, i * 0.25, 1, i * 0.25);
+    if (i < trPts.length - 1) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const dI = a + 3;
+      trIdx.push(a, c, b, b, c, dI);
+    }
+  }
+  const townRoadGeo = new THREE.BufferGeometry();
+  townRoadGeo.setAttribute('position', new THREE.Float32BufferAttribute(trVerts, 3));
+  townRoadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(trUvs, 2));
+  townRoadGeo.setIndex(trIdx);
+  townRoadGeo.computeVertexNormals();
+  const townRoadMesh = new THREE.Mesh(townRoadGeo, mats.cobble);
+  townRoadMesh.receiveShadow = true;
+  worldGroup.add(townRoadMesh);
+
+  for (let i = 6; i < trPts.length - 6; i += 8) {
+    const p = trPts[i];
+    const next = trPts[Math.min(i + 1, trPts.length - 1)];
+    const prev = trPts[Math.max(i - 1, 0)];
+    const tan = new THREE.Vector3().subVectors(next, prev).normalize();
+    const perp = new THREE.Vector3(-tan.z, 0, tan.x).multiplyScalar(trHalfW + 0.3);
+    [-1, 1].forEach((side) => {
+      const lx = p.x + perp.x * side;
+      const lz = p.z + perp.z * side;
+      addMesh(worldGroup, new THREE.CylinderGeometry(0.06, 0.09, 2.0, 8), mats.gold, lx, p.y + 1.0, lz);
+      addMesh(worldGroup, new THREE.OctahedronGeometry(0.22, 0), mats.crystalGlow, lx, p.y + 2.15, lz);
+    });
+  }
+
   return {
     drivewayCurve,
+    townRoadCurve,
     update(dt: number, elapsed: number) {
       for (const sw of swans) {
         sw.angle += dt * sw.speed;
