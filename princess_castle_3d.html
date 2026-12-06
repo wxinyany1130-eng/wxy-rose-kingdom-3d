@@ -1,0 +1,3158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>玫瑰童话公主城堡 · 高精度 3D 交互建模场景</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #14101f;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #canvas-container:active { cursor: grabbing; }
+    .glass-panel {
+      background: rgba(18, 14, 28, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 226, 206, 0.18);
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.42);
+    }
+    .btn-chip {
+      transition: all 0.18s ease;
+    }
+    .btn-chip:hover {
+      background: rgba(255, 214, 194, 0.18);
+      border-color: rgba(246, 184, 158, 0.55);
+    }
+    .btn-chip.active {
+      background: linear-gradient(135deg, #de7e8c, #b5587a);
+      border-color: rgba(255, 228, 212, 0.85);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(217, 114, 136, 0.42);
+    }
+    .swatch-btn {
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .swatch-btn:hover { transform: scale(1.12); }
+    .scrollbar-thin::-webkit-scrollbar { width: 4px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 4px; }
+  </style>
+</head>
+<body class="text-slate-100">
+  <div id="canvas-container"></div>
+
+  <!-- Cozy Welcome Title Overlay -->
+  <div id="welcome-overlay" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-md transition-opacity duration-500 p-4">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6 sm:p-7 text-center border border-rose-200/35 shadow-2xl">
+      <div class="text-3xl mb-2">👑🌹🏰</div>
+      <h2 class="text-xl sm:text-2xl font-bold text-amber-100 tracking-wide mb-2">wxy女王的玫瑰王国</h2>
+      <p class="text-xs sm:text-sm text-rose-100/90 leading-relaxed mb-5">
+        欢迎回到你的童话玫瑰城堡！今天蛋蛋公主与潘文鑫王子正在花园大理石舞池甜蜜起舞，花匠爷爷与宫廷小信使也在园中漫步，等你一起点亮五盏玫瑰祝福灯。
+      </p>
+      <button id="btn-enter-kingdom" class="w-full py-2.5 px-5 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-rose-400 via-pink-500 to-amber-400 hover:brightness-110 active:scale-[0.98] transition shadow-lg">
+        ✨ 踏入玫瑰王国
+      </button>
+    </div>
+  </div>
+
+  <!-- Top Left Title Badge -->
+  <div class="fixed top-3 left-3 z-20 flex flex-col gap-2 pointer-events-none max-w-[calc(100vw-110px)]">
+    <div class="glass-panel rounded-2xl px-4 py-2.5 pointer-events-auto flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-300 via-amber-200 to-rose-400 flex items-center justify-center text-slate-900 font-bold text-sm shadow-md shrink-0">
+        3D
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-sm sm:text-base font-semibold tracking-tight text-amber-50 truncate">wxy女王的玫瑰王国 · 3D 温馨互动游戏</h1>
+        <p id="mode-hint" class="text-[11px] text-rose-200/85 truncate">WASD/方向键控制wxy女王走动 · E键互动 · 空格施放玫瑰祝福</p>
+      </div>
+    </div>
+    <div class="pointer-events-auto flex flex-wrap items-center gap-1.5">
+      <button id="btn-game-mode" class="glass-panel btn-chip active rounded-xl px-3 py-1.5 text-xs font-medium">🎮 女王游玩模式</button>
+      <button id="btn-free-mode" class="glass-panel btn-chip rounded-xl px-3 py-1.5 text-xs font-medium">🎥 自由建模视角</button>
+      <button id="btn-sound-toggle" class="glass-panel btn-chip rounded-xl px-2.5 py-1.5 text-xs font-medium" title="开关温馨音效">🔊 音效开</button>
+      <button id="btn-snapshot" class="glass-panel btn-chip rounded-xl px-2.5 py-1.5 text-xs font-medium" title="保存当前3D画面为纪念明信片">📷 拍照留念</button>
+    </div>
+  </div>
+
+  <!-- Top Right Collapse Button -->
+  <button id="toggle-panel-btn"
+    class="fixed top-3 right-3 z-30 glass-panel rounded-xl px-3 py-2 text-xs font-medium text-amber-50 hover:bg-white/15 transition flex items-center gap-1.5"
+    title="展开或收起控制面板">
+    <span id="toggle-panel-icon">⚙</span>
+    <span class="hidden sm:inline" id="toggle-panel-label">隐藏面板</span>
+  </button>
+
+  <!-- Right Floating Control Panel -->
+  <aside id="control-panel"
+    class="fixed top-14 right-3 z-20 w-64 sm:w-72 max-h-[calc(100vh-112px)] overflow-y-auto scrollbar-thin glass-panel rounded-2xl p-3.5 flex flex-col gap-3.5 transition-all duration-200">
+
+    <!-- Camera Presets -->
+    <div>
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-200/80 mb-2 flex items-center justify-between">
+        <span>机位视角切换</span>
+        <button id="btn-reset-cam" class="text-[11px] text-amber-300 hover:text-amber-200 underline underline-offset-2">重置</button>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5" id="camera-presets">
+        <button data-preset="overview" class="btn-chip active text-xs py-1.5 px-2.5 rounded-lg border border-white/15 bg-white/5 text-left">🏰 全景总览</button>
+        <button data-preset="princess" class="btn-chip text-xs py-1.5 px-2.5 rounded-lg border border-white/15 bg-white/5 text-left">👑 公主房间</button>
+        <button data-preset="prince" class="btn-chip text-xs py-1.5 px-2.5 rounded-lg border border-white/15 bg-white/5 text-left">🐎 王子马车</button>
+        <button data-preset="gate" class="btn-chip text-xs py-1.5 px-2.5 rounded-lg border border-white/15 bg-white/5 text-left">🏛 城堡正门</button>
+        <button data-preset="garden" class="btn-chip text-xs py-1.5 px-2.5 rounded-lg border border-white/15 bg-white/5 text-left">🌹 玫瑰花园</button>
+        <button data-preset="kingdom" class="btn-chip text-xs py-1.5 px-2.5 rounded-lg border border-white/15 bg-white/5 text-left">🏘 远处小王国</button>
+        <button data-preset="dance" class="btn-chip col-span-2 text-xs py-1.5 px-2.5 rounded-lg border border-rose-300/35 bg-rose-400/10 text-left">💃 女王与公主王子起舞</button>
+      </div>
+    </div>
+
+    <!-- 3D Viewport Shading Modes -->
+    <div>
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-200/80 mb-2">3D 建模视图模式</div>
+      <div class="grid grid-cols-2 gap-1.5" id="render-modes">
+        <button data-mode="color" class="btn-chip active text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-center">全彩渲染</button>
+        <button data-mode="clay" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-center">白模材质</button>
+        <button data-mode="claywire" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-center">白模+线框</button>
+        <button data-mode="wireframe" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-center">线框网格</button>
+      </div>
+    </div>
+
+    <!-- Lighting / Time of Day -->
+    <div>
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-200/80 mb-2">光影与天空氛围</div>
+      <div class="grid grid-cols-3 gap-1.5" id="time-modes">
+        <button data-time="sunset" class="btn-chip active text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-center">黄昏</button>
+        <button data-time="day" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-center">白昼</button>
+        <button data-time="night" class="btn-chip text-xs py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-center">星夜</button>
+      </div>
+    </div>
+
+    <!-- Princess OC Appearance -->
+    <div class="flex flex-col gap-2">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-200/80">公主 OC 外观定制</div>
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-300">礼服</span>
+        <div class="flex items-center gap-1.5" id="gown-colors">
+          <button data-color="#e8a4c8" title="樱花粉" class="swatch-btn w-5 h-5 rounded-full border-2 border-white ring-2 ring-rose-300" style="background:#e8a4c8"></button>
+          <button data-color="#9ec4f6" title="童话蓝" class="swatch-btn w-5 h-5 rounded-full border border-white/40" style="background:#9ec4f6"></button>
+          <button data-color="#f7da82" title="香槟金" class="swatch-btn w-5 h-5 rounded-full border border-white/40" style="background:#f7da82"></button>
+          <button data-color="#caa4f6" title="丁香紫" class="swatch-btn w-5 h-5 rounded-full border border-white/40" style="background:#caa4f6"></button>
+          <button data-color="#fbf7f2" title="珍珠白" class="swatch-btn w-5 h-5 rounded-full border border-white/40" style="background:#fbf7f2"></button>
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-300">发色</span>
+        <div class="flex items-center gap-1.5" id="hair-colors">
+          <button data-hair="#5b341e" title="栗棕色" class="swatch-btn w-5 h-5 rounded-full border-2 border-white ring-2 ring-amber-300" style="background:#5b341e"></button>
+          <button data-hair="#f0cf7b" title="童话金" class="swatch-btn w-5 h-5 rounded-full border border-white/40" style="background:#f0cf7b"></button>
+          <button data-hair="#1e1b24" title="乌木黑" class="swatch-btn w-5 h-5 rounded-full border border-white/40" style="background:#1e1b24"></button>
+          <button data-hair="#e894ae" title="樱花粉" class="swatch-btn w-5 h-5 rounded-full border border-white/40" style="background:#e894ae"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Animation Toggles -->
+    <div class="flex flex-col gap-2 pt-2 border-t border-white/10">
+      <label class="flex items-center justify-between text-xs cursor-pointer">
+        <span class="text-slate-200">🐎 马车奔向城门动画</span>
+        <input id="toggle-carriage" type="checkbox" checked class="accent-rose-400 w-4 h-4 cursor-pointer" />
+      </label>
+      <label class="flex items-center justify-between text-xs cursor-pointer">
+        <span class="text-slate-200">🔄 展示台自动环绕</span>
+        <input id="toggle-autorotate" type="checkbox" class="accent-rose-400 w-4 h-4 cursor-pointer" />
+      </label>
+      <label class="flex items-center justify-between text-xs cursor-pointer">
+        <span class="text-slate-200">🌸 飘落玫瑰花瓣</span>
+        <input id="toggle-petals" type="checkbox" checked class="accent-rose-400 w-4 h-4 cursor-pointer" />
+      </label>
+      <label class="flex items-center justify-between text-xs cursor-pointer">
+        <span class="text-slate-200">💃 花园甜蜜起舞动画</span>
+        <input id="toggle-dance" type="checkbox" checked class="accent-rose-400 w-4 h-4 cursor-pointer" />
+      </label>
+      <label class="flex items-center justify-between text-xs cursor-pointer">
+        <span class="text-slate-200">🏷 显示人物名牌</span>
+        <input id="toggle-labels" type="checkbox" checked class="accent-rose-400 w-4 h-4 cursor-pointer" />
+      </label>
+    </div>
+
+    <!-- 3D Viewport Mesh Readout -->
+    <div class="pt-2 border-t border-white/10 text-[11px] text-slate-300/85 flex flex-col gap-0.5">
+      <div class="flex items-center justify-between">
+        <span id="mesh-stats">正在构建 3D 几何体...</span>
+        <span id="current-focus" class="text-amber-300 font-medium">全景总览</span>
+      </div>
+      <div id="tri-stats" class="text-[10px] text-slate-400">三角面统计中...</div>
+    </div>
+  </aside>
+
+  <!-- Bottom Quick Camera Bar -->
+  <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 glass-panel rounded-full px-3.5 py-1.5 flex items-center gap-2 text-xs whitespace-nowrap">
+    <button id="btn-zoom-in" class="px-2 py-0.5 rounded-full hover:bg-white/15 transition" title="放大">＋ 放大</button>
+    <span class="text-white/20">|</span>
+    <button id="btn-zoom-out" class="px-2 py-0.5 rounded-full hover:bg-white/15 transition" title="缩小">－ 缩小</button>
+    <span class="text-white/20">|</span>
+    <button id="btn-rotate-left" class="px-2 py-0.5 rounded-full hover:bg-white/15 transition" title="向左旋转">↺ 左转</button>
+    <button id="btn-rotate-right" class="px-2 py-0.5 rounded-full hover:bg-white/15 transition" title="向右旋转">↻ 右转</button>
+    <button id="btn-rotate-step" class="px-2 py-0.5 rounded-full hover:bg-white/15 transition" title="旋转90度">↻ 转90°</button>
+  </div>
+
+  <!-- Cozy Kingdom Quest Card (Bottom-Left) -->
+  <div id="quest-card" class="fixed bottom-16 left-3 z-20 glass-panel rounded-2xl p-3 w-56 sm:w-64 text-xs flex flex-col gap-1.5">
+    <div class="flex items-center justify-between text-amber-200 font-semibold">
+      <span>✨ 温馨王国日常</span>
+      <span id="happiness-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-rose-400/25 text-rose-100">幸福度 0</span>
+    </div>
+    <div id="quest-dance" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span>祝福蛋蛋公主与潘文鑫王子</span></div>
+    <div id="quest-gardener" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span>问候巡园的玫瑰花匠爷爷</span></div>
+    <div id="quest-messenger" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span>和宫廷小信使打招呼</span></div>
+    <div id="quest-lanterns" class="flex items-center gap-1.5 text-slate-200"><span>⬜</span><span>点亮玫瑰花园祝福灯 (0/5)</span></div>
+  </div>
+
+  <!-- Proximity Interact Prompt & Warm NPC Dialogue Box -->
+  <div id="interact-prompt" class="hidden fixed bottom-28 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-full px-4 py-2 text-xs font-medium text-amber-100 border border-amber-200/40 shadow-lg cursor-pointer hover:bg-white/15 transition">
+    按 <kbd class="px-1.5 py-0.5 rounded bg-rose-400/40 text-white mx-0.5">E</kbd> 或点击：<span id="interact-target-name">打招呼</span>
+  </div>
+
+  <div id="dialogue-box" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-2xl px-4 py-3 w-[min(92vw,420px)] border border-rose-200/40 shadow-2xl">
+    <div class="flex items-center justify-between mb-1">
+      <span id="dialogue-speaker" class="text-xs font-bold text-amber-200">🌸 蛋蛋公主</span>
+      <button id="dialogue-close" class="text-xs text-slate-300 hover:text-white px-1.5">✕</button>
+    </div>
+    <p id="dialogue-text" class="text-xs sm:text-sm text-rose-50 leading-relaxed"></p>
+  </div>
+
+  <!-- On-Screen Cozy Controls (Touch / Mouse D-Pad + Magic Button, Bottom-Right) -->
+  <div id="mobile-controls" class="fixed bottom-16 right-3 z-20 flex items-end gap-2.5">
+    <div class="grid grid-cols-3 gap-1 w-28 h-28 glass-panel rounded-2xl p-1.5">
+      <div></div>
+      <button data-dir="up" class="dpad-btn rounded-lg bg-white/10 hover:bg-white/25 active:bg-rose-400/50 text-sm font-bold flex items-center justify-center">▲</button>
+      <div></div>
+      <button data-dir="left" class="dpad-btn rounded-lg bg-white/10 hover:bg-white/25 active:bg-rose-400/50 text-sm font-bold flex items-center justify-center">◀</button>
+      <button id="btn-interact-action" class="rounded-lg bg-rose-400/40 hover:bg-rose-400/60 text-[11px] font-semibold flex items-center justify-center" title="与附近人物或花灯互动 (E)">互动</button>
+      <button data-dir="right" class="dpad-btn rounded-lg bg-white/10 hover:bg-white/25 active:bg-rose-400/50 text-sm font-bold flex items-center justify-center">▶</button>
+      <div></div>
+      <button data-dir="down" class="dpad-btn rounded-lg bg-white/10 hover:bg-white/25 active:bg-rose-400/50 text-sm font-bold flex items-center justify-center">▼</button>
+      <div></div>
+    </div>
+    <button id="btn-rose-magic" class="glass-panel rounded-2xl px-3 py-3 text-xs font-semibold text-amber-100 hover:bg-rose-400/35 active:scale-95 transition flex flex-col items-center gap-0.5 border border-rose-200/35" title="施放女王玫瑰祝福 (空格)">
+      <span class="text-base">✨</span>
+      <span>玫瑰祝福</span>
+    </button>
+  </div>
+
+  <!-- Toast Celebration Banner -->
+  <div id="cozy-toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-40 glass-panel rounded-full px-5 py-2 text-xs sm:text-sm font-medium text-amber-100 border border-amber-300/50 shadow-xl"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const container = document.getElementById('canvas-container');
+      const meshStatsEl = document.getElementById('mesh-stats');
+      const triStatsEl = document.getElementById('tri-stats');
+      const currentFocusEl = document.getElementById('current-focus');
+
+      // =========================================================================
+      // 1. RENDERER, SCENE & PMREM ENVIRONMENT REFLECTIONS
+      // =========================================================================
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0xf2bc96, 0.0044);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.06;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.appendChild(renderer.domElement);
+
+      const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.3, 520);
+
+      // Build procedural Equirectangular Sunset Environment Map for realistic PBR metallic reflections!
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      pmremGenerator.compileEquirectangularShader();
+
+      function buildEnvMap(topHex, midHex, botHex, sunHex) {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 256);
+        g.addColorStop(0.0, topHex);
+        g.addColorStop(0.42, midHex);
+        g.addColorStop(0.54, sunHex);
+        g.addColorStop(0.68, botHex);
+        g.addColorStop(1.0, '#2a3428');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 512, 256);
+        // Bright glowing sun spot for crisp metallic speculars on rose-gold domes
+        const rad = ctx.createRadialGradient(340, 118, 4, 340, 118, 56);
+        rad.addColorStop(0, '#ffffff');
+        rad.addColorStop(0.3, sunHex);
+        rad.addColorStop(1, 'rgba(255,200,150,0)');
+        ctx.fillStyle = rad;
+        ctx.fillRect(280, 60, 120, 120);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        tex.encoding = THREE.sRGBEncoding;
+        const envRT = pmremGenerator.fromEquirectangular(tex);
+        tex.dispose();
+        return envRT.texture;
+      }
+
+      const envMaps = {
+        sunset: buildEnvMap('#5b6f9e', '#e5a496', '#c99779', '#ffe2b0'),
+        day: buildEnvMap('#3f8fd4', '#8cc9f5', '#c8e4f7', '#fff8de'),
+        night: buildEnvMap('#0a0e24', '#182147', '#242b54', '#9ab8ff')
+      };
+      scene.environment = envMaps.sunset;
+
+      // =========================================================================
+      // 2. ATMOSPHERIC SHADER SKY DOME + PAINTERLY VOLUMETRIC CLOUDS
+      // =========================================================================
+      const skyUniforms = {
+        uTopColor: { value: new THREE.Color(0x5d76a8) },
+        uMidColor: { value: new THREE.Color(0xeba68e) },
+        uHorizonColor: { value: new THREE.Color(0xffe0ac) },
+        uSunDir: { value: new THREE.Vector3(0.62, 0.24, -0.74).normalize() },
+        uSunColor: { value: new THREE.Color(0xfff1cc) }
+      };
+      const skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: skyUniforms,
+        vertexShader: `
+          varying vec3 vWorldPos;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uTopColor;
+          uniform vec3 uMidColor;
+          uniform vec3 uHorizonColor;
+          uniform vec3 uSunDir;
+          uniform vec3 uSunColor;
+          varying vec3 vWorldPos;
+          void main() {
+            vec3 dir = normalize(vWorldPos);
+            float h = clamp(dir.y, 0.0, 1.0);
+            vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.28, h));
+            col = mix(col, uTopColor, smoothstep(0.24, 0.82, h));
+            float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
+            col += uSunColor * pow(sunDot, 16.0) * 0.45;
+            col += uSunColor * pow(sunDot, 220.0) * 1.15;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+      const skyDome = new THREE.Mesh(new THREE.SphereGeometry(320, 32, 20), skyMat);
+      scene.add(skyDome);
+
+      // Soft drifting fairytale clouds
+      const cloudGroup = new THREE.Group();
+      scene.add(cloudGroup);
+      const cloudMat = new THREE.MeshStandardMaterial({
+        color: 0xffdfca,
+        emissive: 0x5c362c,
+        emissiveIntensity: 0.28,
+        roughness: 0.95,
+        transparent: true,
+        opacity: 0.78
+      });
+      const clouds = [];
+      for (let i = 0; i < 14; i++) {
+        const cg = new THREE.Group();
+        const angle = (i / 14) * Math.PI * 2;
+        const dist = 115 + (i % 3) * 35;
+        cg.position.set(Math.cos(angle) * dist, 48 + (i % 4) * 9, Math.sin(angle) * dist);
+        for (let p = 0; p < 5; p++) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(7 + (p % 3) * 3.5, 12, 10), cloudMat);
+          puff.position.set((p - 2) * 6.5, Math.sin(p * 1.4) * 2.2, (p % 2) * 3.0);
+          puff.scale.set(1.4, 0.62, 0.95);
+          cg.add(puff);
+        }
+        cloudGroup.add(cg);
+        clouds.push({ group: cg, angle, dist, speed: 0.004 + (i % 3) * 0.0015 });
+      }
+
+      // Twinkling Multi-Color Shader Starfield + Glowing Moon + Night Fireflies
+      const starCount = 1400;
+      const starGeo = new THREE.BufferGeometry();
+      const starPos = new Float32Array(starCount * 3);
+      const starScale = new Float32Array(starCount);
+      const starPhase = new Float32Array(starCount);
+      const starCol = new Float32Array(starCount * 3);
+      const starPalette = [new THREE.Color(0xfff6e0), new THREE.Color(0xcce4ff), new THREE.Color(0xffd6c4), new THREE.Color(0xffffff)];
+      for (let i = 0; i < starCount; i++) {
+        const th = Math.random() * Math.PI * 2;
+        const ph = Math.random() * Math.PI * 0.47;
+        const r = 245 + Math.random() * 45;
+        starPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+        starPos[i * 3 + 1] = r * Math.cos(ph) + 14;
+        starPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+        starScale[i] = 1.4 + Math.pow(Math.random(), 2.2) * 3.8;
+        starPhase[i] = Math.random() * Math.PI * 2;
+        const c = starPalette[i % starPalette.length];
+        starCol[i * 3] = c.r; starCol[i * 3 + 1] = c.g; starCol[i * 3 + 2] = c.b;
+      }
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+      starGeo.setAttribute('aScale', new THREE.BufferAttribute(starScale, 1));
+      starGeo.setAttribute('aPhase', new THREE.BufferAttribute(starPhase, 1));
+      starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+      const starUniforms = { uTime: { value: 0 }, uOpacity: { value: 0 } };
+      const starsMat = new THREE.ShaderMaterial({
+        uniforms: starUniforms,
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: `
+          attribute float aScale;
+          attribute float aPhase;
+          uniform float uTime;
+          varying vec3 vColor;
+          varying float vTwinkle;
+          void main() {
+            vColor = color;
+            vTwinkle = 0.55 + 0.45 * sin(uTime * 2.4 + aPhase);
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = aScale * vTwinkle * (260.0 / max(-mvPos.z, 1.0));
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: `
+          uniform float uOpacity;
+          varying vec3 vColor;
+          varying float vTwinkle;
+          void main() {
+            float d = length(gl_PointCoord - vec2(0.5));
+            if (d > 0.5) discard;
+            float glow = pow(1.0 - d * 2.0, 2.2);
+            gl_FragColor = vec4(vColor, glow * vTwinkle * uOpacity);
+          }
+        `
+      });
+      scene.add(new THREE.Points(starGeo, starsMat));
+
+      // Glowing Moon & Atmospheric Halo (appears in Night mode)
+      const moonGroup = new THREE.Group();
+      moonGroup.position.set(-105, 88, -135);
+      const moonMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(9.5, 24, 20),
+        new THREE.MeshBasicMaterial({ color: 0xfff8de, transparent: true, opacity: 0 })
+      );
+      const moonHalo = new THREE.Mesh(
+        new THREE.SphereGeometry(16.5, 24, 20),
+        new THREE.MeshBasicMaterial({ color: 0x8fb2ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      moonGroup.add(moonMesh, moonHalo);
+      scene.add(moonGroup);
+
+      // Magical Golden Fireflies glowing around the Rose Garden & Dance Plaza at Night
+      const fireflyCount = 90;
+      const fireflyGeo = new THREE.BufferGeometry();
+      const ffPos = new Float32Array(fireflyCount * 3);
+      for (let i = 0; i < fireflyCount; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 14 + Math.random() * 34;
+        ffPos[i * 3] = Math.cos(a) * r;
+        ffPos[i * 3 + 1] = 1.2 + Math.random() * 7.5;
+        ffPos[i * 3 + 2] = Math.sin(a) * r + 6;
+      }
+      fireflyGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
+      const fireflyMat = new THREE.PointsMaterial({ color: 0xffe484, size: 0.55, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+      const fireflies = new THREE.Points(fireflyGeo, fireflyMat);
+      scene.add(fireflies);
+
+      // =========================================================================
+      // 3. PROCEDURAL PBR TEXTURES (ALBEDO + BUMP MAPS)
+      // =========================================================================
+      function createStoneMaps() {
+        const cCol = document.createElement('canvas');
+        const cBmp = document.createElement('canvas');
+        cCol.width = cBmp.width = 512;
+        cCol.height = cBmp.height = 512;
+        const ctx = cCol.getContext('2d');
+        const btx = cBmp.getContext('2d');
+
+        ctx.fillStyle = '#c8baa4';
+        ctx.fillRect(0, 0, 512, 512);
+        btx.fillStyle = '#303030';
+        btx.fillRect(0, 0, 512, 512);
+
+        const rows = 12, cols = 6;
+        const rh = 512 / rows, cw = 512 / cols;
+        for (let r = 0; r < rows; r++) {
+          const off = (r % 2) * (cw * 0.5);
+          for (let col = -1; col <= cols; col++) {
+            const hash = Math.sin(r * 19.3 + col * 31.7) * 0.5 + 0.5;
+            const lum = 224 + Math.floor(hash * 26);
+            const warm = Math.floor(Math.sin(r * 7 + col * 11) * 8);
+            ctx.fillStyle = `rgb(${Math.min(255, lum + warm)}, ${lum - 8}, ${lum - 24})`;
+            ctx.fillRect(col * cw + off + 3, r * rh + 3, cw - 6, rh - 6);
+
+            // Subtle stone grain speckles
+            ctx.fillStyle = 'rgba(130, 110, 88, 0.08)';
+            ctx.fillRect(col * cw + off + 6, r * rh + 6, (cw - 12) * hash, (rh - 12) * 0.5);
+
+            // Bump block bevel
+            btx.fillStyle = `rgb(${180 + Math.floor(hash * 55)}, ${180 + Math.floor(hash * 55)}, ${180 + Math.floor(hash * 55)})`;
+            btx.fillRect(col * cw + off + 3, r * rh + 3, cw - 6, rh - 6);
+          }
+        }
+        const map = new THREE.CanvasTexture(cCol);
+        const bump = new THREE.CanvasTexture(cBmp);
+        map.encoding = THREE.sRGBEncoding;
+        map.wrapS = map.wrapT = bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+        map.repeat.set(3, 3);
+        bump.repeat.set(3, 3);
+        const normal = heightCanvasToNormalMap(cBmp, 2.8); normal.repeat.copy(map.repeat); return { map, bump, normal };
+      }
+
+      function createSlateRoofMaps() {
+        const cCol = document.createElement('canvas');
+        const cBmp = document.createElement('canvas');
+        cCol.width = cBmp.width = 512;
+        cCol.height = cBmp.height = 512;
+        const ctx = cCol.getContext('2d');
+        const btx = cBmp.getContext('2d');
+        ctx.fillStyle = '#244d59';
+        ctx.fillRect(0, 0, 512, 512);
+        btx.fillStyle = '#383838';
+        btx.fillRect(0, 0, 512, 512);
+
+        const rowH = 24, colW = 32;
+        for (let y = -rowH; y < 512 + rowH; y += rowH) {
+          const rowIdx = Math.round(y / rowH);
+          const off = (rowIdx % 2) * (colW / 2);
+          for (let x = -colW; x < 512 + colW; x += colW) {
+            const h = Math.sin(x * 0.17 + y * 0.23) * 0.5 + 0.5;
+            const r = 46 + Math.floor(h * 22);
+            const g = 104 + Math.floor(h * 28);
+            const b = 118 + Math.floor(h * 28);
+            ctx.fillStyle = `rgb(${r},${g},${b})`;
+            ctx.beginPath();
+            ctx.arc(x + off, y + rowH * 0.45, colW * 0.48, 0, Math.PI);
+            ctx.lineTo(x + off - colW * 0.48, y);
+            ctx.lineTo(x + off + colW * 0.48, y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(18, 36, 44, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            btx.fillStyle = `rgb(${175 + Math.floor(h * 60)},${175 + Math.floor(h * 60)},${175 + Math.floor(h * 60)})`;
+            btx.beginPath();
+            btx.arc(x + off, y + rowH * 0.45, colW * 0.44, 0, Math.PI);
+            btx.fill();
+          }
+        }
+        const map = new THREE.CanvasTexture(cCol);
+        const bump = new THREE.CanvasTexture(cBmp);
+        map.encoding = THREE.sRGBEncoding;
+        map.wrapS = map.wrapT = bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+        map.repeat.set(3, 2);
+        bump.repeat.set(3, 2);
+        const normal = heightCanvasToNormalMap(cBmp, 2.8); normal.repeat.copy(map.repeat); return { map, bump, normal };
+      }
+
+      function createFlutedDomeBump() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 128;
+        const ctx = c.getContext('2d');
+        for (let x = 0; x < 256; x++) {
+          const v = Math.floor((Math.sin((x / 256) * Math.PI * 2 * 16) * 0.5 + 0.5) * 190 + 60);
+          ctx.fillStyle = `rgb(${v},${v},${v})`;
+          ctx.fillRect(x, 0, 1, 128);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createCobbleMaps() {
+        const cCol = document.createElement('canvas');
+        const cBmp = document.createElement('canvas');
+        cCol.width = cBmp.width = 512;
+        cCol.height = cBmp.height = 512;
+        const ctx = cCol.getContext('2d');
+        const btx = cBmp.getContext('2d');
+        ctx.fillStyle = '#9c8c76';
+        ctx.fillRect(0, 0, 512, 512);
+        btx.fillStyle = '#282828';
+        btx.fillRect(0, 0, 512, 512);
+
+        for (let y = 0; y < 512; y += 26) {
+          const off = ((y / 26) % 2) * 16;
+          for (let x = -16; x < 528; x += 32) {
+            const h = Math.sin(x * 0.31 + y * 0.19) * 0.5 + 0.5;
+            const v = 196 + Math.floor(h * 36);
+            ctx.fillStyle = `rgb(${v + 16}, ${v + 4}, ${v - 14})`;
+            ctx.beginPath();
+            ctx.ellipse(x + off + 14, y + 12, 13, 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+            btx.fillStyle = `rgb(${190 + Math.floor(h * 55)},${190 + Math.floor(h * 55)},${190 + Math.floor(h * 55)})`;
+            btx.beginPath();
+            btx.ellipse(x + off + 14, y + 12, 12, 9, 0, 0, Math.PI * 2);
+            btx.fill();
+          }
+        }
+        const map = new THREE.CanvasTexture(cCol);
+        const bump = new THREE.CanvasTexture(cBmp);
+        map.encoding = THREE.sRGBEncoding;
+        map.wrapS = map.wrapT = bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+        map.repeat.set(5, 5);
+        bump.repeat.set(5, 5);
+        const normal = heightCanvasToNormalMap(cBmp, 2.8); normal.repeat.copy(map.repeat); return { map, bump, normal };
+      }
+
+      function createGrassTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#4e7e3e';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 4200; i++) {
+          const x = Math.random() * 512;
+          const y = Math.random() * 512;
+          const r = 2 + Math.random() * 7;
+          ctx.fillStyle = i % 3 === 0 ? 'rgba(116,162,74,0.22)' : (i % 3 === 1 ? 'rgba(54,96,44,0.22)' : 'rgba(155,186,92,0.14)');
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(16, 16);
+        return tex;
+      }
+
+      function createRoyalRugTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#c45276';
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.strokeStyle = '#f2c86b';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(128, 128, 112, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(128, 128, 92, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#f5d27a';
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.arc(128 + Math.cos(a) * 62, 128 + Math.sin(a) * 62, 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#fae5b8';
+        ctx.beginPath();
+        ctx.arc(128, 128, 30, 0, Math.PI * 2);
+        ctx.fill();
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function createWindowGlassTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 256);
+        g.addColorStop(0, '#fff2ba');
+        g.addColorStop(0.55, '#ffc86b');
+        g.addColorStop(1, '#e88b3c');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 256);
+        ctx.strokeStyle = '#5c412c';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(4, 4, 120, 248);
+        ctx.lineWidth = 4;
+        for (let y = 42; y < 256; y += 42) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(64, 0); ctx.lineTo(64, 256); ctx.stroke();
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      const stoneMaps = createStoneMaps();
+      const roofMaps = createSlateRoofMaps();
+      const domeBump = createFlutedDomeBump();
+      const cobbleMaps = createCobbleMaps();
+      const grassTex = createGrassTexture();
+      const rugTex = createRoyalRugTexture();
+      const windowTex = createWindowGlassTexture();
+
+      // Exquisite Hand-Painted 3D CGI Face Texture Generator (Queen / Princess Dandan / Prince Pan Wenxing)
+      function createExquisiteFaceTexture(role) {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+
+        // Porcelain warm skin base
+        const skinGrad = ctx.createRadialGradient(256, 240, 30, 256, 256, 260);
+        skinGrad.addColorStop(0, role === 'prince' ? '#fbe0cb' : '#fff0e4');
+        skinGrad.addColorStop(0.7, role === 'prince' ? '#f2c8ae' : '#f9d5bf');
+        skinGrad.addColorStop(1, '#e8ba9f');
+        ctx.fillStyle = skinGrad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Soft rosy cheek blush
+        const blushColor = role === 'prince' ? 'rgba(225, 130, 120, 0.16)' : (role === 'queen' ? 'rgba(232, 122, 142, 0.28)' : 'rgba(245, 132, 158, 0.36)');
+        [182, 330].forEach((cx) => {
+          const bg = ctx.createRadialGradient(cx, 286, 4, cx, 286, 36);
+          bg.addColorStop(0, blushColor);
+          bg.addColorStop(1, 'rgba(245,132,158,0)');
+          ctx.fillStyle = bg;
+          ctx.beginPath(); ctx.arc(cx, 286, 36, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // Subtle eyeshadow for Queen & Princess
+        if (role !== 'prince') {
+          ctx.fillStyle = role === 'queen' ? 'rgba(186, 118, 126, 0.28)' : 'rgba(235, 158, 178, 0.25)';
+          [206, 306].forEach((ex) => {
+            ctx.beginPath(); ctx.ellipse(ex, 232, 28, 15, 0, Math.PI, Math.PI * 2); ctx.fill();
+          });
+        }
+
+        // Expressive Luminous Eyes (placed cleanly in front hemisphere UV u~0.5)
+        const eyeY = 244;
+        const eyeRX = role === 'prince' ? 21 : 24;
+        const eyeRY = role === 'prince' ? 14 : (role === 'queen' ? 18 : 21);
+        [206, 306].forEach((ex, idx) => {
+          // Sclera
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.ellipse(ex, eyeY, eyeRX, eyeRY, 0, 0, Math.PI * 2); ctx.fill();
+
+          // Iris gradient
+          const irisR = role === 'prince' ? 11.5 : (role === 'queen' ? 14.5 : 16.5);
+          const ig = ctx.createRadialGradient(ex, eyeY + 2, 2, ex, eyeY, irisR);
+          if (role === 'queen') {
+            ig.addColorStop(0, '#2b1b2e'); ig.addColorStop(0.55, '#59334e'); ig.addColorStop(1, '#261420');
+          } else if (role === 'princess') {
+            ig.addColorStop(0, '#3a2216'); ig.addColorStop(0.55, '#7c4b32'); ig.addColorStop(1, '#2d180e');
+          } else {
+            ig.addColorStop(0, '#1a1c28'); ig.addColorStop(0.6, '#363b52'); ig.addColorStop(1, '#141620');
+          }
+          ctx.fillStyle = ig;
+          ctx.beginPath(); ctx.arc(ex, eyeY + 1, irisR, 0, Math.PI * 2); ctx.fill();
+
+          // Pupil
+          ctx.fillStyle = '#0f0c12';
+          ctx.beginPath(); ctx.arc(ex, eyeY + 1, irisR * 0.45, 0, Math.PI * 2); ctx.fill();
+
+          // Sparkling CG catchlights
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(ex - 5, eyeY - 5, role === 'prince' ? 3.5 : 5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(ex + 5, eyeY + 5, 2.2, 0, Math.PI * 2); ctx.fill();
+
+          // Upper eyelashes & eyeliner
+          ctx.strokeStyle = '#1f1419';
+          ctx.lineWidth = role === 'prince' ? 4.5 : 6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.ellipse(ex, eyeY, eyeRX + 1, eyeRY, 0, Math.PI * 1.08, Math.PI * 1.92);
+          ctx.stroke();
+
+          // Delicate eyebrows
+          ctx.strokeStyle = role === 'princess' ? '#5c3824' : '#261c20';
+          ctx.lineWidth = role === 'prince' ? 6.5 : 4.2;
+          ctx.beginPath();
+          const dir = idx === 0 ? -1 : 1;
+          ctx.moveTo(ex - dir * 22, eyeY - 27);
+          ctx.quadraticCurveTo(ex, eyeY - (role === 'prince' ? 33 : 36), ex + dir * 24, eyeY - 25);
+          ctx.stroke();
+        });
+
+        // Delicate nose shadow
+        ctx.strokeStyle = 'rgba(182, 126, 102, 0.45)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(256, 266);
+        ctx.quadraticCurveTo(252, 286, 258, 290);
+        ctx.stroke();
+
+        // Sweet / Noble Smile Lips
+        ctx.fillStyle = role === 'queen' ? '#c93855' : (role === 'princess' ? '#eb6c88' : '#c97b6d');
+        ctx.beginPath();
+        if (role === 'prince') {
+          ctx.strokeStyle = '#a85d52';
+          ctx.lineWidth = 4.2;
+          ctx.moveTo(234, 318);
+          ctx.quadraticCurveTo(256, 330, 278, 316);
+          ctx.stroke();
+        } else {
+          ctx.moveTo(234, 318);
+          ctx.quadraticCurveTo(256, 309, 278, 318);
+          ctx.quadraticCurveTo(256, 338, 234, 318);
+          ctx.fill();
+          // Gloss highlight on lower lip
+          ctx.fillStyle = 'rgba(255, 240, 244, 0.55)';
+          ctx.beginPath(); ctx.ellipse(256, 325, 8, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function createNameplateSprite(text, bgHex) {
+        const c = document.createElement('canvas');
+        c.width = 320; c.height = 84;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bgHex || 'rgba(24, 16, 36, 0.82)';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(10, 12, 300, 60, 30);
+        else ctx.rect(10, 12, 300, 60);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 224, 180, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = '#fff8ee';
+        ctx.font = 'bold 30px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 160, 43);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+        const sp = new THREE.Sprite(mat);
+        sp.scale.set(3.2, 0.84, 1);
+        return sp;
+      }
+
+      // Generate true Tangent-Space Normal Map from any height canvas (PBR micro-surface detail!)
+      function heightCanvasToNormalMap(heightCanvas, strength) {
+        const w = heightCanvas.width, h = heightCanvas.height;
+        const src = heightCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+        const outC = document.createElement('canvas');
+        outC.width = w; outC.height = h;
+        const outCtx = outC.getContext('2d');
+        const outImg = outCtx.createImageData(w, h);
+        const dst = outImg.data;
+        const str = strength || 2.4;
+        const sample = (x, y) => src[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255.0;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const dx = (sample(x + 1, y) - sample(x - 1, y)) * str;
+            const dy = (sample(x, y + 1) - sample(x, y - 1)) * str;
+            const len = Math.hypot(-dx, -dy, 1.0);
+            const idx = (y * w + x) * 4;
+            dst[idx] = Math.floor(((-dx / len) * 0.5 + 0.5) * 255);
+            dst[idx + 1] = Math.floor(((-dy / len) * 0.5 + 0.5) * 255);
+            dst[idx + 2] = Math.floor(((1.0 / len) * 0.5 + 0.5) * 255);
+            dst[idx + 3] = 255;
+          }
+        }
+        outCtx.putImageData(outImg, 0, 0);
+        const tex = new THREE.CanvasTexture(outC);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      // True Sculpted 3D Fairytale Head Geometry (jawline, chin, cheekbones, eye sockets, nose bridge & lips!)
+      function createSculptedHeadGeometry(radius, isMale) {
+        const geo = new THREE.SphereGeometry(radius, 32, 24);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          const nx = x / radius, ny = y / radius, nz = z / radius;
+          // UV u=0.5 corresponds to +X before -PI/2 Y-rotation, so sculpt face along +X!
+          // Taper lower face into an elegant oval jawline & chin
+          if (ny < -0.1) {
+            const chinT = Math.min(1, (-ny - 0.1) / 0.9);
+            const jawFactor = isMale ? (1 - chinT * 0.18) : (1 - chinT * 0.28);
+            z *= jawFactor;
+            if (nx > 0) x *= (1 - chinT * 0.1);
+            y -= chinT * radius * (isMale ? 0.08 : 0.11);
+          }
+          // Slightly fuller cranium & sculpted cheekbones
+          if (nx > 0.25) {
+            const cheek = Math.exp(-Math.pow((Math.abs(nz) - 0.45) / 0.26, 2) - Math.pow((ny + 0.08) / 0.28, 2));
+            x += cheek * radius * 0.065;
+            // Subtle eye-socket recess
+            const eyeSoc = Math.exp(-Math.pow((Math.abs(nz) - 0.34) / 0.16, 2) - Math.pow((ny - 0.06) / 0.15, 2));
+            x -= eyeSoc * radius * 0.045;
+            // Sculpted delicate nose bridge & tip
+            const nose = Math.exp(-Math.pow(nz / 0.11, 2) - Math.pow((ny + 0.04) / 0.18, 2));
+            x += nose * radius * (isMale ? 0.14 : 0.105);
+            // Subtle upper & lower lip contour
+            const lips = Math.exp(-Math.pow(nz / 0.18, 2) - Math.pow((ny + 0.29) / 0.08, 2));
+            x += lips * radius * 0.055;
+            // Delicate chin prominence
+            const chin = Math.exp(-Math.pow(nz / 0.18, 2) - Math.pow((ny + 0.56) / 0.16, 2));
+            x += chin * radius * 0.06;
+          }
+          pos.setXYZ(i, x, y, z);
+        }
+        geo.computeVertexNormals();
+        return geo;
+      }
+      const sculptedFemaleHeadGeo = createSculptedHeadGeometry(0.28, false);
+      const sculptedMaleHeadGeo = createSculptedHeadGeometry(0.28, true);
+
+      // Animated GLSL Water Shader (Flowing ripples, Fresnel sky reflection & sparkling sun/moon glints!)
+      const waterUniforms = {
+        uTime: { value: 0 },
+        uDeepColor: { value: new THREE.Color(0x1f5b78) },
+        uShallowColor: { value: new THREE.Color(0x4cb5cf) },
+        uSkyColor: { value: new THREE.Color(0xffc99e) },
+        uSunDir: { value: new THREE.Vector3(0.62, 0.38, -0.68).normalize() },
+        uSunColor: { value: new THREE.Color(0xffe7b8) }
+      };
+      const animatedWaterMat = new THREE.ShaderMaterial({
+        uniforms: waterUniforms,
+        transparent: true,
+        vertexShader: `
+          uniform float uTime;
+          varying vec3 vWorldPos;
+          varying vec2 vWave;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            float w1 = sin(wp.x * 0.45 + uTime * 1.8) * cos(wp.z * 0.42 + uTime * 1.4);
+            float w2 = sin(wp.x * 1.1 - uTime * 2.2 + wp.z * 0.85);
+            wp.y += (w1 * 0.05 + w2 * 0.025);
+            vWorldPos = wp.xyz;
+            vWave = vec2(w1, w2);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uDeepColor;
+          uniform vec3 uShallowColor;
+          uniform vec3 uSkyColor;
+          uniform vec3 uSunDir;
+          uniform vec3 uSunColor;
+          varying vec3 vWorldPos;
+          varying vec2 vWave;
+          void main() {
+            vec3 viewDir = normalize(cameraPosition - vWorldPos);
+            float nx = cos(vWorldPos.x * 0.9 + uTime * 2.1) * 0.14 + sin(vWorldPos.z * 1.5 - uTime * 1.7) * 0.09;
+            float nz = sin(vWorldPos.z * 0.95 + uTime * 1.9) * 0.14 + cos(vWorldPos.x * 1.4 + uTime * 2.3) * 0.09;
+            vec3 N = normalize(vec3(nx, 1.0, nz));
+            float fresnel = pow(1.0 - max(dot(viewDir, N), 0.0), 3.0);
+            vec3 baseCol = mix(uDeepColor, uShallowColor, 0.45 + 0.25 * vWave.x);
+            vec3 col = mix(baseCol, uSkyColor, clamp(fresnel * 0.78 + 0.14, 0.0, 0.88));
+            vec3 H = normalize(normalize(uSunDir) + viewDir);
+            float spec = pow(max(dot(N, H), 0.0), 96.0);
+            float sparkle = pow(max(dot(N, H), 0.0), 280.0) * 1.4;
+            col += uSunColor * (spec * 0.65 + sparkle);
+            gl_FragColor = vec4(col, 0.9);
+          }
+        `
+      });
+
+      // =========================================================================
+      // 4. PBR MATERIALS LIBRARY
+      // =========================================================================
+      const mats = {
+        stone: new THREE.MeshStandardMaterial({
+          map: stoneMaps.map, normalMap: stoneMaps.normal, normalScale: new THREE.Vector2(0.85, 0.85), bumpMap: stoneMaps.bump, bumpScale: 0.08,
+          color: 0xfaf1e2, roughness: 0.76, metalness: 0.04
+        }),
+        stoneTrim: new THREE.MeshStandardMaterial({
+          color: 0xfff6e8, bumpMap: stoneMaps.bump, bumpScale: 0.05,
+          roughness: 0.58, metalness: 0.08
+        }),
+        roofTeal: new THREE.MeshStandardMaterial({
+          map: roofMaps.map, normalMap: roofMaps.normal, normalScale: new THREE.Vector2(1.0, 1.0), bumpMap: roofMaps.bump, bumpScale: 0.08,
+          color: 0x4c8899, roughness: 0.44, metalness: 0.24
+        }),
+        roseGold: new THREE.MeshStandardMaterial({
+          color: 0xeeb0a6, bumpMap: domeBump, bumpScale: 0.14,
+          roughness: 0.22, metalness: 0.84, envMapIntensity: 1.35
+        }),
+        gold: new THREE.MeshStandardMaterial({
+          color: 0xf7ca5e, roughness: 0.22, metalness: 0.88, envMapIntensity: 1.4
+        }),
+        bannerPink: new THREE.MeshStandardMaterial({
+          color: 0xd9688a, roughness: 0.65, metalness: 0.08, side: THREE.DoubleSide
+        }),
+        woodDark: new THREE.MeshStandardMaterial({ color: 0x573420, roughness: 0.82 }),
+        windowGlow: new THREE.MeshStandardMaterial({
+          map: windowTex, color: 0xffe8b2, emissive: 0xffb347, emissiveIntensity: 0.92, roughness: 0.18
+        }),
+        roomWall: new THREE.MeshStandardMaterial({ color: 0xfce7d4, roughness: 0.78, side: THREE.DoubleSide }),
+        rug: new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.82 }),
+        curtain: new THREE.MeshStandardMaterial({
+          color: 0xfff7f9, roughness: 0.48, transparent: true, opacity: 0.82, side: THREE.DoubleSide
+        }),
+        grass: new THREE.MeshStandardMaterial({ map: grassTex, color: 0x90b872, roughness: 0.92 }),
+        hedge: new THREE.MeshStandardMaterial({ color: 0x2c6430, roughness: 0.86 }),
+        hedgeLight: new THREE.MeshStandardMaterial({ color: 0x3b7a3d, roughness: 0.84 }),
+        cobble: new THREE.MeshStandardMaterial({
+          map: cobbleMaps.map, normalMap: cobbleMaps.normal, normalScale: new THREE.Vector2(0.95, 0.95), bumpMap: cobbleMaps.bump, bumpScale: 0.06,
+          color: 0xf2dfc6, roughness: 0.82
+        }),
+        water: animatedWaterMat,
+        marble: new THREE.MeshStandardMaterial({ color: 0xf8f3ec, roughness: 0.3, metalness: 0.12 }),
+        princessGown: new THREE.MeshStandardMaterial({ color: 0xe8a4c8, roughness: 0.36, metalness: 0.16 }),
+        princessGownTrim: new THREE.MeshStandardMaterial({ color: 0xfff3f8, roughness: 0.45, metalness: 0.1 }),
+        skin: new THREE.MeshStandardMaterial({ color: 0xfad7c0, roughness: 0.58 }),
+        hair: new THREE.MeshStandardMaterial({ color: 0x5b341e, roughness: 0.52, metalness: 0.1 }),
+        princeCoat: new THREE.MeshStandardMaterial({ color: 0x383276, roughness: 0.48, metalness: 0.15 }),
+        princeCape: new THREE.MeshStandardMaterial({ color: 0x8f2044, roughness: 0.62, side: THREE.DoubleSide }),
+        horseWhite: new THREE.MeshStandardMaterial({ color: 0xf9f7f3, roughness: 0.46, metalness: 0.06 }),
+        carriageVelvet: new THREE.MeshStandardMaterial({ color: 0x7e1d3c, roughness: 0.72 }),
+        cottageWall: new THREE.MeshStandardMaterial({ color: 0xf4e3c8, roughness: 0.84 }),
+        cottageRoof1: new THREE.MeshStandardMaterial({ color: 0xa6513c, roughness: 0.76 }),
+        cottageRoof2: new THREE.MeshStandardMaterial({ color: 0x4b6e7d, roughness: 0.76 }),
+        roseRed: new THREE.MeshStandardMaterial({ color: 0xd92648, roughness: 0.48 }),
+        rosePink: new THREE.MeshStandardMaterial({ color: 0xf57ca0, roughness: 0.48 }),
+        roseWhite: new THREE.MeshStandardMaterial({ color: 0xfff3f5, roughness: 0.48 }),
+        rosePeach: new THREE.MeshStandardMaterial({ color: 0xfba982, roughness: 0.48 }),
+        clay: new THREE.MeshStandardMaterial({ color: 0xe8e4de, roughness: 0.68, metalness: 0.04 }),
+        wireMat: new THREE.MeshBasicMaterial({ color: 0x7dd3fc, wireframe: true }),
+        wireOverlay: new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.28 }),
+        faceQueen: new THREE.MeshStandardMaterial({ map: createExquisiteFaceTexture('queen'), roughness: 0.45, metalness: 0.04 }),
+        facePrincess: new THREE.MeshStandardMaterial({ map: createExquisiteFaceTexture('princess'), roughness: 0.45, metalness: 0.04 }),
+        facePrince: new THREE.MeshStandardMaterial({ map: createExquisiteFaceTexture('prince'), roughness: 0.5, metalness: 0.04 }),
+        queenVelvet: new THREE.MeshStandardMaterial({ color: 0x6b122b, roughness: 0.52, metalness: 0.14 }),
+        queenCape: new THREE.MeshStandardMaterial({ color: 0xfbe5d4, roughness: 0.4, metalness: 0.25, transparent: true, opacity: 0.62, side: THREE.DoubleSide }),
+        queenHair: new THREE.MeshStandardMaterial({ color: 0x1d1720, roughness: 0.48, metalness: 0.14 }),
+        dandanGown: new THREE.MeshStandardMaterial({ color: 0xf0a6be, roughness: 0.36, metalness: 0.16 }),
+        dandanHair: new THREE.MeshStandardMaterial({ color: 0x6b3e24, roughness: 0.48, metalness: 0.12 }),
+        wenxingCoat: new THREE.MeshStandardMaterial({ color: 0x26386b, roughness: 0.45, metalness: 0.18 }),
+        wenxingHair: new THREE.MeshStandardMaterial({ color: 0x221a18, roughness: 0.5, metalness: 0.1 })
+      };
+
+      // =========================================================================
+      // 5. CINEMATIC LIGHTING SETUP
+      // =========================================================================
+      const hemiLight = new THREE.HemisphereLight(0xffe1be, 0x456044, 0.74);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xffcb8e, 1.7);
+      sunLight.position.set(48, 44, 34);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 6;
+      sunLight.shadow.camera.far = 180;
+      const sd = 62;
+      sunLight.shadow.camera.left = -sd;
+      sunLight.shadow.camera.right = sd;
+      sunLight.shadow.camera.top = sd;
+      sunLight.shadow.camera.bottom = -sd;
+      sunLight.shadow.bias = -0.0004;
+      scene.add(sunLight);
+
+      const rimLight = new THREE.DirectionalLight(0xaec4f5, 0.52);
+      rimLight.position.set(-45, 26, -32);
+      scene.add(rimLight);
+
+      // Warm chandelier light inside Princess OC's room
+      const roomLight = new THREE.PointLight(0xffba63, 2.8, 26, 1.45);
+      roomLight.position.set(-7.8, 14.8, 9.6);
+      scene.add(roomLight);
+
+      // Gate lanterns
+      const gateLightL = new THREE.PointLight(0xffa64a, 1.4, 16);
+      gateLightL.position.set(-2.6, 5.4, 11.2);
+      scene.add(gateLightL);
+      const gateLightR = new THREE.PointLight(0xffa64a, 1.4, 16);
+      gateLightR.position.set(2.6, 5.4, 11.2);
+      scene.add(gateLightR);
+
+      // Helper for meshes
+      function addMesh(parent, geo, mat, x, y, z, rx, ry, rz) {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x || 0, y || 0, z || 0);
+        if (rx) m.rotation.x = rx;
+        if (ry) m.rotation.y = ry;
+        if (rz) m.rotation.z = rz;
+        m.castShadow = true;
+        m.receiveShadow = true;
+        parent.add(m);
+        return m;
+      }
+
+      // =========================================================================
+      // 6. SCULPTED GEOMETRY FACTORIES (ONION DOMES, GOTHIC ARCHES, 3D ROSES)
+      // =========================================================================
+      function createOnionDomeGeometry(radius, height) {
+        const pts = [];
+        const steps = 24;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          let r;
+          if (t < 0.12) {
+            r = radius * (0.86 + t * 1.6);
+          } else if (t < 0.52) {
+            const u = (t - 0.12) / 0.4;
+            r = radius * (1.05 + Math.sin(u * Math.PI) * 0.24);
+          } else {
+            const u = (t - 0.52) / 0.48;
+            r = radius * Math.pow(1 - u, 1.55) * 1.05;
+          }
+          pts.push(new THREE.Vector2(Math.max(0.01, r), t * height));
+        }
+        return new THREE.LatheGeometry(pts, 28);
+      }
+
+      function createGothicArchWall(width, height, archW, archH, depth) {
+        const shape = new THREE.Shape();
+        const hw = width / 2;
+        shape.moveTo(-hw, 0);
+        shape.lineTo(hw, 0);
+        shape.lineTo(hw, height);
+        shape.lineTo(-hw, height);
+        shape.closePath();
+
+        // Pointed Gothic arch cutout
+        const hole = new THREE.Path();
+        const ahw = archW / 2;
+        const springY = archH * 0.62;
+        hole.moveTo(-ahw, 0);
+        hole.lineTo(-ahw, springY);
+        hole.quadraticCurveTo(-ahw, archH * 0.92, 0, archH);
+        hole.quadraticCurveTo(ahw, archH * 0.92, ahw, springY);
+        hole.lineTo(ahw, 0);
+        hole.closePath();
+        shape.holes.push(hole);
+
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth: depth,
+          bevelEnabled: true,
+          bevelThickness: 0.08,
+          bevelSize: 0.06,
+          bevelSegments: 2
+        });
+        geo.translate(0, 0, -depth / 2);
+        return geo;
+      }
+
+      // True multi-petal sculpted 3D rose flower geometry (merged cup + outer petals)
+      function createRoseGeometry() {
+        const pts = [
+          new THREE.Vector2(0.01, 0.0),
+          new THREE.Vector2(0.14, 0.04),
+          new THREE.Vector2(0.24, 0.14),
+          new THREE.Vector2(0.28, 0.26),
+          new THREE.Vector2(0.21, 0.30),
+          new THREE.Vector2(0.16, 0.22),
+          new THREE.Vector2(0.12, 0.28),
+          new THREE.Vector2(0.06, 0.24),
+          new THREE.Vector2(0.01, 0.20)
+        ];
+        const g = new THREE.LatheGeometry(pts, 7);
+        // Slightly ruffle rim vertices for organic rose petal look
+        const pos = g.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          const ang = Math.atan2(z, x);
+          const wave = 1 + Math.sin(ang * 5.0) * 0.14;
+          pos.setXYZ(i, x * wave, y + Math.cos(ang * 5.0) * 0.025, z * wave);
+        }
+        g.computeVertexNormals();
+        return g;
+      }
+      const sharedRoseGeo = createRoseGeometry();
+
+      // =========================================================================
+      // 7. UNDULATING TERRAIN, RIVER, MOAT & SWEEPING VIADUCT DRIVEWAY
+      // =========================================================================
+      const worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+
+      // Undulating meadow terrain (flat in the castle/garden zone, rolling hills in the distance!)
+      const terrainGeo = new THREE.PlaneGeometry(340, 340, 96, 96);
+      terrainGeo.rotateX(-Math.PI / 2);
+      const tPos = terrainGeo.attributes.position;
+      for (let i = 0; i < tPos.count; i++) {
+        const x = tPos.getX(i);
+        const z = tPos.getZ(i);
+        const distFromCastle = Math.hypot(x, z - 4);
+        let h = 0;
+        if (distFromCastle > 46) {
+          const blend = Math.min(1, (distFromCastle - 46) / 38);
+          h = (Math.sin(x * 0.045) * Math.cos(z * 0.04) * 7.5 + Math.sin(x * 0.022 + z * 0.028) * 5.5 + 3.2) * blend;
+          // Carve gentle valley along the winding river path
+          const riverZ = -34 - Math.sin((x + 20) * 0.035) * 14 - Math.max(0, x - 20) * 0.42;
+          const distRiver = Math.abs(z - riverZ);
+          if (distRiver < 12) {
+            h *= Math.pow(distRiver / 12, 1.8);
+          }
+          // Gentle knoll for the distant small kingdom around (38, -58)
+          const distKingdom = Math.hypot(x - 38, z + 58);
+          if (distKingdom < 26) {
+            h = Math.max(h, (1 - distKingdom / 26) * 4.2 + 1.2);
+          }
+        }
+        tPos.setY(i, h);
+      }
+      terrainGeo.computeVertexNormals();
+      const terrainMesh = new THREE.Mesh(terrainGeo, mats.grass);
+      terrainMesh.receiveShadow = true;
+      worldGroup.add(terrainMesh);
+
+      // Sparkling winding river across the valley
+      const riverCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-120, 0.14, -28),
+        new THREE.Vector3(-55, 0.14, -38),
+        new THREE.Vector3(-5, 0.14, -30),
+        new THREE.Vector3(24, 0.14, -38),
+        new THREE.Vector3(58, 0.14, -54),
+        new THREE.Vector3(105, 0.14, -84)
+      ]);
+      const rPts = riverCurve.getPoints(72);
+      const rVerts = [], rIdx = [];
+      for (let i = 0; i < rPts.length; i++) {
+        const p = rPts[i];
+        const next = rPts[Math.min(i + 1, rPts.length - 1)];
+        const prev = rPts[Math.max(i - 1, 0)];
+        const tan = new THREE.Vector3().subVectors(next, prev).normalize();
+        const perp = new THREE.Vector3(-tan.z, 0, tan.x).multiplyScalar(5.2);
+        rVerts.push(p.x + perp.x, 0.15, p.z + perp.z);
+        rVerts.push(p.x - perp.x, 0.15, p.z - perp.z);
+        if (i < rPts.length - 1) {
+          const a = i * 2, b = a + 1, c = a + 2, dI = a + 3;
+          rIdx.push(a, b, c, b, dI, c);
+        }
+      }
+      const riverGeo = new THREE.BufferGeometry();
+      riverGeo.setAttribute('position', new THREE.Float32BufferAttribute(rVerts, 3));
+      riverGeo.setIndex(rIdx);
+      riverGeo.computeVertexNormals();
+      const riverMesh = new THREE.Mesh(riverGeo, mats.water);
+      riverMesh.receiveShadow = true;
+      worldGroup.add(riverMesh);
+
+      // Castle elevated stone plinth & moat
+      addMesh(worldGroup, new THREE.CylinderGeometry(16.8, 18.2, 1.5, 40), mats.stone, 0, 0.75, 0);
+      addMesh(worldGroup, new THREE.CylinderGeometry(17.2, 17.0, 0.35, 40), mats.stoneTrim, 0, 1.55, 0);
+
+      const moat = new THREE.Mesh(new THREE.RingGeometry(17.2, 22.0, 56), mats.water);
+      moat.rotation.x = -Math.PI / 2;
+      moat.position.set(0, 0.16, 0);
+      moat.receiveShadow = true;
+      worldGroup.add(moat);
+
+      const moatRim = new THREE.Mesh(new THREE.TorusGeometry(22.2, 0.48, 12, 56), mats.stoneTrim);
+      moatRim.rotation.x = Math.PI / 2;
+      moatRim.position.set(0, 0.42, 0);
+      moatRim.castShadow = true;
+      moatRim.receiveShadow = true;
+      worldGroup.add(moatRim);
+
+      // Graceful 3D White Swans gliding peacefully on the castle moat!
+      const swans = [];
+      [0.42, 2.35].forEach((startAng, si) => {
+        const sg = new THREE.Group();
+        const body = addMesh(sg, new THREE.SphereGeometry(0.55, 14, 12), mats.horseWhite, 0, 0.35, 0);
+        body.scale.set(0.85, 0.72, 1.35);
+        // Sculpted curved swan neck
+        const neckCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0.45, 0.55),
+          new THREE.Vector3(0, 1.05, 0.72),
+          new THREE.Vector3(0, 1.38, 0.52),
+          new THREE.Vector3(0, 1.28, 0.84)
+        ]);
+        addMesh(sg, new THREE.TubeGeometry(neckCurve, 12, 0.1, 8, false), mats.horseWhite, 0, 0, 0);
+        addMesh(sg, new THREE.ConeGeometry(0.08, 0.22, 6), mats.gold, 0, 1.24, 0.96, Math.PI / 2, 0, 0);
+        // Folded swan wings
+        addMesh(sg, new THREE.SphereGeometry(0.42, 10, 8), mats.horseWhite, -0.32, 0.52, -0.1, 0, 0, 0.35);
+        addMesh(sg, new THREE.SphereGeometry(0.42, 10, 8), mats.horseWhite, 0.32, 0.52, -0.1, 0, 0, -0.35);
+        worldGroup.add(sg);
+        swans.push({ group: sg, angle: startAng, radius: 19.4 + si * 0.6, speed: 0.09 + si * 0.03 });
+      });
+
+      // Sweeping curved stone carriage road & arched parapet walls leading up to the castle gate
+      const drivewayCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(24, 0.22, 37),
+        new THREE.Vector3(16.5, 0.35, 29),
+        new THREE.Vector3(7.5, 0.68, 22.5),
+        new THREE.Vector3(1.6, 1.25, 16.5),
+        new THREE.Vector3(0, 1.65, 10.6)
+      ]);
+      const dPts = drivewayCurve.getPoints(56);
+      const dVerts = [], dUvs = [], dIdx = [];
+      const roadW = 2.8;
+      for (let i = 0; i < dPts.length; i++) {
+        const p = dPts[i];
+        const next = dPts[Math.min(i + 1, dPts.length - 1)];
+        const prev = dPts[Math.max(i - 1, 0)];
+        const tan = new THREE.Vector3().subVectors(next, prev).normalize();
+        const perp = new THREE.Vector3(-tan.z, 0, tan.x).multiplyScalar(roadW);
+        dVerts.push(p.x + perp.x, p.y, p.z + perp.z);
+        dVerts.push(p.x - perp.x, p.y, p.z - perp.z);
+        dUvs.push(0, i * 0.22, 1, i * 0.22);
+        if (i < dPts.length - 1) {
+          const a = i * 2, b = a + 1, c = a + 2, dI = a + 3;
+          dIdx.push(a, c, b, b, c, dI);
+        }
+      }
+      const roadGeo = new THREE.BufferGeometry();
+      roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(dVerts, 3));
+      roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(dUvs, 2));
+      roadGeo.setIndex(dIdx);
+      roadGeo.computeVertexNormals();
+      const roadMesh = new THREE.Mesh(roadGeo, mats.cobble);
+      roadMesh.receiveShadow = true;
+      worldGroup.add(roadMesh);
+
+      // Continuous low stone parapet walls & carved pillars flanking the curved driveway
+      const parapetL = [], parapetR = [];
+      dPts.forEach((p, idx) => {
+        const next = dPts[Math.min(idx + 1, dPts.length - 1)];
+        const prev = dPts[Math.max(idx - 1, 0)];
+        const tan = new THREE.Vector3().subVectors(next, prev).normalize();
+        const perp = new THREE.Vector3(-tan.z, 0, tan.x).multiplyScalar(roadW + 0.25);
+        parapetL.push(new THREE.Vector3(p.x + perp.x, p.y + 0.45, p.z + perp.z));
+        parapetR.push(new THREE.Vector3(p.x - perp.x, p.y + 0.45, p.z - perp.z));
+        if (idx % 7 === 0 && idx > 3 && idx < 52) {
+          [1, -1].forEach((side) => {
+            const lx = p.x + perp.x * side, lz = p.z + perp.z * side;
+            addMesh(worldGroup, new THREE.BoxGeometry(0.55, 1.25, 0.55), mats.stoneTrim, lx, p.y + 0.55, lz);
+            if (idx % 14 === 0) {
+              // Ornate glowing fairytale garden lamppost!
+              addMesh(worldGroup, new THREE.CylinderGeometry(0.06, 0.09, 2.3, 8), mats.gold, lx, p.y + 2.3, lz);
+              addMesh(worldGroup, new THREE.OctahedronGeometry(0.26, 0), mats.windowGlow, lx, p.y + 3.55, lz);
+              addMesh(worldGroup, new THREE.ConeGeometry(0.32, 0.32, 6), mats.gold, lx, p.y + 3.88, lz);
+            } else {
+              addMesh(worldGroup, new THREE.SphereGeometry(0.24, 10, 8), mats.stoneTrim, lx, p.y + 1.28, lz);
+            }
+          });
+        }
+      });
+      const wallCurveL = new THREE.CatmullRomCurve3(parapetL);
+      const wallCurveR = new THREE.CatmullRomCurve3(parapetR);
+      addMesh(worldGroup, new THREE.TubeGeometry(wallCurveL, 48, 0.24, 6, false), mats.stoneTrim, 0, 0, 0);
+      addMesh(worldGroup, new THREE.TubeGeometry(wallCurveR, 48, 0.24, 6, false), mats.stoneTrim, 0, 0, 0);
+
+      // Garden concentric & radial cobblestone paths
+      const gardenRing = new THREE.Mesh(new THREE.RingGeometry(28.0, 31.2, 64), mats.cobble);
+      gardenRing.rotation.x = -Math.PI / 2;
+      gardenRing.position.set(0, 0.08, 4);
+      gardenRing.receiveShadow = true;
+      worldGroup.add(gardenRing);
+
+      // =========================================================================
+      // 8. GRAND FAIRYTALE PRINCESS CASTLE ARCHITECTURE
+      // =========================================================================
+      const castleGroup = new THREE.Group();
+      castleGroup.position.set(0, 1.6, 0);
+      worldGroup.add(castleGroup);
+
+      const flags = [];
+      const onionDomeGeoMedium = createOnionDomeGeometry(2.15, 4.4);
+      const onionDomeGeoLarge = createOnionDomeGeometry(2.55, 5.2);
+
+      function buildDetailedTower(parent, x, z, radius, height, roofStyle, hasBanner) {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+
+        // Chamfered plinth base
+        addMesh(g, new THREE.CylinderGeometry(radius * 1.06, radius * 1.18, 1.4, 24), materialsOr(mats.stoneTrim), 0, 0.7, 0);
+        // Main ashlar stone shaft
+        addMesh(g, new THREE.CylinderGeometry(radius, radius * 1.05, height, 24), mats.stone, 0, height / 2, 0);
+        // Decorative stone stringcourse belt mid-tower
+        addMesh(g, new THREE.TorusGeometry(radius * 1.03, 0.14, 8, 24), mats.stoneTrim, 0, height * 0.52, 0, Math.PI / 2, 0, 0);
+
+        // Corbelled machicolation crown at top of shaft
+        addMesh(g, new THREE.CylinderGeometry(radius * 1.16, radius * 1.02, 0.85, 24), mats.stoneTrim, 0, height + 0.35, 0);
+        const corbelCount = 12;
+        for (let c = 0; c < corbelCount; c++) {
+          const ca = (c / corbelCount) * Math.PI * 2;
+          addMesh(g, new THREE.BoxGeometry(0.28, 0.55, 0.32), mats.stoneTrim, Math.cos(ca) * (radius * 1.06), height - 0.15, Math.sin(ca) * (radius * 1.06), 0, -ca, 0);
+        }
+
+        // Recessed glowing Gothic windows with stone frames
+        for (let wy = 3.6; wy < height - 1.6; wy += 3.8) {
+          for (let w = 0; w < 3; w++) {
+            const wa = (w / 3) * Math.PI * 2 + 0.35;
+            const wx = Math.cos(wa) * (radius + 0.03);
+            const wz = Math.sin(wa) * (radius + 0.03);
+            addMesh(g, new THREE.BoxGeometry(0.86, 1.62, 0.22), mats.stoneTrim, wx, wy, wz, 0, -wa + Math.PI / 2, 0);
+            addMesh(g, new THREE.BoxGeometry(0.66, 1.38, 0.26), mats.windowGlow, wx, wy, wz, 0, -wa + Math.PI / 2, 0);
+          }
+        }
+
+        let topY = height + 0.78;
+        if (roofStyle === 'roseDome') {
+          // Sculpted fluted rose-gold onion dome!
+          const domeGeo = radius > 2.0 ? onionDomeGeoLarge : onionDomeGeoMedium;
+          const dome = addMesh(g, domeGeo, mats.roseGold, 0, topY, 0);
+          const scaleFactor = radius / (radius > 2.0 ? 2.55 : 2.15);
+          dome.scale.set(scaleFactor, scaleFactor, scaleFactor);
+          // Golden filigree crown collar around base of dome
+          addMesh(g, new THREE.TorusGeometry(radius * 1.12, 0.16, 10, 24), mats.gold, 0, topY + 0.12, 0, Math.PI / 2, 0, 0);
+          for (let f = 0; f < 10; f++) {
+            const fa = (f / 10) * Math.PI * 2;
+            addMesh(g, new THREE.ConeGeometry(0.14, 0.45, 6), mats.gold, Math.cos(fa) * radius * 1.12, topY + 0.38, Math.sin(fa) * radius * 1.12);
+          }
+          topY += (radius > 2.0 ? 5.2 : 4.4) * scaleFactor;
+        } else {
+          // Steep scalloped slate-teal spire with illuminated dormer window
+          const coneH = radius * 3.35;
+          addMesh(g, new THREE.ConeGeometry(radius * 1.24, coneH, 24), mats.roofTeal, 0, topY + coneH / 2, 0);
+          addMesh(g, new THREE.TorusGeometry(radius * 1.18, 0.13, 8, 24), mats.gold, 0, topY + 0.05, 0, Math.PI / 2, 0, 0);
+          // Mini illuminated dormer window on spire
+          addMesh(g, new THREE.BoxGeometry(0.75, 1.1, 0.85), mats.stoneTrim, 0, topY + coneH * 0.25, radius * 0.85);
+          addMesh(g, new THREE.BoxGeometry(0.52, 0.75, 0.15), mats.windowGlow, 0, topY + coneH * 0.25, radius * 0.85 + 0.42);
+          addMesh(g, new THREE.ConeGeometry(0.62, 0.85, 4), mats.roofTeal, 0, topY + coneH * 0.25 + 0.92, radius * 0.85, 0, Math.PI / 4, 0);
+          topY += coneH;
+        }
+
+        // Tall gilded spire finial + fluttering banner
+        addMesh(g, new THREE.CylinderGeometry(0.05, 0.09, 2.5, 8), mats.gold, 0, topY + 1.2, 0);
+        addMesh(g, new THREE.SphereGeometry(0.22, 10, 10), mats.gold, 0, topY + 0.38, 0);
+        addMesh(g, new THREE.SphereGeometry(0.14, 10, 10), mats.gold, 0, topY + 1.1, 0);
+
+        let flag = null;
+        if (hasBanner) {
+          const fg = new THREE.PlaneGeometry(2.2, 0.58, 8, 1);
+          fg.translate(1.1, 0, 0);
+          flag = new THREE.Mesh(fg, mats.bannerPink);
+          flag.position.set(0, topY + 2.05, 0);
+          flag.castShadow = true;
+          g.add(flag);
+        }
+        parent.add(g);
+        return { group: g, flag };
+      }
+      function materialsOr(m) { return m; }
+
+      // Central Grand Palace Keep & Stepped Upper Galleries
+      addMesh(castleGroup, new THREE.BoxGeometry(13.2, 13.5, 11.2), mats.stone, 0, 6.75, -1.8);
+      addMesh(castleGroup, new THREE.BoxGeometry(13.9, 0.85, 11.9), mats.stoneTrim, 0, 13.6, -1.8);
+      const keepRoof = addMesh(castleGroup, new THREE.ConeGeometry(10.2, 9.0, 4), mats.roofTeal, 0, 18.4, -1.8, 0, Math.PI / 4, 0);
+      keepRoof.scale.set(1.0, 1.0, 0.85);
+      // Golden roof ridge cresting
+      addMesh(castleGroup, new THREE.CylinderGeometry(0.06, 0.08, 2.4, 8), mats.gold, 0, 23.8, -1.8);
+
+      // Soaring Multi-Tier Fairy Spires
+      flags.push(buildDetailedTower(castleGroup, 0, -2.4, 2.45, 22.8, 'teal', true));
+      flags.push(buildDetailedTower(castleGroup, -6.2, -6.2, 2.2, 17.5, 'teal', true));
+      flags.push(buildDetailedTower(castleGroup, 6.2, -6.0, 2.35, 18.0, 'roseDome', true));
+      flags.push(buildDetailedTower(castleGroup, 9.8, -0.6, 1.95, 14.2, 'teal', true));
+      flags.push(buildDetailedTower(castleGroup, -10.8, -3.2, 1.85, 13.6, 'teal', true));
+      flags.push(buildDetailedTower(castleGroup, 3.6, -9.2, 1.65, 15.2, 'teal', false));
+
+      // Grand Front Gatehouse with Real Extruded Gothic Pointed Archway!
+      const gateGroup = new THREE.Group();
+      gateGroup.position.set(0, 0, 8.2);
+      castleGroup.add(gateGroup);
+
+      // Gatehouse front wall with Gothic arch portal cutout
+      const gateArchGeo = createGothicArchWall(6.4, 8.6, 3.6, 5.6, 2.4);
+      addMesh(gateGroup, gateArchGeo, mats.stone, 0, 0, 0);
+      // Recessed heavy oak double doors with golden stud bands
+      addMesh(gateGroup, new THREE.BoxGeometry(3.8, 5.8, 0.45), mats.woodDark, 0, 2.9, -0.7);
+      addMesh(gateGroup, new THREE.BoxGeometry(0.14, 5.5, 0.52), mats.gold, 0, 2.75, -0.68);
+      for (let h = 1.1; h <= 4.1; h += 1.4) {
+        addMesh(gateGroup, new THREE.BoxGeometry(3.4, 0.14, 0.5), mats.gold, 0, h, -0.68);
+      }
+      // Steep ornate gatehouse gable roof + rose window
+      const gateGable = addMesh(gateGroup, new THREE.ConeGeometry(3.7, 5.2, 4), mats.roofTeal, 0, 11.1, -0.2, 0, Math.PI / 4, 0);
+      gateGable.scale.set(0.96, 1, 0.68);
+      addMesh(gateGroup, new THREE.CylinderGeometry(0.06, 0.08, 1.9, 8), mats.gold, 0, 14.4, -0.2);
+      addMesh(gateGroup, new THREE.CylinderGeometry(0.85, 0.85, 0.35, 18), mats.windowGlow, 0, 7.1, 1.18, Math.PI / 2, 0, 0);
+      addMesh(gateGroup, new THREE.TorusGeometry(0.88, 0.14, 8, 20), mats.stoneTrim, 0, 7.1, 1.32);
+
+      // Royal pink-and-gold banners hanging beside gate
+      [-2.55, 2.55].forEach((bx) => {
+        addMesh(gateGroup, new THREE.PlaneGeometry(0.95, 3.1), mats.bannerPink, bx, 5.4, 1.34);
+        addMesh(gateGroup, new THREE.BoxGeometry(1.05, 0.12, 0.12), mats.gold, bx, 6.95, 1.34);
+      });
+
+      // Twin Gatehouse Towers crowned with gleaming Fluted Rose-Gold Onion Domes!
+      flags.push(buildDetailedTower(castleGroup, -3.95, 8.2, 2.05, 9.6, 'roseDome', true));
+      flags.push(buildDetailedTower(castleGroup, 3.95, 8.2, 2.05, 9.6, 'roseDome', true));
+
+      // Gothic Colonnade Arcade Gallery connecting Gatehouse & Princess Tower
+      const arcadeGroup = new THREE.Group();
+      arcadeGroup.position.set(-6.0, 0, 4.4);
+      arcadeGroup.rotation.y = 0.42;
+      castleGroup.add(arcadeGroup);
+      for (let a = 0; a < 3; a++) {
+        const archSeg = createGothicArchWall(2.6, 5.8, 1.85, 4.3, 0.85);
+        addMesh(arcadeGroup, archSeg, mats.stone, (a - 1) * 2.55, 0, 0);
+      }
+      addMesh(arcadeGroup, new THREE.BoxGeometry(8.2, 0.55, 1.3), mats.stoneTrim, 0, 6.0, 0);
+      // Right curtain wall with battlements
+      addMesh(castleGroup, new THREE.BoxGeometry(9.6, 5.6, 1.45), mats.stone, 7.4, 2.8, 4.8, 0, -0.45, 0);
+
+      // =========================================================================
+      // 9. PROMINENT FRONT-LEFT PRINCESS OC TOWER WITH OPEN GOTHIC ROOM
+      // =========================================================================
+      const princessTower = new THREE.Group();
+      princessTower.position.set(-7.8, 0, 9.6);
+      castleGroup.add(princessTower);
+
+      // Sculpted lower stone tower with plinth & stringcourses
+      addMesh(princessTower, new THREE.CylinderGeometry(3.85, 4.15, 1.5, 28), mats.stoneTrim, 0, 0.75, 0);
+      addMesh(princessTower, new THREE.CylinderGeometry(3.6, 3.85, 9.6, 28), mats.stone, 0, 5.2, 0);
+      addMesh(princessTower, new THREE.TorusGeometry(3.72, 0.16, 10, 28), mats.stoneTrim, 0, 5.4, 0, Math.PI / 2, 0, 0);
+      addMesh(princessTower, new THREE.CylinderGeometry(4.15, 3.7, 0.85, 28), mats.stoneTrim, 0, 10.1, 0);
+
+      // Corbels beneath the Princess's balcony
+      for (let c = 0; c < 18; c++) {
+        const ca = (c / 18) * Math.PI * 2;
+        addMesh(princessTower, new THREE.BoxGeometry(0.32, 0.65, 0.42), mats.stoneTrim, Math.cos(ca) * 3.72, 9.45, Math.sin(ca) * 3.72, 0, -ca, 0);
+      }
+      // Illuminated arched lower window
+      addMesh(princessTower, new THREE.BoxGeometry(1.15, 2.25, 0.3), mats.stoneTrim, 0, 5.0, 3.68);
+      addMesh(princessTower, new THREE.BoxGeometry(0.88, 1.92, 0.34), mats.windowGlow, 0, 5.0, 3.7);
+
+      // Royal Bedroom Floor & Patterned Royal Medallion Rug
+      const roomY = 10.55;
+      addMesh(princessTower, new THREE.CylinderGeometry(3.95, 3.95, 0.36, 28), mats.marble, 0, roomY, 0);
+      addMesh(princessTower, new THREE.CylinderGeometry(2.75, 2.75, 0.06, 28), mats.rug, 0, roomY + 0.21, 0);
+
+      // Lathe-turned Stone Balustrade Railing
+      addMesh(princessTower, new THREE.TorusGeometry(3.82, 0.16, 10, 36), mats.stoneTrim, 0, roomY + 1.22, 0, Math.PI / 2, 0, 0);
+      const balusterPts = [
+        new THREE.Vector2(0.11, 0), new THREE.Vector2(0.06, 0.25),
+        new THREE.Vector2(0.12, 0.52), new THREE.Vector2(0.06, 0.85), new THREE.Vector2(0.11, 1.05)
+      ];
+      const balusterGeo = new THREE.LatheGeometry(balusterPts, 10);
+      for (let b = 0; b < 24; b++) {
+        const ba = (b / 24) * Math.PI * 2;
+        addMesh(princessTower, balusterGeo, mats.stoneTrim, Math.cos(ba) * 3.82, roomY + 0.16, Math.sin(ba) * 3.82);
+      }
+
+      // Open-Arched Gothic Gallery Columns + Pointed Gothic Arch Ribs & Keystones!
+      const colAngles = [-0.2, 0.45, 1.1, 1.75, 2.4, 3.15];
+      colAngles.forEach((ang) => {
+        const cx = Math.cos(ang) * 3.55;
+        const cz = Math.sin(ang) * 3.55;
+        addMesh(princessTower, new THREE.CylinderGeometry(0.24, 0.28, 5.8, 14), mats.stoneTrim, cx, roomY + 2.9, cz);
+        addMesh(princessTower, new THREE.CylinderGeometry(0.38, 0.26, 0.35, 14), mats.stoneTrim, cx, roomY + 5.65, cz);
+        addMesh(princessTower, new THREE.CylinderGeometry(0.34, 0.38, 0.35, 14), mats.stoneTrim, cx, roomY + 0.32, cz);
+      });
+      // Sculpted Pointed Gothic Arch Ribs spanning between every adjacent pair of gallery columns
+      for (let i = 0; i < colAngles.length - 1; i++) {
+        const a1 = colAngles[i], a2 = colAngles[i + 1], aMid = (a1 + a2) * 0.5;
+        const rArch = 3.55;
+        const pStart = new THREE.Vector3(Math.cos(a1) * rArch, roomY + 3.9, Math.sin(a1) * rArch);
+        const pEnd = new THREE.Vector3(Math.cos(a2) * rArch, roomY + 3.9, Math.sin(a2) * rArch);
+        const pApex = new THREE.Vector3(Math.cos(aMid) * (rArch + 0.08), roomY + 5.68, Math.sin(aMid) * (rArch + 0.08));
+        const ctrl1 = new THREE.Vector3(Math.cos(a1 + (aMid - a1) * 0.35) * rArch, roomY + 5.25, Math.sin(a1 + (aMid - a1) * 0.35) * rArch);
+        const ctrl2 = new THREE.Vector3(Math.cos(a2 - (a2 - aMid) * 0.35) * rArch, roomY + 5.25, Math.sin(a2 - (a2 - aMid) * 0.35) * rArch);
+        const leftRib = new THREE.QuadraticBezierCurve3(pStart, ctrl1, pApex);
+        const rightRib = new THREE.QuadraticBezierCurve3(pEnd, ctrl2, pApex);
+        addMesh(princessTower, new THREE.TubeGeometry(leftRib, 14, 0.16, 8, false), mats.stoneTrim, 0, 0, 0);
+        addMesh(princessTower, new THREE.TubeGeometry(rightRib, 14, 0.16, 8, false), mats.stoneTrim, 0, 0, 0);
+        // Carved golden keystone medallion at Gothic arch apex
+        addMesh(princessTower, new THREE.OctahedronGeometry(0.22, 0), mats.gold, pApex.x, pApex.y, pApex.z);
+      }
+      // Climbing rose vines & blossoms spiraling up the stone Princess Tower shaft!
+      for (let v = 0; v < 2; v++) {
+        const vPts = [];
+        const baseA = v === 0 ? 0.6 : 2.3;
+        for (let s = 0; s <= 18; s++) {
+          const t = s / 18;
+          const ang = baseA + t * 1.45;
+          vPts.push(new THREE.Vector3(Math.cos(ang) * 3.82, 0.6 + t * 9.1, Math.sin(ang) * 3.82));
+        }
+        const vineCurve = new THREE.CatmullRomCurve3(vPts);
+        addMesh(princessTower, new THREE.TubeGeometry(vineCurve, 28, 0.09, 6, false), mats.hedge, 0, 0, 0);
+        for (let b = 1; b < 17; b++) {
+          const vp = vineCurve.getPointAt(b / 17);
+          addMesh(princessTower, new THREE.DodecahedronGeometry(0.28, 0), mats.hedgeLight, vp.x, vp.y, vp.z);
+          addMesh(princessTower, sharedRoseGeo, b % 2 === 0 ? mats.roseRed : mats.rosePink, vp.x * 1.03, vp.y + 0.12, vp.z * 1.03, 0.6, b, 0);
+        }
+      }
+
+      // Curved warm interior back wall of bedroom
+      const backWall = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.65, 3.65, 5.8, 24, 1, true, Math.PI * 0.72, Math.PI * 0.92),
+        mats.roomWall
+      );
+      backWall.position.set(0, roomY + 2.9, 0);
+      backWall.receiveShadow = true;
+      princessTower.add(backWall);
+
+      // Ornate Upper Cornice & Tall Scalloped Teal Spire Roof with Illuminated Dormer!
+      const pRoofY = roomY + 5.8;
+      addMesh(princessTower, new THREE.CylinderGeometry(4.25, 3.85, 0.95, 28), mats.stoneTrim, 0, pRoofY + 0.42, 0);
+      addMesh(princessTower, new THREE.ConeGeometry(4.45, 9.2, 28), mats.roofTeal, 0, pRoofY + 5.45, 0);
+      addMesh(princessTower, new THREE.TorusGeometry(4.32, 0.15, 8, 28), mats.gold, 0, pRoofY + 0.9, 0, Math.PI / 2, 0, 0);
+      // Iconic dormer window on Princess Tower roof (matching reference image!)
+      addMesh(princessTower, new THREE.BoxGeometry(1.1, 1.55, 1.2), mats.stoneTrim, 0.2, pRoofY + 2.6, 3.05);
+      addMesh(princessTower, new THREE.BoxGeometry(0.75, 1.05, 0.16), mats.windowGlow, 0.2, pRoofY + 2.6, 3.66);
+      addMesh(princessTower, new THREE.ConeGeometry(0.95, 1.15, 4), mats.roofTeal, 0.2, pRoofY + 3.9, 3.05, 0, Math.PI / 4, 0);
+      // Golden Finial & Banner
+      addMesh(princessTower, new THREE.CylinderGeometry(0.07, 0.11, 2.6, 8), mats.gold, 0, pRoofY + 10.9, 0);
+      addMesh(princessTower, new THREE.SphereGeometry(0.26, 12, 10), mats.gold, 0, pRoofY + 10.1, 0);
+      const pfGeo = new THREE.PlaneGeometry(2.3, 0.62, 8, 1);
+      pfGeo.translate(1.15, 0, 0);
+      const pfMesh = new THREE.Mesh(pfGeo, mats.bannerPink);
+      pfMesh.position.set(0, pRoofY + 11.8, 0);
+      princessTower.add(pfMesh);
+      flags.push({ flag: pfMesh });
+
+      // Detailed Royal Bedroom Furniture: Sculpted Canopy Bed, Vanity & Multi-Tier Chandelier
+      const bed = new THREE.Group();
+      bed.position.set(-1.15, roomY + 0.2, -1.15);
+      bed.rotation.y = 0.52;
+      addMesh(bed, new THREE.BoxGeometry(2.05, 0.62, 2.45), mats.gold, 0, 0.34, 0);
+      addMesh(bed, new THREE.BoxGeometry(1.9, 0.42, 2.28), mats.curtain, 0, 0.82, 0);
+      addMesh(bed, new THREE.BoxGeometry(1.94, 0.28, 1.35), mats.bannerPink, 0, 0.94, 0.46);
+      addMesh(bed, new THREE.BoxGeometry(0.75, 0.22, 0.48), mats.marble, -0.45, 1.12, -0.78, 0.18, 0, 0);
+      addMesh(bed, new THREE.BoxGeometry(0.75, 0.22, 0.48), mats.marble, 0.45, 1.12, -0.78, 0.18, 0, 0);
+      [[-0.95, -1.12], [0.95, -1.12], [-0.95, 1.12], [0.95, 1.12]].forEach(([bx, bz]) => {
+        addMesh(bed, new THREE.CylinderGeometry(0.065, 0.075, 2.8, 8), mats.gold, bx, 1.65, bz);
+      });
+      addMesh(bed, new THREE.BoxGeometry(2.1, 0.24, 2.5), mats.bannerPink, 0, 3.05, 0);
+      princessTower.add(bed);
+
+      // Ornate Multi-Tier Golden Crystal Chandelier
+      const chand = new THREE.Group();
+      chand.position.set(0, pRoofY - 1.15, 0.15);
+      addMesh(chand, new THREE.CylinderGeometry(0.04, 0.04, 1.25, 8), mats.gold, 0, 0.65, 0);
+      addMesh(chand, new THREE.TorusGeometry(0.82, 0.065, 8, 22), mats.gold, 0, 0, 0, Math.PI / 2, 0, 0);
+      addMesh(chand, new THREE.TorusGeometry(0.45, 0.05, 8, 18), mats.gold, 0, 0.35, 0, Math.PI / 2, 0, 0);
+      for (let c = 0; c < 8; c++) {
+        const ca = (c / 8) * Math.PI * 2;
+        addMesh(chand, new THREE.CylinderGeometry(0.035, 0.035, 0.24, 6), mats.marble, Math.cos(ca) * 0.82, 0.14, Math.sin(ca) * 0.82);
+        addMesh(chand, new THREE.SphereGeometry(0.095, 8, 8), mats.windowGlow, Math.cos(ca) * 0.82, 0.3, Math.sin(ca) * 0.82);
+      }
+      princessTower.add(chand);
+
+      // Billowing Translucent Silk Curtains with Vertex Wave Displacement
+      function makeCurtainMesh(side) {
+        const cg = new THREE.PlaneGeometry(1.9, 5.2, 12, 16);
+        const pos = cg.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), y = pos.getY(i);
+          const normY = (2.6 - y) / 5.2;
+          const wave = Math.sin(x * 3.6 + normY * 3.2) * 0.22;
+          const flare = side * Math.pow(normY, 1.5) * 0.85;
+          pos.setXYZ(i, x + flare, y, wave + normY * 0.55);
+        }
+        cg.computeVertexNormals();
+        return new THREE.Mesh(cg, mats.curtain);
+      }
+      const curtainL = makeCurtainMesh(-1);
+      curtainL.position.set(-2.25, roomY + 3.0, 2.85);
+      curtainL.rotation.y = 0.42;
+      princessTower.add(curtainL);
+
+      const curtainR = makeCurtainMesh(1);
+      curtainR.position.set(2.25, roomY + 3.0, 2.85);
+      curtainR.rotation.y = -0.42;
+      princessTower.add(curtainR);
+
+      // Sculpted 3D Princess OC in Elegant Lathe-Turned Layered Ballgown!
+      const princessOC = new THREE.Group();
+      princessOC.position.set(0.5, roomY + 0.22, 1.65);
+      princessOC.rotation.y = 0.32;
+      // Sculpted layered ballgown skirt (LatheGeometry with graceful flare!)
+      const skirtPts = [
+        new THREE.Vector2(1.05, 0.0), new THREE.Vector2(0.95, 0.45),
+        new THREE.Vector2(0.76, 1.0), new THREE.Vector2(0.52, 1.55),
+        new THREE.Vector2(0.24, 1.92), new THREE.Vector2(0.28, 2.38),
+        new THREE.Vector2(0.18, 2.48)
+      ];
+      addMesh(princessOC, new THREE.LatheGeometry(skirtPts, 24), mats.princessGown, 0, 0, 0);
+      // Delicate golden waist ribbon & overskirt sash
+      addMesh(princessOC, new THREE.TorusGeometry(0.26, 0.04, 8, 18), mats.gold, 0, 1.92, 0, Math.PI / 2, 0, 0);
+      addMesh(princessOC, new THREE.TorusGeometry(1.02, 0.045, 8, 24), mats.princessGownTrim, 0, 0.06, 0, Math.PI / 2, 0, 0);
+      // Puff sleeves & graceful sculpted arms
+      addMesh(princessOC, new THREE.SphereGeometry(0.18, 12, 10), mats.princessGownTrim, -0.34, 2.36, 0);
+      addMesh(princessOC, new THREE.SphereGeometry(0.18, 12, 10), mats.princessGownTrim, 0.34, 2.36, 0);
+      addMesh(princessOC, new THREE.CylinderGeometry(0.058, 0.048, 0.68, 10), mats.skin, -0.46, 2.12, 0.16, 0.5, 0, 0.35);
+      addMesh(princessOC, new THREE.CylinderGeometry(0.058, 0.048, 0.68, 10), mats.skin, 0.48, 2.25, 0.24, 0.8, 0, -0.42);
+      // Neck & sculpted head
+      addMesh(princessOC, new THREE.CylinderGeometry(0.075, 0.088, 0.22, 12), mats.skin, 0, 2.55, 0);
+      addMesh(princessOC, sculptedFemaleHeadGeo, mats.facePrincess, 0, 2.8, 0, 0, -Math.PI / 2, 0);
+      // Layered wavy flowing hair
+      addMesh(princessOC, new THREE.SphereGeometry(0.285, 16, 14), mats.hair, 0, 2.86, -0.05);
+      const hairBack = addMesh(princessOC, new THREE.ConeGeometry(0.36, 1.35, 16), mats.hair, 0, 2.28, -0.24, 0.24, 0, 0);
+      hairBack.scale.set(1.05, 1.0, 0.65);
+      addMesh(princessOC, new THREE.SphereGeometry(0.16, 10, 10), mats.hair, -0.22, 2.55, -0.14);
+      addMesh(princessOC, new THREE.SphereGeometry(0.16, 10, 10), mats.hair, 0.22, 2.55, -0.14);
+      // Jeweled Golden Tiara
+      addMesh(princessOC, new THREE.TorusGeometry(0.17, 0.032, 8, 18), mats.gold, 0, 3.06, 0.05, Math.PI / 2 - 0.15, 0, 0);
+      addMesh(princessOC, new THREE.ConeGeometry(0.06, 0.18, 6), mats.gold, 0, 3.16, 0.18);
+      princessTower.add(princessOC);
+
+      // =========================================================================
+      // 10. PRINCE + BAROQUE GILDED CARRIAGE + 2 ARTICULATED GALLOPING HORSES
+      // =========================================================================
+      const carriageRig = new THREE.Group();
+      worldGroup.add(carriageRig);
+
+      const carriageGroup = new THREE.Group();
+      carriageGroup.position.set(0, 0, -2.8);
+      carriageRig.add(carriageGroup);
+
+      // Baroque gilded carriage body
+      addMesh(carriageGroup, new THREE.BoxGeometry(2.15, 0.24, 3.4), mats.gold, 0, 0.98, 0);
+      const cabPts = [
+        new THREE.Vector2(0.85, 0), new THREE.Vector2(1.22, 0.65),
+        new THREE.Vector2(1.26, 1.45), new THREE.Vector2(0.92, 2.05), new THREE.Vector2(0.04, 2.32)
+      ];
+      const cabShell = addMesh(carriageGroup, new THREE.LatheGeometry(cabPts, 20), mats.gold, 0, 1.05, -0.25);
+      cabShell.scale.set(0.95, 1.0, 1.25);
+      // Plush crimson interior visible through gilded carriage windows
+      addMesh(carriageGroup, new THREE.BoxGeometry(1.75, 1.25, 1.85), mats.carriageVelvet, 0, 2.05, -0.25);
+      // Crown roof ornament + glowing brass coach lanterns
+      addMesh(carriageGroup, new THREE.SphereGeometry(0.28, 12, 10), mats.gold, 0, 3.45, -0.25);
+      addMesh(carriageGroup, new THREE.SphereGeometry(0.15, 8, 8), mats.windowGlow, -1.04, 2.3, 1.05);
+      addMesh(carriageGroup, new THREE.SphereGeometry(0.15, 8, 8), mats.windowGlow, 1.04, 2.3, 1.05);
+
+      // 4 Intricate 12-Spoke Gilded Wheels
+      const wheels = [];
+      [[-1.18, 0.78, 1.15, 0.78], [1.18, 0.78, 1.15, 0.78], [-1.22, 1.02, -1.25, 1.02], [1.22, 1.02, -1.25, 1.02]].forEach(([wx, wy, wz, wr]) => {
+        const wg = new THREE.Group();
+        wg.position.set(wx, wy, wz);
+        addMesh(wg, new THREE.TorusGeometry(wr, 0.075, 10, 24), mats.gold, 0, 0, 0, 0, Math.PI / 2, 0);
+        addMesh(wg, new THREE.CylinderGeometry(0.16, 0.16, 0.18, 12), mats.gold, 0, 0, 0, 0, 0, Math.PI / 2);
+        for (let s = 0; s < 6; s++) {
+          addMesh(wg, new THREE.CylinderGeometry(0.028, 0.028, wr * 1.94, 6), mats.gold, 0, 0, 0, (s * Math.PI) / 6, 0, 0);
+        }
+        carriageGroup.add(wg);
+        wheels.push(wg);
+      });
+
+      // Handsome Prince on Coach Box holding curved golden reins!
+      const prince = new THREE.Group();
+      prince.position.set(0, 1.55, 1.38);
+      addMesh(prince, new THREE.CylinderGeometry(0.25, 0.29, 0.9, 14), mats.princeCoat, 0, 0.65, 0);
+      addMesh(prince, new THREE.SphereGeometry(0.12, 8, 8), mats.gold, -0.28, 1.05, 0);
+      addMesh(prince, new THREE.SphereGeometry(0.12, 8, 8), mats.gold, 0.28, 1.05, 0);
+      addMesh(prince, sculptedMaleHeadGeo, mats.facePrince, 0, 1.32, 0, 0, -Math.PI / 2, 0);
+      addMesh(prince, new THREE.SphereGeometry(0.235, 14, 12), mats.hair, 0, 1.38, -0.05);
+      addMesh(prince, new THREE.TorusGeometry(0.16, 0.032, 8, 16), mats.gold, 0, 1.54, 0, Math.PI / 2, 0, 0);
+      const princeCape = addMesh(prince, new THREE.PlaneGeometry(0.85, 1.15, 6, 6), mats.princeCape, 0, 0.7, -0.36, 0.48, 0, 0);
+      addMesh(prince, new THREE.CylinderGeometry(0.06, 0.052, 0.68, 8), mats.princeCoat, -0.3, 0.92, 0.28, 1.18, 0, 0.14);
+      addMesh(prince, new THREE.CylinderGeometry(0.06, 0.052, 0.68, 8), mats.princeCoat, 0.3, 0.92, 0.28, 1.18, 0, -0.14);
+      carriageGroup.add(prince);
+
+      // Harness shafts & curved golden reins to horses
+      addMesh(carriageRig, new THREE.CylinderGeometry(0.05, 0.05, 4.0, 8), mats.gold, -0.82, 1.12, 0.15, Math.PI / 2, 0, 0);
+      addMesh(carriageRig, new THREE.CylinderGeometry(0.05, 0.05, 4.0, 8), mats.gold, 0.82, 1.12, 0.15, Math.PI / 2, 0, 0);
+      [-0.82, 0.82].forEach((rx) => {
+        const reinCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(rx * 0.35, 2.45, -1.05),
+          new THREE.Vector3(rx * 0.72, 1.95, 1.0),
+          new THREE.Vector3(rx, 2.25, 3.35)
+        ]);
+        addMesh(carriageRig, new THREE.TubeGeometry(reinCurve, 16, 0.025, 6, false), mats.gold, 0, 0, 0);
+      });
+
+      // Two Sculpted White Horses with 2-Joint Articulated Galloping Legs!
+      const horses = [];
+      [-0.86, 0.86].forEach((hx, idx) => {
+        const hg = new THREE.Group();
+        hg.position.set(hx, 0, 2.15);
+        addMesh(hg, new THREE.CylinderGeometry(0.44, 0.48, 1.95, 16), mats.horseWhite, 0, 1.34, 0, Math.PI / 2, 0, 0);
+        addMesh(hg, new THREE.SphereGeometry(0.46, 14, 12), mats.horseWhite, 0, 1.36, 0.92);
+        addMesh(hg, new THREE.SphereGeometry(0.48, 14, 12), mats.horseWhite, 0, 1.34, -0.94);
+        // Sculpted arched neck, head, ears & flowing mane
+        addMesh(hg, new THREE.CylinderGeometry(0.2, 0.34, 1.05, 12), mats.horseWhite, 0, 1.92, 1.12, 0.42, 0, 0);
+        addMesh(hg, new THREE.BoxGeometry(0.32, 0.34, 0.74), mats.horseWhite, 0, 2.34, 1.48, 0.28, 0, 0);
+        addMesh(hg, new THREE.ConeGeometry(0.06, 0.2, 6), mats.horseWhite, -0.1, 2.58, 1.32);
+        addMesh(hg, new THREE.ConeGeometry(0.06, 0.2, 6), mats.horseWhite, 0.1, 2.58, 1.32);
+        // Royal gold & crimson saddlecloth
+        addMesh(hg, new THREE.BoxGeometry(0.98, 0.48, 0.75), mats.carriageVelvet, 0, 1.42, 0.05);
+        addMesh(hg, new THREE.BoxGeometry(1.02, 0.12, 0.78), mats.gold, 0, 1.2, 0.05);
+        const tail = addMesh(hg, new THREE.ConeGeometry(0.18, 1.08, 10), mats.horseWhite, 0, 1.22, -1.55, -0.58, 0, 0);
+
+        const legs = [];
+        [[-0.24, 0.7], [0.24, 0.7], [-0.24, -0.7], [0.24, -0.7]].forEach(([lx, lz]) => {
+          const upper = new THREE.Group();
+          upper.position.set(lx, 1.22, lz);
+          addMesh(upper, new THREE.CylinderGeometry(0.095, 0.075, 0.65, 8), mats.horseWhite, 0, -0.32, 0);
+          const lower = new THREE.Group();
+          lower.position.set(0, -0.62, 0);
+          addMesh(lower, new THREE.CylinderGeometry(0.072, 0.055, 0.62, 8), mats.horseWhite, 0, -0.3, 0);
+          addMesh(lower, new THREE.CylinderGeometry(0.075, 0.085, 0.14, 8), mats.woodDark, 0, -0.6, 0);
+          upper.add(lower);
+          hg.add(upper);
+          legs.push({ upper, lower });
+        });
+        carriageRig.add(hg);
+        horses.push({ group: hg, legs, tail, phase: idx * 0.95 });
+      });
+
+      // =========================================================================
+      // 11. HUGE ROSE GARDEN, LATHE MARBLE FOUNTAINS & ROSE PERGOLAS
+      // =========================================================================
+      const gardenGroup = new THREE.Group();
+      worldGroup.add(gardenGroup);
+
+      // Ornate Lathe-Turned Multi-Tier Marble Fountains
+      const fountainDrops = [];
+      const fountainPts = [
+        new THREE.Vector2(0.01, 0), new THREE.Vector2(0.82, 0), new THREE.Vector2(0.62, 0.45),
+        new THREE.Vector2(0.42, 1.3), new THREE.Vector2(1.75, 1.95), new THREE.Vector2(1.82, 2.18),
+        new THREE.Vector2(1.55, 2.2), new THREE.Vector2(0.46, 2.02), new THREE.Vector2(0.34, 2.85),
+        new THREE.Vector2(0.95, 3.22), new THREE.Vector2(0.98, 3.36), new THREE.Vector2(0.25, 3.32),
+        new THREE.Vector2(0.28, 3.85), new THREE.Vector2(0.02, 4.15)
+      ];
+      const fountainSculptGeo = new THREE.LatheGeometry(fountainPts, 24);
+
+      function buildMarbleFountain(fx, fz) {
+        const fg = new THREE.Group();
+        fg.position.set(fx, 0, fz);
+        addMesh(fg, new THREE.CylinderGeometry(3.85, 4.15, 0.72, 28), mats.marble, 0, 0.36, 0);
+        addMesh(fg, new THREE.TorusGeometry(3.82, 0.18, 10, 28), mats.marble, 0, 0.72, 0, Math.PI / 2, 0, 0);
+        addMesh(fg, new THREE.CylinderGeometry(3.55, 3.55, 0.55, 28), mats.water, 0, 0.46, 0);
+        addMesh(fg, fountainSculptGeo, mats.marble, 0, 0.45, 0);
+        for (let i = 0; i < 24; i++) {
+          const drop = new THREE.Mesh(
+            new THREE.SphereGeometry(0.1, 6, 6),
+            new THREE.MeshBasicMaterial({ color: 0xe3f9ff, transparent: true, opacity: 0.88 })
+          );
+          fg.add(drop);
+          fountainDrops.push({ mesh: drop, angle: (i / 24) * Math.PI * 2, phase: (i % 8) / 8 });
+        }
+        gardenGroup.add(fg);
+      }
+      buildMarbleFountain(-25.5, 14.5);
+      buildMarbleFountain(26.5, 12.5);
+
+      // Intricate Rose-Covered Garden Pergolas & Archways
+      const roseMats = [mats.roseRed, mats.rosePink, mats.roseWhite, mats.rosePeach];
+      function buildRosePergola(ax, az, rotY) {
+        const ag = new THREE.Group();
+        ag.position.set(ax, 0, az);
+        ag.rotation.y = rotY;
+        addMesh(ag, new THREE.TorusGeometry(2.6, 0.32, 10, 20, Math.PI), mats.hedge, 0, 2.35, 0);
+        addMesh(ag, new THREE.CylinderGeometry(0.34, 0.42, 2.4, 10), mats.hedge, -2.6, 1.2, 0);
+        addMesh(ag, new THREE.CylinderGeometry(0.34, 0.42, 2.4, 10), mats.hedge, 2.6, 1.2, 0);
+        for (let r = 0; r < 24; r++) {
+          const a = (r / 23) * Math.PI;
+          const m = roseMats[r % roseMats.length];
+          const zOff = (r % 2 === 0 ? 0.32 : -0.32);
+          addMesh(ag, sharedRoseGeo, m, Math.cos(a) * 2.66, 2.35 + Math.sin(a) * 2.66, zOff, Math.PI / 2, 0, a);
+        }
+        gardenGroup.add(ag);
+      }
+      buildRosePergola(-18.5, 22.5, 0.52);
+      buildRosePergola(-29, 3.5, 1.42);
+      buildRosePergola(21, 22, -0.52);
+      buildRosePergola(32, 3.5, -1.42);
+      buildRosePergola(-1.5, 32.5, 0.06);
+
+      // Manicured Boxwood Parterre Hedges
+      for (let i = 0; i < 18; i++) {
+        const ang = (i / 18) * Math.PI * 2;
+        if (ang > 0.65 && ang < 1.55) continue;
+        const r = 24.8;
+        addMesh(gardenGroup, new THREE.BoxGeometry(4.4, 1.15, 1.3), mats.hedge, Math.cos(ang) * r, 0.58, Math.sin(ang) * r + 2, 0, -ang + Math.PI / 2, 0);
+      }
+
+      // Huge Rose Garden: 220 Lush Bushes + 1,400+ Sculpted 3D Instanced Roses!
+      const bushPositions = [];
+      for (let i = 0; i < 230; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = 22.8 + Math.random() * 25.5;
+        const bx = Math.cos(ang) * rad;
+        const bz = Math.sin(ang) * rad + 4;
+        if (bz < -21) continue;
+        if (Math.hypot(bx + 25.5, bz - 14.5) < 5.8) continue;
+        if (Math.hypot(bx - 26.5, bz - 12.5) < 5.8) continue;
+        if (Math.hypot(bx + 13.5, bz - 25.5) < 9.5) continue; // Keep spacious Royal Dance Plaza clear!
+        if (bx > -4 && bx < 28 && bz > 11 && bz < 40 && Math.abs(bx - (bz - 10) * 0.85) < 5.0) continue;
+        bushPositions.push([bx, bz, 0.85 + Math.random() * 0.95]);
+      }
+
+      const bushGeo = new THREE.DodecahedronGeometry(1.0, 1);
+      const bushInst = new THREE.InstancedMesh(bushGeo, mats.hedgeLight, bushPositions.length);
+      bushInst.castShadow = true;
+      bushInst.receiveShadow = true;
+      const dummy = new THREE.Object3D();
+      bushPositions.forEach(([bx, bz, s], i) => {
+        dummy.position.set(bx, s * 0.5, bz);
+        dummy.scale.set(s * 1.2, s * 0.78, s * 1.2);
+        dummy.rotation.set(0, Math.random() * Math.PI, 0);
+        dummy.updateMatrix();
+        bushInst.setMatrixAt(i, dummy.matrix);
+      });
+      gardenGroup.add(bushInst);
+
+      // 4 Colors of True Sculpted 3D Roses (~1,400+ blossoms!)
+      roseMats.forEach((rmat) => {
+        const count = bushPositions.length * 2;
+        const inst = new THREE.InstancedMesh(sharedRoseGeo, rmat, count);
+        let idx = 0;
+        bushPositions.forEach(([bx, bz, s]) => {
+          for (let k = 0; k < 2; k++) {
+            const ra = Math.random() * Math.PI * 2;
+            const rr = Math.random() * s * 0.95;
+            dummy.position.set(bx + Math.cos(ra) * rr, s * 0.56 + Math.random() * s * 0.55, bz + Math.sin(ra) * rr);
+            const rs = 0.85 + Math.random() * 0.75;
+            dummy.scale.set(rs, rs, rs);
+            dummy.rotation.set((Math.random() - 0.5) * 0.9, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.9);
+            dummy.updateMatrix();
+            inst.setMatrixAt(idx++, dummy.matrix);
+          }
+        });
+        gardenGroup.add(inst);
+      });
+
+      // Sculpted Branching Storybook Oak, Blossom Trees & Layered Cypress Trees!
+      const blossomMat = new THREE.MeshStandardMaterial({ color: 0xf7b8cc, roughness: 0.72 });
+      const oakLeafMat = new THREE.MeshStandardMaterial({ color: 0x3f7c3c, roughness: 0.82 });
+      const oakLeafLight = new THREE.MeshStandardMaterial({ color: 0x569648, roughness: 0.8 });
+
+      function buildSculptedTree(parent, tx, tz, type, scale) {
+        const tg = new THREE.Group();
+        tg.position.set(tx, 0, tz);
+        tg.scale.setScalar(scale || 1.0);
+        if (type === 'cypress') {
+          addMesh(tg, new THREE.CylinderGeometry(0.22, 0.38, 1.8, 8), mats.woodDark, 0, 0.9, 0);
+          // Multi-layered tapered cypress foliage clusters
+          for (let tier = 0; tier < 5; tier++) {
+            const rad = 1.35 * (1 - tier * 0.17);
+            const h = 2.6 - tier * 0.2;
+            addMesh(tg, new THREE.ConeGeometry(rad, h, 10), tier % 2 === 0 ? mats.hedge : oakLeafMat, 0, 2.2 + tier * 1.45, 0);
+          }
+        } else {
+          // Tapered trunk with 3 angled boughs + organic multi-sphere foliage crown
+          addMesh(tg, new THREE.CylinderGeometry(0.26, 0.46, 3.4, 10), mats.woodDark, 0, 1.7, 0);
+          addMesh(tg, new THREE.CylinderGeometry(0.12, 0.22, 2.1, 8), mats.woodDark, 0.55, 3.3, 0.2, 0.2, 0, -0.58);
+          addMesh(tg, new THREE.CylinderGeometry(0.12, 0.22, 2.0, 8), mats.woodDark, -0.55, 3.2, -0.25, -0.25, 0, 0.6);
+          const leafM = type === 'blossom' ? blossomMat : oakLeafMat;
+          const leafHi = type === 'blossom' ? mats.roseWhite : oakLeafLight;
+          const puffs = [[0, 4.8, 0, 1.85], [-1.25, 4.1, 0.55, 1.35], [1.25, 4.2, -0.45, 1.4], [0.25, 4.3, 1.15, 1.3], [-0.45, 4.4, -1.1, 1.35], [0, 5.75, 0.15, 1.25]];
+          puffs.forEach(([px, py, pz, pr], pi) => {
+            const m = addMesh(tg, new THREE.DodecahedronGeometry(pr, 1), pi % 3 === 0 ? leafHi : leafM, px, py, pz);
+            m.scale.set(1.12, 0.85, 1.12);
+          });
+        }
+        parent.add(tg);
+      }
+
+      for (let t = 0; t < 32; t++) {
+        const ang = (t / 32) * Math.PI * 2;
+        const r = 47 + (t % 3) * 5.5;
+        const tx = Math.cos(ang) * r;
+        const tz = Math.sin(ang) * r;
+        if (tz < -25 && tx > 4) continue;
+        const kind = t % 5 === 0 ? 'blossom' : (t % 2 === 0 ? 'oak' : 'cypress');
+        buildSculptedTree(gardenGroup, tx, tz, kind, 0.92 + (t % 4) * 0.14);
+      }
+
+      // 3D Instanced Grass Tufts & Meadow Wildflowers swaying gently across the garden!
+      const grassBladeCount = 1600;
+      const bladeGeo = new THREE.ConeGeometry(0.14, 0.92, 4);
+      bladeGeo.translate(0, 0.46, 0);
+      const grassTuftMat = new THREE.MeshStandardMaterial({ color: 0x4f8c3f, roughness: 0.85 });
+      const grassTufts = new THREE.InstancedMesh(bladeGeo, grassTuftMat, grassBladeCount);
+      let gIdx = 0;
+      for (let i = 0; i < grassBladeCount; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = 22.5 + Math.random() * 30;
+        const gx = Math.cos(ang) * rad;
+        const gz = Math.sin(ang) * rad + 4;
+        if (Math.hypot(gx + 13.5, gz - 25.5) < 7.8) continue; // Keep marble dance plaza clean
+        if (Math.hypot(gx + 25.5, gz - 14.5) < 4.5) continue;
+        if (Math.hypot(gx - 26.5, gz - 12.5) < 4.5) continue;
+        if (gx > -4 && gx < 28 && gz > 11 && gz < 40 && Math.abs(gx - (gz - 10) * 0.85) < 4.0) continue;
+        dummy.position.set(gx, 0.02, gz);
+        dummy.scale.set(0.7 + Math.random() * 0.8, 0.6 + Math.random() * 1.1, 0.7 + Math.random() * 0.8);
+        dummy.rotation.set((Math.random() - 0.5) * 0.35, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.35);
+        dummy.updateMatrix();
+        grassTufts.setMatrixAt(gIdx++, dummy.matrix);
+      }
+      grassTufts.count = gIdx;
+      grassTufts.receiveShadow = true;
+      gardenGroup.add(grassTufts);
+
+      // =========================================================================
+      // 11B. SPACIOUS MARBLE ROSE-GARDEN DANCE PLAZA: 女王 + 蛋蛋公主 & 潘文鑫王子
+      // =========================================================================
+      const dancePlaza = new THREE.Group();
+      dancePlaza.position.set(-13.5, 0, 25.5);
+      worldGroup.add(dancePlaza);
+
+      // Spacious stepped circular marble dance floor with golden inlay rings
+      addMesh(dancePlaza, new THREE.CylinderGeometry(7.2, 7.6, 0.36, 40), mats.marble, 0, 0.18, 0);
+      addMesh(dancePlaza, new THREE.CylinderGeometry(6.6, 6.8, 0.18, 40), mats.stoneTrim, 0, 0.42, 0);
+      addMesh(dancePlaza, new THREE.TorusGeometry(5.6, 0.06, 8, 48), mats.gold, 0, 0.52, 0, Math.PI / 2, 0, 0);
+      addMesh(dancePlaza, new THREE.TorusGeometry(2.8, 0.05, 8, 36), mats.gold, 0, 0.52, 0, Math.PI / 2, 0, 0);
+
+      // Warm romantic plaza uplight
+      const danceLight = new THREE.PointLight(0xffcf96, 1.85, 20, 1.4);
+      danceLight.position.set(0, 6.2, 1.5);
+      dancePlaza.add(danceLight);
+
+      // Rose-draped Marble Colonnade Terrace on the left side (matching the Queen's graceful backdrop!)
+      const terraceColPositions = [[-5.6, -2.6], [-6.2, 0.0], [-5.4, 2.6]];
+      terraceColPositions.forEach(([cx, cz]) => {
+        addMesh(dancePlaza, new THREE.CylinderGeometry(0.32, 0.36, 5.4, 16), mats.marble, cx, 3.1, cz);
+        addMesh(dancePlaza, new THREE.CylinderGeometry(0.46, 0.34, 0.36, 16), mats.marble, cx, 5.8, cz);
+        addMesh(dancePlaza, new THREE.CylinderGeometry(0.44, 0.48, 0.42, 16), mats.marble, cx, 0.68, cz);
+        // Climbing roses wrapping each marble column
+        for (let r = 0; r < 7; r++) {
+          const ra = r * 1.1;
+          const ry = 1.1 + r * 0.62;
+          addMesh(dancePlaza, sharedRoseGeo, r % 2 === 0 ? mats.roseRed : mats.rosePink, cx + Math.cos(ra) * 0.38, ry, cz + Math.sin(ra) * 0.38, 0.7, ra, 0);
+        }
+      });
+      // Marble balustrade connecting columns behind the Queen
+      addMesh(dancePlaza, new THREE.BoxGeometry(0.28, 0.95, 5.4), mats.marble, -5.8, 0.95, 0);
+
+      const nameplates = [];
+
+      // --- CHARACTER 1: wxy女王 (PLAYABLE MAIN CHARACTER — Walks freely across the whole Rose Kingdom!) ---
+      const queenGroup = new THREE.Group();
+      queenGroup.position.set(-17.1, 0.52, 25.15);
+      queenGroup.rotation.y = Math.PI * 0.42;
+      worldGroup.add(queenGroup);
+
+      const queenSkirtPts = [
+        new THREE.Vector2(1.08, 0.0), new THREE.Vector2(0.95, 0.52),
+        new THREE.Vector2(0.72, 1.15), new THREE.Vector2(0.46, 1.72),
+        new THREE.Vector2(0.25, 2.08), new THREE.Vector2(0.30, 2.58),
+        new THREE.Vector2(0.18, 2.70)
+      ];
+      addMesh(queenGroup, new THREE.LatheGeometry(queenSkirtPts, 28), mats.queenVelvet, 0, 0, 0);
+      // Golden imperial embroidery hem, sash & bodice trim
+      addMesh(queenGroup, new THREE.TorusGeometry(1.05, 0.05, 8, 28), mats.gold, 0, 0.06, 0, Math.PI / 2, 0, 0);
+      addMesh(queenGroup, new THREE.TorusGeometry(0.27, 0.045, 8, 20), mats.gold, 0, 2.08, 0, Math.PI / 2, 0, 0);
+      addMesh(queenGroup, new THREE.TorusGeometry(0.19, 0.032, 8, 18), mats.gold, 0, 2.66, 0.02, Math.PI / 2, 0, 0);
+      // Sheer starry golden-trimmed royal cape flowing behind the Queen
+      const qCapeGeo = new THREE.ConeGeometry(1.15, 2.55, 16, 1, true, Math.PI * 0.55, Math.PI * 0.9);
+      addMesh(queenGroup, qCapeGeo, mats.queenCape, 0, 1.32, -0.18);
+      // Graceful posed arms (hands clasped serenely in front)
+      addMesh(queenGroup, new THREE.CylinderGeometry(0.07, 0.055, 0.85, 10), mats.queenVelvet, -0.34, 2.25, 0.16, 0.55, 0, -0.32);
+      addMesh(queenGroup, new THREE.CylinderGeometry(0.07, 0.055, 0.85, 10), mats.queenVelvet, 0.34, 2.25, 0.16, 0.55, 0, 0.32);
+      addMesh(queenGroup, new THREE.SphereGeometry(0.08, 10, 8), mats.skin, 0, 1.92, 0.38);
+      // Neck & Sculpted Exquisite Queen Face (rotated -PI/2 so painted face looks along +Z!)
+      addMesh(queenGroup, new THREE.CylinderGeometry(0.08, 0.095, 0.24, 12), mats.skin, 0, 2.78, 0);
+      addMesh(queenGroup, sculptedFemaleHeadGeo, mats.faceQueen, 0, 3.06, 0, 0, -Math.PI / 2, 0);
+      // Long flowing dark hair & side waves
+      addMesh(queenGroup, new THREE.SphereGeometry(0.31, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), mats.queenHair, 0, 3.12, -0.06, -0.25, 0, 0);
+      const qHairBack = addMesh(queenGroup, new THREE.ConeGeometry(0.42, 1.65, 16), mats.queenHair, 0, 2.42, -0.28, 0.2, 0, 0);
+      qHairBack.scale.set(1.1, 1.0, 0.62);
+      // Ornate Rose-Gold & Diamond Royal Crown
+      addMesh(queenGroup, new THREE.TorusGeometry(0.21, 0.04, 8, 20), mats.roseGold, 0, 3.36, 0.02, Math.PI / 2 - 0.12, 0, 0);
+      for (let cp = 0; cp < 7; cp++) {
+        const ca = -Math.PI * 0.45 + (cp / 6) * Math.PI * 0.9;
+        const ch = cp === 3 ? 0.32 : (cp === 2 || cp === 4 ? 0.24 : 0.18);
+        addMesh(queenGroup, new THREE.ConeGeometry(0.045, ch, 6), mats.roseGold, Math.sin(ca) * 0.2, 3.38 + ch * 0.5, Math.cos(ca) * 0.2 + 0.02);
+      }
+      const queenLabel = createNameplateSprite('👑 wxy女王', 'rgba(107, 18, 43, 0.85)');
+      queenLabel.position.set(0, 4.15, 0);
+      queenGroup.add(queenLabel);
+      nameplates.push(queenLabel);
+
+      // --- SWEETLY DANCING COUPLE GROUP: 蛋蛋公主 & 潘文鑫王子 ---
+      const danceCouple = new THREE.Group();
+      danceCouple.position.set(1.6, 0.52, 0.45);
+      dancePlaza.add(danceCouple);
+
+      // CHARACTER 2: 蛋蛋公主 (Princess Dandan — Blush-Pink Gold-Embroidered Ballgown, Sweet Exquisite Face!)
+      const dandan = new THREE.Group();
+      dandan.position.set(-0.78, 0, 0);
+      dandan.rotation.y = Math.PI * 0.5; // Facing Prince Pan Wenxing tenderly!
+      danceCouple.add(dandan);
+
+      const dandanSkirtPts = [
+        new THREE.Vector2(1.06, 0.0), new THREE.Vector2(0.94, 0.42),
+        new THREE.Vector2(0.75, 0.92), new THREE.Vector2(0.50, 1.46),
+        new THREE.Vector2(0.23, 1.82), new THREE.Vector2(0.27, 2.26),
+        new THREE.Vector2(0.17, 2.38)
+      ];
+      addMesh(dandan, new THREE.LatheGeometry(dandanSkirtPts, 28), mats.dandanGown, 0, 0, 0);
+      addMesh(dandan, new THREE.TorusGeometry(1.03, 0.045, 8, 28), mats.gold, 0, 0.06, 0, Math.PI / 2, 0, 0);
+      addMesh(dandan, new THREE.TorusGeometry(0.72, 0.04, 8, 24), mats.gold, 0, 0.95, 0, Math.PI / 2, 0, 0);
+      addMesh(dandan, new THREE.TorusGeometry(0.25, 0.038, 8, 18), mats.gold, 0, 1.82, 0, Math.PI / 2, 0, 0);
+      // Puff sleeves & outstretched dancing arms holding Prince's hand & shoulder!
+      addMesh(dandan, new THREE.SphereGeometry(0.17, 12, 10), mats.princessGownTrim, -0.32, 2.26, 0);
+      addMesh(dandan, new THREE.SphereGeometry(0.17, 12, 10), mats.princessGownTrim, 0.32, 2.26, 0);
+      addMesh(dandan, new THREE.CylinderGeometry(0.055, 0.048, 0.82, 10), mats.skin, -0.28, 2.16, 0.38, 1.32, 0, 0.12);
+      addMesh(dandan, new THREE.CylinderGeometry(0.055, 0.048, 0.82, 10), mats.skin, 0.34, 2.22, 0.42, 1.25, 0, -0.18);
+      // Neck & Exquisite Sweet Princess Dandan Face!
+      addMesh(dandan, new THREE.CylinderGeometry(0.072, 0.085, 0.2, 12), mats.skin, 0, 2.46, 0);
+      addMesh(dandan, sculptedFemaleHeadGeo, mats.facePrincess, 0, 2.72, 0, 0, -Math.PI / 2, 0);
+      // Wavy chestnut hair + pearl-and-gold tiara
+      addMesh(dandan, new THREE.SphereGeometry(0.295, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), mats.dandanHair, 0, 2.78, -0.05, -0.22, 0, 0);
+      const dHairBack = addMesh(dandan, new THREE.ConeGeometry(0.4, 1.4, 16), mats.dandanHair, 0, 2.18, -0.26, 0.28, 0, 0);
+      dHairBack.scale.set(1.08, 1.0, 0.65);
+      addMesh(dandan, new THREE.TorusGeometry(0.18, 0.032, 8, 18), mats.gold, 0, 2.98, 0.04, Math.PI / 2 - 0.16, 0, 0);
+      addMesh(dandan, new THREE.ConeGeometry(0.055, 0.18, 6), mats.gold, 0, 3.08, 0.18);
+      const dandanLabel = createNameplateSprite('🌸 蛋蛋公主', 'rgba(186, 78, 122, 0.86)');
+      dandanLabel.position.set(0, 3.85, 0);
+      dandan.add(dandanLabel);
+      nameplates.push(dandanLabel);
+
+      // CHARACTER 3: 潘文鑫王子 (Prince Pan Wenxing — Royal Navy & Gold Uniform, Crimson Cape, Exquisite Handsome Face!)
+      const wenxing = new THREE.Group();
+      wenxing.position.set(0.78, 0, 0);
+      wenxing.rotation.y = -Math.PI * 0.5; // Facing Princess Dandan lovingly!
+      danceCouple.add(wenxing);
+
+      // Tailored legs & royal boots
+      addMesh(wenxing, new THREE.CylinderGeometry(0.13, 0.11, 1.25, 12), mats.wenxingCoat, -0.18, 0.62, 0);
+      addMesh(wenxing, new THREE.CylinderGeometry(0.13, 0.11, 1.25, 12), mats.wenxingCoat, 0.18, 0.62, 0);
+      addMesh(wenxing, new THREE.CylinderGeometry(0.135, 0.125, 0.52, 12), mats.woodDark, -0.18, 0.26, 0);
+      addMesh(wenxing, new THREE.CylinderGeometry(0.135, 0.125, 0.52, 12), mats.woodDark, 0.18, 0.26, 0);
+      // Royal navy tunic with golden belt, collar & epaulets
+      addMesh(wenxing, new THREE.CylinderGeometry(0.32, 0.28, 1.18, 16), mats.wenxingCoat, 0, 1.82, 0);
+      addMesh(wenxing, new THREE.TorusGeometry(0.28, 0.048, 8, 18), mats.gold, 0, 1.48, 0, Math.PI / 2, 0, 0);
+      addMesh(wenxing, new THREE.SphereGeometry(0.14, 10, 8), mats.gold, -0.36, 2.34, 0);
+      addMesh(wenxing, new THREE.SphereGeometry(0.14, 10, 8), mats.gold, 0.36, 2.34, 0);
+      // Crimson velvet royal shoulder cape
+      const wxCape = addMesh(wenxing, new THREE.PlaneGeometry(0.95, 1.75, 6, 6), mats.princeCape, 0, 1.48, -0.34, 0.22, 0, 0);
+      // Arms embracing & holding Princess Dandan's hand in waltz pose!
+      addMesh(wenxing, new THREE.CylinderGeometry(0.075, 0.062, 0.88, 10), mats.wenxingCoat, -0.34, 2.18, 0.42, 1.25, 0, 0.16);
+      addMesh(wenxing, new THREE.CylinderGeometry(0.075, 0.062, 0.88, 10), mats.wenxingCoat, 0.32, 2.02, 0.4, 1.38, 0, -0.16);
+      // Neck & Exquisite Handsome Prince Pan Wenxing Face!
+      addMesh(wenxing, new THREE.CylinderGeometry(0.085, 0.098, 0.22, 12), mats.skin, 0, 2.52, 0);
+      addMesh(wenxing, sculptedMaleHeadGeo, mats.facePrince, 0, 2.8, 0, 0, -Math.PI / 2, 0);
+      // Sculpted princely dark hair with swept fringe
+      addMesh(wenxing, new THREE.SphereGeometry(0.295, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.58), mats.wenxingHair, 0, 2.86, -0.04, -0.2, 0, 0);
+      addMesh(wenxing, new THREE.SphereGeometry(0.16, 12, 10), mats.wenxingHair, 0.1, 3.02, 0.16);
+      const wenxingLabel = createNameplateSprite('⚔ 潘文鑫王子', 'rgba(38, 56, 107, 0.88)');
+      wenxingLabel.position.set(0, 3.95, 0);
+      wenxing.add(wenxingLabel);
+      nameplates.push(wenxingLabel);
+
+      // --- COZY STROLLING NPCS: 玫瑰花匠爷爷 & 宫廷小信使 ---
+      const gardenerNPC = new THREE.Group();
+      addMesh(gardenerNPC, new THREE.CylinderGeometry(0.28, 0.34, 1.35, 14), mats.hedgeLight, 0, 0.85, 0);
+      addMesh(gardenerNPC, new THREE.CylinderGeometry(0.11, 0.1, 0.5, 8), mats.woodDark, -0.14, 0.25, 0);
+      addMesh(gardenerNPC, new THREE.CylinderGeometry(0.11, 0.1, 0.5, 8), mats.woodDark, 0.14, 0.25, 0);
+      addMesh(gardenerNPC, sculptedMaleHeadGeo, mats.facePrince, 0, 1.82, 0, 0, -Math.PI / 2, 0);
+      // Warm straw sunhat with a red rose pinned on it!
+      addMesh(gardenerNPC, new THREE.CylinderGeometry(0.52, 0.56, 0.07, 16), mats.gold, 0, 2.08, 0);
+      addMesh(gardenerNPC, new THREE.CylinderGeometry(0.26, 0.3, 0.24, 14), mats.gold, 0, 2.22, 0);
+      addMesh(gardenerNPC, sharedRoseGeo, mats.roseRed, 0.28, 2.16, 0.22);
+      // Carrying a watering can
+      addMesh(gardenerNPC, new THREE.CylinderGeometry(0.16, 0.18, 0.32, 10), mats.roseGold, 0.44, 0.95, 0.22);
+      const gardenerLabel = createNameplateSprite('🌷 玫瑰花匠爷爷', 'rgba(46, 105, 58, 0.86)');
+      gardenerLabel.position.set(0, 3.0, 0);
+      gardenerNPC.add(gardenerLabel);
+      nameplates.push(gardenerLabel);
+      worldGroup.add(gardenerNPC);
+
+      const messengerNPC = new THREE.Group();
+      addMesh(messengerNPC, new THREE.ConeGeometry(0.55, 1.38, 16), mats.princessGownTrim, 0, 0.72, 0);
+      addMesh(messengerNPC, new THREE.CylinderGeometry(0.2, 0.24, 0.55, 12), mats.bannerPink, 0, 1.48, 0);
+      addMesh(messengerNPC, sculptedFemaleHeadGeo, mats.facePrincess, 0, 2.02, 0, 0, -Math.PI / 2, 0);
+      addMesh(messengerNPC, new THREE.SphereGeometry(0.29, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), mats.dandanHair, 0, 2.08, -0.04);
+      const messengerLabel = createNameplateSprite('🕊 宫廷小信使', 'rgba(148, 84, 140, 0.86)');
+      messengerLabel.position.set(0, 3.05, 0);
+      messengerNPC.add(messengerLabel);
+      nameplates.push(messengerLabel);
+      worldGroup.add(messengerNPC);
+
+      // Smooth strolling paths for the cozy garden NPCs
+      const gardenerPath = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-22, 0.1, 20),
+        new THREE.Vector3(-28, 0.1, 9),
+        new THREE.Vector3(-19, 0.1, 13),
+        new THREE.Vector3(-16, 0.1, 20)
+      ], true);
+      const messengerPath = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(6, 0.15, 29),
+        new THREE.Vector3(18, 0.15, 20),
+        new THREE.Vector3(23, 0.15, 9),
+        new THREE.Vector3(11, 0.15, 22)
+      ], true);
+
+      // --- 5 INTERACTIVE ROSE BLESSING LANTERNS AROUND THE GARDEN ---
+      const lanternLocations = [
+        [-21.5, 23.5], [-23.0, 10.5], [-3.5, 29.5], [14.5, 25.5], [22.0, 14.0]
+      ];
+      const blessingLanterns = [];
+      lanternLocations.forEach(([lx, lz], idx) => {
+        const lg = new THREE.Group();
+        lg.position.set(lx, 0, lz);
+        addMesh(lg, new THREE.CylinderGeometry(0.28, 0.38, 0.45, 10), mats.marble, 0, 0.22, 0);
+        addMesh(lg, new THREE.CylinderGeometry(0.06, 0.08, 2.2, 8), mats.gold, 0, 1.5, 0);
+        const orbMat = new THREE.MeshStandardMaterial({ color: 0xffd1e0, emissive: 0xff6b9d, emissiveIntensity: 0.25, roughness: 0.2 });
+        const orb = addMesh(lg, new THREE.OctahedronGeometry(0.32, 1), orbMat, 0, 2.75, 0);
+        addMesh(lg, new THREE.ConeGeometry(0.36, 0.32, 6), mats.gold, 0, 3.16, 0);
+        const pt = new THREE.PointLight(0xffcf7a, 0, 12);
+        pt.position.set(0, 2.8, 0);
+        lg.add(pt);
+        worldGroup.add(lg);
+        blessingLanterns.push({ group: lg, orb, orbMat, light: pt, lit: false, id: idx, x: lx, z: lz });
+      });
+
+      // --- GOLDEN HEART & ROSE PETAL MAGIC BURST PARTICLES ---
+      const burstCount = 64;
+      const burstGeo = new THREE.BufferGeometry();
+      const burstPos = new Float32Array(burstCount * 3);
+      const burstVel = [];
+      for (let i = 0; i < burstCount; i++) {
+        burstPos[i * 3] = 0; burstPos[i * 3 + 1] = -50; burstPos[i * 3 + 2] = 0;
+        burstVel.push(new THREE.Vector3());
+      }
+      burstGeo.setAttribute('position', new THREE.BufferAttribute(burstPos, 3));
+      const burstMat = new THREE.PointsMaterial({ color: 0xffd27d, size: 0.65, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+      const magicBurst = new THREE.Points(burstGeo, burstMat);
+      scene.add(magicBurst);
+      let burstLife = 0;
+
+      function triggerRoseBurst(originVec3, colorHex) {
+        burstMat.color.setHex(colorHex || 0xffd27d);
+        burstLife = 1.0;
+        const arr = magicBurst.geometry.attributes.position.array;
+        for (let i = 0; i < burstCount; i++) {
+          arr[i * 3] = originVec3.x;
+          arr[i * 3 + 1] = originVec3.y + 1.8;
+          arr[i * 3 + 2] = originVec3.z;
+          const a = Math.random() * Math.PI * 2;
+          const spd = 1.8 + Math.random() * 4.2;
+          burstVel[i].set(Math.cos(a) * spd, 2.4 + Math.random() * 3.8, Math.sin(a) * spd);
+        }
+        magicBurst.geometry.attributes.position.needsUpdate = true;
+      }
+
+      // --- COZY WEB AUDIO API MUSIC BOX / HARP SYNTHESIZER (NO EXTERNAL FILES) ---
+      let audioCtx = null;
+      let soundEnabled = true;
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+      function playChimeNotes(freqs, stepSec) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * stepSec);
+          gain.gain.setValueAtTime(0.0001, now + idx * stepSec);
+          gain.gain.exponentialRampToValueAtTime(0.08, now + idx * stepSec + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * stepSec + 0.75);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * stepSec);
+          osc.stop(now + idx * stepSec + 0.8);
+        });
+      }
+
+      // =========================================================================
+      // 12. CHARMING SMALL KINGDOM IN THE DISTANCE (ACROSS THE RIVER!)
+      // =========================================================================
+      const kingdomGroup = new THREE.Group();
+      kingdomGroup.position.set(38, 0, -58);
+      worldGroup.add(kingdomGroup);
+
+      // Cute stone footbridge crossing the winding river toward the distant kingdom
+      const bridge = new THREE.Group();
+      bridge.position.set(22, 0.5, -37.5);
+      bridge.rotation.y = 0.38;
+      addMesh(bridge, new THREE.BoxGeometry(3.2, 0.45, 11.5), mats.stoneTrim, 0, 0.5, 0);
+      addMesh(bridge, new THREE.BoxGeometry(0.32, 0.9, 11.5), mats.stoneTrim, -1.45, 1.0, 0);
+      addMesh(bridge, new THREE.BoxGeometry(0.32, 0.9, 11.5), mats.stoneTrim, 1.45, 1.0, 0);
+      worldGroup.add(bridge);
+
+      const smokePuffs = [];
+      const cottages = [
+        [0, 0, 3.0, 3.6, 3.0, true], // central miniature clock/bell spire
+        [-7.2, 3.8, 3.4, 2.3, 2.8, false],
+        [6.4, 4.4, 3.6, 2.4, 2.9, false],
+        [-10.2, -2.5, 3.1, 2.1, 2.6, false],
+        [10.4, -1.8, 3.3, 2.2, 2.7, false],
+        [-3.8, -7.2, 3.7, 2.5, 2.9, false],
+        [4.8, -7.6, 3.2, 2.1, 2.7, false],
+        [12.5, 5.5, 2.8, 2.0, 2.4, false],
+        [-12.4, 6.2, 2.9, 2.0, 2.5, false],
+        [-1.4, 8.8, 3.0, 2.1, 2.5, false],
+        [8.2, -10.5, 2.8, 1.9, 2.4, false],
+        [-8.6, -9.8, 2.9, 2.0, 2.5, false],
+        [14.2, -6.4, 2.6, 1.9, 2.3, false],
+        [-14.5, 1.2, 2.7, 1.9, 2.4, false]
+      ];
+      cottages.forEach(([cx, cz, w, h, dLen, isSpire], idx) => {
+        const cg = new THREE.Group();
+        const knollY = Math.max(1.2, (1 - Math.hypot(cx, cz) / 26) * 4.2 + 1.1);
+        cg.position.set(cx, knollY, cz);
+        cg.rotation.y = (idx * 0.72) % Math.PI;
+        if (isSpire) {
+          addMesh(cg, new THREE.BoxGeometry(2.6, 6.8, 2.6), mats.cottageWall, 0, 3.4, 0);
+          addMesh(cg, new THREE.ConeGeometry(2.3, 5.0, 4), mats.roofTeal, 0, 9.3, 0, 0, Math.PI / 4, 0);
+          addMesh(cg, new THREE.CylinderGeometry(0.05, 0.08, 1.4, 6), mats.gold, 0, 12.4, 0);
+          addMesh(cg, new THREE.BoxGeometry(0.75, 1.2, 2.72), mats.windowGlow, 0, 4.6, 0);
+        } else {
+          addMesh(cg, new THREE.BoxGeometry(w, h, dLen), mats.cottageWall, 0, h / 2, 0);
+          // Half-timber wood accent trim
+          addMesh(cg, new THREE.BoxGeometry(w + 0.08, 0.16, dLen + 0.08), mats.woodDark, 0, h * 0.92, 0);
+          const rMat = idx % 2 === 0 ? mats.cottageRoof1 : mats.cottageRoof2;
+          const roof = addMesh(cg, new THREE.ConeGeometry(Math.max(w, dLen) * 0.8, h * 0.98, 4), rMat, 0, h + h * 0.46, 0, 0, Math.PI / 4, 0);
+          roof.scale.set(1, 1, dLen / w);
+          // Stone chimney + gentle smoke puff
+          if (idx % 3 === 0) {
+            addMesh(cg, new THREE.BoxGeometry(0.45, 1.4, 0.45), mats.stone, w * 0.25, h + 0.85, 0);
+            const puff = new THREE.Mesh(
+              new THREE.SphereGeometry(0.32, 8, 8),
+              new THREE.MeshBasicMaterial({ color: 0xfff5ec, transparent: true, opacity: 0.45 })
+            );
+            puff.position.set(w * 0.25, h + 1.8, 0);
+            cg.add(puff);
+            smokePuffs.push({ mesh: puff, baseY: h + 1.8, phase: idx * 0.4 });
+          }
+          addMesh(cg, new THREE.BoxGeometry(0.55, 0.68, dLen + 0.08), mats.windowGlow, -w * 0.22, h * 0.54, 0);
+          addMesh(cg, new THREE.BoxGeometry(0.55, 0.68, dLen + 0.08), mats.windowGlow, w * 0.22, h * 0.54, 0);
+        }
+        kingdomGroup.add(cg);
+      });
+
+      // Village miniature pine & round trees
+      for (let k = 0; k < 24; k++) {
+        const ka = (k / 24) * Math.PI * 2;
+        const kr = 12 + (k % 4) * 3.2;
+        const kx = Math.cos(ka) * kr;
+        const kz = Math.sin(ka) * kr;
+        const ky = Math.max(1.2, (1 - kr / 26) * 4.2 + 1.1);
+        addMesh(kingdomGroup, new THREE.ConeGeometry(1.0, 3.6, 8), mats.hedge, kx, ky + 1.8, kz);
+      }
+
+      // Floating Magical Rose Petals
+      const petalCount = 150;
+      const petalGeo = new THREE.BufferGeometry();
+      const petalArr = new Float32Array(petalCount * 3);
+      for (let i = 0; i < petalCount; i++) {
+        petalArr[i * 3] = (Math.random() - 0.5) * 82;
+        petalArr[i * 3 + 1] = 2 + Math.random() * 24;
+        petalArr[i * 3 + 2] = (Math.random() - 0.5) * 82;
+      }
+      petalGeo.setAttribute('position', new THREE.BufferAttribute(petalArr, 3));
+      const petalMat = new THREE.PointsMaterial({ color: 0xffc6d6, size: 0.48, transparent: true, opacity: 0.88 });
+      const petals = new THREE.Points(petalGeo, petalMat);
+      scene.add(petals);
+
+      // Compute accurate 3D mesh & triangle statistics for modeling HUD
+      let meshCount = 0;
+      let triCount = 0;
+      worldGroup.traverse((obj) => {
+        if (obj.isMesh) {
+          meshCount++;
+          const g = obj.geometry;
+          const mult = obj.isInstancedMesh ? obj.count : 1;
+          if (g.index) {
+            triCount += (g.index.count / 3) * mult;
+          } else if (g.attributes && g.attributes.position) {
+            triCount += (g.attributes.position.count / 3) * mult;
+          }
+        }
+      });
+      meshStatsEl.textContent = `3D 网格对象: ${meshCount} 个`;
+      triStatsEl.textContent = `实时三角面: ${Math.round(triCount).toLocaleString()} tris`;
+
+      // =========================================================================
+      // 13. SMOOTH 3D ORBIT / PAN / ZOOM / WASD CAMERA CONTROLLER
+      // =========================================================================
+      // =========================================================================
+      // 13A. COZY GAME STATE: PLAYABLE wxy女王 + NPC DIALOGUES + BLESSING QUESTS
+      // =========================================================================
+      let gameMode = 'play'; // 'play' (third-person wxy女王) or 'free' (3D modeling orbit)
+      let happiness = 0;
+      const quests = { dance: false, gardener: false, messenger: false, lanterns: 0, celebrated: false };
+      const dpadState = { up: false, down: false, left: false, right: false };
+
+      const toastEl = document.getElementById('cozy-toast');
+      let toastTimer = null;
+      function showCozyToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 3400);
+      }
+
+      const dialogueBox = document.getElementById('dialogue-box');
+      const dialogueSpeaker = document.getElementById('dialogue-speaker');
+      const dialogueText = document.getElementById('dialogue-text');
+      const interactPrompt = document.getElementById('interact-prompt');
+      const interactTargetName = document.getElementById('interact-target-name');
+      let dialogueTimer = null;
+
+      function openDialogue(speaker, text) {
+        dialogueSpeaker.textContent = speaker;
+        dialogueText.textContent = text;
+        dialogueBox.classList.remove('hidden');
+        if (dialogueTimer) clearTimeout(dialogueTimer);
+        dialogueTimer = setTimeout(() => dialogueBox.classList.add('hidden'), 5500);
+      }
+      document.getElementById('dialogue-close').addEventListener('click', () => dialogueBox.classList.add('hidden'));
+
+      function updateQuestUI() {
+        document.getElementById('happiness-badge').textContent = `幸福度 ${happiness}`;
+        document.getElementById('quest-dance').innerHTML = `${quests.dance ? '💖' : '⬜'}<span>祝福蛋蛋公主与潘文鑫王子</span>`;
+        document.getElementById('quest-gardener').innerHTML = `${quests.gardener ? '💖' : '⬜'}<span>问候巡园的玫瑰花匠爷爷</span>`;
+        document.getElementById('quest-messenger').innerHTML = `${quests.messenger ? '💖' : '⬜'}<span>和宫廷小信使打招呼</span>`;
+        document.getElementById('quest-lanterns').innerHTML = `${quests.lanterns >= 5 ? '💖' : '⬜'}<span>点亮玫瑰花园祝福灯 (${quests.lanterns}/5)</span>`;
+        if (!quests.celebrated && quests.dance && quests.gardener && quests.messenger && quests.lanterns >= 5) {
+          quests.celebrated = true;
+          playChimeNotes([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.11);
+          triggerRoseBurst(queenGroup.position, 0xffe08a);
+          showCozyToast('✨ 恭喜 wxy女王！玫瑰王国今日幸福度圆满，全体臣民为你欢呼！ ✨');
+        }
+      }
+
+      const sweetLines = {
+        couple: [
+          '蛋蛋公主笑着牵起裙摆：「母后/女王大人！潘文鑫王子今天教了我一支新的玫瑰华尔兹，有你在旁边看着我们真幸福呀！」',
+          '潘文鑫王子温柔行礼：「尊敬的 wxy女王，谢谢您把玫瑰花园布置得如此梦幻，我会永远守护蛋蛋公主的笑容！」',
+          '蛋蛋公主眼眸闪亮：「女王大人快看，花瓣一直在围着我们打转呢，要不要也一起跳一曲呀？」'
+        ],
+        gardener: [
+          '玫瑰花匠爷爷慈祥地笑道：「wxy女王日安！今早新开的粉白玫瑰特别香，特意留了最美的一片在舞池旁呢！」',
+          '玫瑰花匠爷爷擦擦额头：「看着蛋蛋公主和潘文鑫王子在花园里起舞，这片花海好像开得更灿烂了！」'
+        ],
+        messenger: [
+          '宫廷小信使蹦蹦跳跳地敬礼：「报告 wxy女王！远处小王国的居民们都托我带话，说今晚的玫瑰灯火真温暖呀！」',
+          '宫廷小信使笑道：「护城河里的两只白天鹅今天也一直在成双成对地游呢，整个王国都是甜甜的！」'
+        ]
+      };
+      let lineIdx = 0;
+
+      function getNearestInteractable() {
+        const qx = queenGroup.position.x, qz = queenGroup.position.z;
+        const candidates = [];
+        // Dancing couple world pos: dancePlaza (-13.5, 25.5) + danceCouple (1.6, 0.45) = (-11.9, 25.95)
+        candidates.push({ type: 'couple', label: '祝福蛋蛋公主与潘文鑫王子', dist: Math.hypot(qx - (-11.9), qz - 25.95), pos: new THREE.Vector3(-11.9, 0.6, 25.95) });
+        candidates.push({ type: 'gardener', label: '问候玫瑰花匠爷爷', dist: Math.hypot(qx - gardenerNPC.position.x, qz - gardenerNPC.position.z), pos: gardenerNPC.position });
+        candidates.push({ type: 'messenger', label: '和宫廷小信使打招呼', dist: Math.hypot(qx - messengerNPC.position.x, qz - messengerNPC.position.z), pos: messengerNPC.position });
+        blessingLanterns.forEach((l) => {
+          if (!l.lit) candidates.push({ type: 'lantern', lantern: l, label: '点亮玫瑰祝福灯', dist: Math.hypot(qx - l.x, qz - l.z), pos: l.group.position });
+        });
+        candidates.sort((a, b) => a.dist - b.dist);
+        return candidates[0] && candidates[0].dist < 6.2 ? candidates[0] : null;
+      }
+
+      function triggerInteract() {
+        const target = getNearestInteractable();
+        if (!target) {
+          castRoseMagic();
+          return;
+        }
+        lineIdx++;
+        if (target.type === 'couple') {
+          const msg = sweetLines.couple[lineIdx % sweetLines.couple.length];
+          openDialogue('🌸 蛋蛋公主 & ⚔ 潘文鑫王子', msg);
+          triggerRoseBurst(target.pos, 0xff9ec4);
+          playChimeNotes([523.25, 659.25, 783.99, 1046.5], 0.08);
+          if (!quests.dance) { quests.dance = true; happiness += 30; updateQuestUI(); }
+        } else if (target.type === 'gardener') {
+          openDialogue('🌷 玫瑰花匠爷爷', sweetLines.gardener[lineIdx % sweetLines.gardener.length]);
+          triggerRoseBurst(target.pos, 0xa8f0b8);
+          playChimeNotes([440, 554.37, 659.25], 0.09);
+          if (!quests.gardener) { quests.gardener = true; happiness += 20; updateQuestUI(); }
+        } else if (target.type === 'messenger') {
+          openDialogue('🕊 宫廷小信使', sweetLines.messenger[lineIdx % sweetLines.messenger.length]);
+          triggerRoseBurst(target.pos, 0xffd2f0);
+          playChimeNotes([587.33, 739.99, 880], 0.09);
+          if (!quests.messenger) { quests.messenger = true; happiness += 20; updateQuestUI(); }
+        } else if (target.type === 'lantern') {
+          const l = target.lantern;
+          l.lit = true;
+          l.orbMat.emissive.setHex(0xffbe55);
+          l.orbMat.emissiveIntensity = 1.9;
+          l.light.intensity = 2.2;
+          quests.lanterns++;
+          happiness += 10;
+          updateQuestUI();
+          triggerRoseBurst(l.group.position, 0xffe084);
+          playChimeNotes([523.25, 659.25, 987.77], 0.07);
+          showCozyToast(`🏮 点亮了第 ${quests.lanterns}/5 盏玫瑰祝福灯，花园更温暖了！`);
+        }
+      }
+
+      let magicSpinTimer = 0;
+      function castRoseMagic() {
+        magicSpinTimer = 0.75;
+        triggerRoseBurst(queenGroup.position, 0xffb3d1);
+        playChimeNotes([523.25, 659.25, 783.99, 987.77, 1046.5], 0.06);
+        showCozyToast('✨ wxy女王施放了「玫瑰祝福」，暖风与花瓣洒满花园！');
+      }
+
+      // Bind Mode Switch, Sound Toggle, D-Pad & Action Buttons
+      const btnGameMode = document.getElementById('btn-game-mode');
+      const btnFreeMode = document.getElementById('btn-free-mode');
+      const modeHint = document.getElementById('mode-hint');
+      const questCard = document.getElementById('quest-card');
+      const mobileControls = document.getElementById('mobile-controls');
+
+      function setControlMode(mode) {
+        gameMode = mode;
+        btnGameMode.classList.toggle('active', mode === 'play');
+        btnFreeMode.classList.toggle('active', mode === 'free');
+        questCard.classList.toggle('hidden', mode !== 'play');
+        mobileControls.classList.toggle('hidden', mode !== 'play');
+        if (mode === 'play') {
+          modeHint.textContent = 'WASD/方向键控制wxy女王走动 · E键互动 · 空格施放玫瑰祝福';
+          orbit.desiredRadius = 14.5;
+          orbit.desiredPhi = 1.24;
+          currentFocusEl.textContent = 'wxy女王漫游';
+        } else {
+          modeHint.textContent = '左键旋转 · 右键/Shift平移 · 滚轮缩放 · 自由检视3D建模';
+          interactPrompt.classList.add('hidden');
+          currentFocusEl.textContent = '自由建模视角';
+        }
+      }
+      btnGameMode.addEventListener('click', () => setControlMode('play'));
+      btnFreeMode.addEventListener('click', () => setControlMode('free'));
+
+      // Gentle Pentatonic Fairytale Music-Box BGM Loop
+      const bgmMelody = [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 523.25, 392.0, 440.0, 523.25, 659.25, 587.33];
+      let bgmStep = 0;
+      let bgmInterval = null;
+      function startCozyBGM() {
+        if (bgmInterval) clearInterval(bgmInterval);
+        bgmInterval = setInterval(() => {
+          if (!soundEnabled) return;
+          const ctx = ensureAudio();
+          if (!ctx) return;
+          const f = bgmMelody[bgmStep % bgmMelody.length];
+          bgmStep++;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.025, now + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 1.4);
+        }, 1250);
+      }
+
+      const welcomeOverlay = document.getElementById('welcome-overlay');
+      document.getElementById('btn-enter-kingdom').addEventListener('click', () => {
+        welcomeOverlay.style.opacity = '0';
+        setTimeout(() => welcomeOverlay.classList.add('hidden'), 500);
+        playChimeNotes([523.25, 659.25, 783.99, 1046.5], 0.1);
+        startCozyBGM();
+      });
+
+      document.getElementById('btn-sound-toggle').addEventListener('click', (e) => {
+        soundEnabled = !soundEnabled;
+        e.currentTarget.textContent = soundEnabled ? '🔊 音效开' : '🔇 音效关';
+        if (soundEnabled) {
+          playChimeNotes([523.25, 659.25], 0.08);
+          if (!bgmInterval) startCozyBGM();
+        }
+      });
+
+      document.getElementById('btn-snapshot').addEventListener('click', () => {
+        renderer.render(scene, camera);
+        try {
+          const url = renderer.domElement.toDataURL('image/png');
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'wxy_rose_kingdom_3d.png';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          playChimeNotes([659.25, 880], 0.07);
+          showCozyToast('📷 已保存《wxy女王的玫瑰王国》3D 纪念照！');
+        } catch (err) {
+          showCozyToast('当前预览窗口不支持直接下载图片，可使用系统截图留念。');
+        }
+      });
+
+      document.getElementById('btn-interact-action').addEventListener('click', triggerInteract);
+      interactPrompt.addEventListener('click', triggerInteract);
+      document.getElementById('btn-rose-magic').addEventListener('click', castRoseMagic);
+
+      document.querySelectorAll('.dpad-btn').forEach((btn) => {
+        const dir = btn.dataset.dir;
+        const on = (e) => { e.preventDefault(); dpadState[dir] = true; };
+        const off = () => { dpadState[dir] = false; };
+        btn.addEventListener('mousedown', on);
+        btn.addEventListener('touchstart', on, { passive: false });
+        btn.addEventListener('mouseup', off);
+        btn.addEventListener('mouseleave', off);
+        btn.addEventListener('touchend', off);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'KeyE') triggerInteract();
+        if (e.code === 'Space' && gameMode === 'play') { e.preventDefault(); castRoseMagic(); }
+      });
+
+      const orbit = {
+        target: new THREE.Vector3(-15.5, 2.6, 25.2),
+        desiredTarget: new THREE.Vector3(-15.5, 2.6, 25.2),
+        theta: 0.18,
+        desiredTheta: 0.18,
+        phi: 1.24,
+        desiredPhi: 1.24,
+        radius: 15.5,
+        desiredRadius: 15.5,
+        minRadius: 8.5,
+        maxRadius: 145,
+        autoRotate: false
+      };
+
+      function updateCamera(immediate) {
+        const damp = immediate ? 1.0 : 0.1;
+        orbit.theta += (orbit.desiredTheta - orbit.theta) * damp;
+        orbit.phi += (orbit.desiredPhi - orbit.phi) * damp;
+        orbit.radius += (orbit.desiredRadius - orbit.radius) * damp;
+        orbit.target.lerp(orbit.desiredTarget, damp);
+
+        const sinPhi = Math.sin(orbit.phi);
+        camera.position.set(
+          orbit.target.x + orbit.radius * sinPhi * Math.sin(orbit.theta),
+          orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+          orbit.target.z + orbit.radius * sinPhi * Math.cos(orbit.theta)
+        );
+        camera.lookAt(orbit.target);
+      }
+      updateCamera(true);
+
+      let isDragging = false;
+      let dragMode = 'rotate';
+      let prevX = 0, prevY = 0, pinchDist = 0;
+
+      function panCamera(dx, dy) {
+        const panSpeed = orbit.radius * 0.0014;
+        const forward = new THREE.Vector3();
+        camera.getWorldDirection(forward);
+        forward.y = 0;
+        forward.normalize();
+        const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+        orbit.desiredTarget.addScaledVector(right, -dx * panSpeed);
+        orbit.desiredTarget.y = Math.max(0.5, Math.min(38, orbit.desiredTarget.y + dy * panSpeed));
+        orbit.desiredTarget.addScaledVector(forward, dy * panSpeed * 0.5);
+      }
+
+      container.addEventListener('contextmenu', (e) => e.preventDefault());
+      container.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'rotate';
+        prevX = e.clientX;
+        prevY = e.clientY;
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        if (dragMode === 'rotate') {
+          orbit.desiredTheta -= dx * 0.0065;
+          orbit.desiredPhi = Math.max(0.16, Math.min(Math.PI * 0.48, orbit.desiredPhi - dy * 0.0055));
+        } else {
+          panCamera(dx, dy);
+        }
+      });
+      window.addEventListener('mouseup', () => { isDragging = false; });
+
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const f = e.deltaY > 0 ? 1.09 : 0.91;
+        orbit.desiredRadius = Math.max(orbit.minRadius, Math.min(orbit.maxRadius, orbit.desiredRadius * f));
+      }, { passive: false });
+
+      container.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          isDragging = true; dragMode = 'rotate';
+          prevX = e.touches[0].clientX; prevY = e.touches[0].clientY;
+        } else if (e.touches.length === 2) {
+          isDragging = false;
+          pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        }
+      }, { passive: true });
+      container.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1 && isDragging) {
+          const dx = e.touches[0].clientX - prevX, dy = e.touches[0].clientY - prevY;
+          prevX = e.touches[0].clientX; prevY = e.touches[0].clientY;
+          orbit.desiredTheta -= dx * 0.007;
+          orbit.desiredPhi = Math.max(0.16, Math.min(Math.PI * 0.48, orbit.desiredPhi - dy * 0.006));
+        } else if (e.touches.length === 2) {
+          const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          if (pinchDist > 0) orbit.desiredRadius = Math.max(orbit.minRadius, Math.min(orbit.maxRadius, orbit.desiredRadius * (pinchDist / nd)));
+          pinchDist = nd;
+        }
+      }, { passive: true });
+      container.addEventListener('touchend', () => { isDragging = false; pinchDist = 0; });
+
+      // WASD / Arrow Key smooth camera roaming
+      const keys = {};
+      window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+      window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+      // =========================================================================
+      // 14. INTERACTIVE UI BINDINGS
+      // =========================================================================
+      const PRESETS = {
+        overview: { label: '全景总览', target: [0, 8.0, 2.5], theta: 0.44, phi: 1.15, radius: 56 },
+        princess: { label: '公主房间', target: [-7.3, 14.0, 10.8], theta: 0.28, phi: 1.38, radius: 11.2 },
+        prince: { label: '王子马车', target: [9.5, 2.8, 24.0], theta: 0.78, phi: 1.24, radius: 17.0 },
+        gate: { label: '城堡正门', target: [0, 6.2, 9.0], theta: 0.08, phi: 1.28, radius: 22.0 },
+        garden: { label: '玫瑰花园', target: [-15, 3.2, 18.5], theta: -0.58, phi: 1.18, radius: 34.0 },
+        kingdom: { label: '远处小王国', target: [34, 4.8, -52], theta: 0.56, phi: 1.18, radius: 36.0 },
+        dance: { label: '花园起舞', target: [-13.5, 2.4, 25.5], theta: 0.18, phi: 1.36, radius: 12.2 }
+      };
+
+      function applyPreset(key) {
+        const p = PRESETS[key];
+        if (!p) return;
+        if (gameMode === 'play') setControlMode('free');
+        orbit.desiredTarget.set(p.target[0], p.target[1], p.target[2]);
+        orbit.desiredTheta = p.theta;
+        orbit.desiredPhi = p.phi;
+        orbit.desiredRadius = p.radius;
+        currentFocusEl.textContent = p.label;
+        document.querySelectorAll('#camera-presets button').forEach((b) => b.classList.toggle('active', b.dataset.preset === key));
+      }
+      document.getElementById('camera-presets').addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-preset]');
+        if (b) applyPreset(b.dataset.preset);
+      });
+      document.getElementById('btn-reset-cam').addEventListener('click', () => applyPreset('overview'));
+
+      // 3D Viewport Shading Modes (Full Color / Clay / Clay+Wireframe / Wireframe)
+      const originalMaterials = new Map();
+      const wireOverlays = [];
+      worldGroup.traverse((obj) => {
+        if (obj.isMesh && !obj.isInstancedMesh) {
+          originalMaterials.set(obj, obj.material);
+        } else if (obj.isInstancedMesh) {
+          originalMaterials.set(obj, obj.material);
+        }
+      });
+
+      function clearWireOverlays() {
+        while (wireOverlays.length) {
+          const w = wireOverlays.pop();
+          if (w.parent) w.parent.remove(w);
+        }
+      }
+
+      function setRenderMode(mode) {
+        clearWireOverlays();
+        worldGroup.traverse((obj) => {
+          if (!obj.isMesh) return;
+          if (mode === 'color') {
+            obj.material = originalMaterials.get(obj);
+          } else if (mode === 'clay') {
+            obj.material = mats.clay;
+          } else if (mode === 'wireframe') {
+            obj.material = mats.wireMat;
+          } else if (mode === 'claywire') {
+            obj.material = mats.clay;
+            if (!obj.isInstancedMesh) {
+              const overlay = new THREE.Mesh(obj.geometry, mats.wireOverlay);
+              overlay.scale.set(1.002, 1.002, 1.002);
+              obj.add(overlay);
+              wireOverlays.push(overlay);
+            }
+          }
+        });
+        document.querySelectorAll('#render-modes button').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+      }
+      document.getElementById('render-modes').addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-mode]');
+        if (b) setRenderMode(b.dataset.mode);
+      });
+
+      // Time of Day Lighting & Sky Shader
+      function setTimeMode(time) {
+        if (time === 'sunset') {
+          scene.environment = envMaps.sunset;
+          scene.fog.color.setHex(0xf2bc96);
+          skyUniforms.uTopColor.value.setHex(0x5d76a8);
+          skyUniforms.uMidColor.value.setHex(0xeba68e);
+          skyUniforms.uHorizonColor.value.setHex(0xffe0ac);
+          skyUniforms.uSunColor.value.setHex(0xfff1cc);
+          skyUniforms.uSunDir.value.set(0.62, 0.24, -0.74).normalize();
+          sunLight.color.setHex(0xffcb8e);
+          sunLight.intensity = 1.7;
+          sunLight.position.set(48, 44, 34);
+          hemiLight.color.setHex(0xffe1be);
+          hemiLight.groundColor.setHex(0x456044);
+          hemiLight.intensity = 0.74;
+          roomLight.intensity = 2.8;
+          mats.windowGlow.emissiveIntensity = 0.92;
+          cloudMat.color.setHex(0xffdfca);
+          starUniforms.uOpacity.value = 0;
+          moonMesh.material.opacity = 0; moonHalo.material.opacity = 0;
+          fireflyMat.opacity = 0.25;
+          waterUniforms.uDeepColor.value.setHex(0x1f5b78);
+          waterUniforms.uShallowColor.value.setHex(0x4cb5cf);
+          waterUniforms.uSkyColor.value.setHex(0xffc99e);
+          waterUniforms.uSunColor.value.setHex(0xffe7b8);
+          waterUniforms.uSunDir.value.set(0.62, 0.38, -0.68).normalize();
+        } else if (time === 'day') {
+          scene.environment = envMaps.day;
+          scene.fog.color.setHex(0xc4e4f9);
+          skyUniforms.uTopColor.value.setHex(0x3a89d1);
+          skyUniforms.uMidColor.value.setHex(0x8bc9f5);
+          skyUniforms.uHorizonColor.value.setHex(0xdff2ff);
+          skyUniforms.uSunColor.value.setHex(0xfffbe8);
+          skyUniforms.uSunDir.value.set(0.4, 0.72, 0.56).normalize();
+          sunLight.color.setHex(0xfff9eb);
+          sunLight.intensity = 1.85;
+          sunLight.position.set(34, 72, 32);
+          hemiLight.color.setHex(0xddf2ff);
+          hemiLight.groundColor.setHex(0x567d4a);
+          hemiLight.intensity = 0.92;
+          roomLight.intensity = 1.2;
+          mats.windowGlow.emissiveIntensity = 0.35;
+          cloudMat.color.setHex(0xffffff);
+          starUniforms.uOpacity.value = 0;
+          moonMesh.material.opacity = 0; moonHalo.material.opacity = 0;
+          fireflyMat.opacity = 0;
+          waterUniforms.uDeepColor.value.setHex(0x1b6ca0);
+          waterUniforms.uShallowColor.value.setHex(0x52c7e0);
+          waterUniforms.uSkyColor.value.setHex(0xb8e2ff);
+          waterUniforms.uSunColor.value.setHex(0xffffff);
+          waterUniforms.uSunDir.value.set(0.4, 0.72, 0.56).normalize();
+        } else if (time === 'night') {
+          scene.environment = envMaps.night;
+          scene.fog.color.setHex(0x161b38);
+          skyUniforms.uTopColor.value.setHex(0x080c1f);
+          skyUniforms.uMidColor.value.setHex(0x151e42);
+          skyUniforms.uHorizonColor.value.setHex(0x28325e);
+          skyUniforms.uSunColor.value.setHex(0xb8d0ff);
+          skyUniforms.uSunDir.value.set(-0.55, 0.45, -0.7).normalize();
+          sunLight.color.setHex(0x88a8ff);
+          sunLight.intensity = 0.62;
+          sunLight.position.set(-38, 56, 26);
+          hemiLight.color.setHex(0x495c99);
+          hemiLight.groundColor.setHex(0x182224);
+          hemiLight.intensity = 0.42;
+          roomLight.intensity = 4.2;
+          mats.windowGlow.emissiveIntensity = 2.0;
+          cloudMat.color.setHex(0x3d4973);
+          starUniforms.uOpacity.value = 1.0;
+          moonMesh.material.opacity = 0.96; moonHalo.material.opacity = 0.36;
+          fireflyMat.opacity = 0.92;
+          waterUniforms.uDeepColor.value.setHex(0x0b1630);
+          waterUniforms.uShallowColor.value.setHex(0x1b3764);
+          waterUniforms.uSkyColor.value.setHex(0x324782);
+          waterUniforms.uSunColor.value.setHex(0xc2d8ff);
+          waterUniforms.uSunDir.value.set(-0.55, 0.45, -0.7).normalize();
+        }
+        document.querySelectorAll('#time-modes button').forEach((b) => b.classList.toggle('active', b.dataset.time === time));
+      }
+      document.getElementById('time-modes').addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-time]');
+        if (b) setTimeMode(b.dataset.time);
+      });
+
+      // Princess OC Gown & Hair Color Swatches
+      document.getElementById('gown-colors').addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-color]');
+        if (!b) return;
+        mats.princessGown.color.set(b.dataset.color);
+        document.querySelectorAll('#gown-colors button').forEach((btn) => {
+          btn.classList.remove('ring-2', 'ring-rose-300', 'border-white', 'border-2');
+          btn.classList.add('border', 'border-white/40');
+        });
+        b.classList.add('ring-2', 'ring-rose-300', 'border-white', 'border-2');
+        b.classList.remove('border', 'border-white/40');
+      });
+
+      document.getElementById('hair-colors').addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-hair]');
+        if (!b) return;
+        mats.hair.color.set(b.dataset.hair);
+        document.querySelectorAll('#hair-colors button').forEach((btn) => {
+          btn.classList.remove('ring-2', 'ring-amber-300', 'border-white', 'border-2');
+          btn.classList.add('border', 'border-white/40');
+        });
+        b.classList.add('ring-2', 'ring-amber-300', 'border-white', 'border-2');
+        b.classList.remove('border', 'border-white/40');
+      });
+
+      // Animation toggles
+      let animateCarriage = true;
+      let showPetals = true;
+      let animateDance = true;
+      let showLabels = true;
+      document.getElementById('toggle-carriage').addEventListener('change', (e) => { animateCarriage = e.target.checked; });
+      document.getElementById('toggle-autorotate').addEventListener('change', (e) => { orbit.autoRotate = e.target.checked; });
+      document.getElementById('toggle-petals').addEventListener('change', (e) => {
+        showPetals = e.target.checked;
+        petals.visible = showPetals;
+      });
+      document.getElementById('toggle-dance').addEventListener('change', (e) => {
+        animateDance = e.target.checked;
+      });
+      document.getElementById('toggle-labels').addEventListener('change', (e) => {
+        showLabels = e.target.checked;
+        nameplates.forEach((sp) => { sp.visible = showLabels; });
+      });
+
+      // Panel Collapse
+      const panel = document.getElementById('control-panel');
+      const panelLabel = document.getElementById('toggle-panel-label');
+      let panelOpen = true;
+      document.getElementById('toggle-panel-btn').addEventListener('click', () => {
+        panelOpen = !panelOpen;
+        panel.classList.toggle('hidden', !panelOpen);
+        panelLabel.textContent = panelOpen ? '隐藏面板' : '展开控制';
+      });
+
+      // Bottom Quick Camera Buttons
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        orbit.desiredRadius = Math.max(orbit.minRadius, orbit.desiredRadius * 0.8);
+      });
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        orbit.desiredRadius = Math.min(orbit.maxRadius, orbit.desiredRadius * 1.25);
+      });
+      document.getElementById('btn-rotate-left').addEventListener('click', () => { orbit.desiredTheta -= Math.PI / 4; });
+      document.getElementById('btn-rotate-right').addEventListener('click', () => { orbit.desiredTheta += Math.PI / 4; });
+      document.getElementById('btn-rotate-step').addEventListener('click', () => { orbit.desiredTheta += Math.PI / 2; });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // =========================================================================
+      // 15. MAIN ANIMATION LOOP
+      // =========================================================================
+      let carriageT = 0.26;
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+        waterUniforms.uTime.value = elapsed;
+        starUniforms.uTime.value = elapsed;
+        if (fireflyMat.opacity > 0.01) {
+          const fArr = fireflies.geometry.attributes.position.array;
+          for (let i = 0; i < fireflyCount; i++) {
+            fArr[i * 3] += Math.sin(elapsed * 0.9 + i) * dt * 0.4;
+            fArr[i * 3 + 1] += Math.cos(elapsed * 1.3 + i * 1.7) * dt * 0.25;
+          }
+          fireflies.geometry.attributes.position.needsUpdate = true;
+        }
+
+        // Playable wxy女王 Third-Person Movement vs Free-Cam Roaming
+        if (gameMode === 'play') {
+          let moveF = 0, moveR = 0;
+          if (keys.KeyW || keys.ArrowUp || dpadState.up) moveF += 1;
+          if (keys.KeyS || keys.ArrowDown || dpadState.down) moveF -= 1;
+          if (keys.KeyD || keys.ArrowRight || dpadState.right) moveR += 1;
+          if (keys.KeyA || keys.ArrowLeft || dpadState.left) moveR -= 1;
+
+          const camFwd = new THREE.Vector3();
+          camera.getWorldDirection(camFwd);
+          camFwd.y = 0;
+          if (camFwd.lengthSq() > 0.0001) camFwd.normalize();
+          const camRight = new THREE.Vector3().crossVectors(camFwd, new THREE.Vector3(0, 1, 0)).normalize();
+
+          const moveVec = new THREE.Vector3();
+          moveVec.addScaledVector(camFwd, moveF);
+          moveVec.addScaledVector(camRight, moveR);
+
+          if (moveVec.lengthSq() > 0.001) {
+            moveVec.normalize();
+            const walkSpeed = 9.2 * dt;
+            const nx = queenGroup.position.x + moveVec.x * walkSpeed;
+            const nz = queenGroup.position.z + moveVec.z * walkSpeed;
+            // Keep wxy女王 comfortably inside the castle grounds & out of the deep moat water
+            const distC = Math.hypot(nx, nz);
+            if (distC < 45 && (distC > 22.3 || (nx > -3.5 && nx < 8.5 && nz > 10))) {
+              queenGroup.position.x = nx;
+              queenGroup.position.z = nz;
+            }
+            // Smoothly face movement direction
+            const targetYaw = Math.atan2(moveVec.x, moveVec.z);
+            let diff = targetYaw - queenGroup.rotation.y;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            queenGroup.rotation.y += diff * 0.18;
+            // Ground height (raised slightly on Marble Dance Plaza)
+            const onPlaza = Math.hypot(queenGroup.position.x + 13.5, queenGroup.position.z - 25.5) < 7.1;
+            queenGroup.position.y = (onPlaza ? 0.52 : 0.08) + Math.abs(Math.sin(elapsed * 9.5)) * 0.12;
+          } else {
+            const onPlaza = Math.hypot(queenGroup.position.x + 13.5, queenGroup.position.z - 25.5) < 7.1;
+            queenGroup.position.y = onPlaza ? 0.52 : 0.08;
+          }
+
+          if (magicSpinTimer > 0) {
+            magicSpinTimer = Math.max(0, magicSpinTimer - dt);
+            queenGroup.rotation.y += dt * 9.0;
+          }
+
+          // Smooth third-person camera follow on wxy女王
+          orbit.desiredTarget.set(queenGroup.position.x, queenGroup.position.y + 2.35, queenGroup.position.z);
+
+          // Update proximity interact prompt
+          const near = getNearestInteractable();
+          if (near) {
+            interactTargetName.textContent = near.label;
+            interactPrompt.classList.remove('hidden');
+          } else {
+            interactPrompt.classList.add('hidden');
+          }
+        } else {
+          const moveStep = dt * 22;
+          if (keys.KeyW || keys.ArrowUp) panCamera(0, moveStep * 10);
+          if (keys.KeyS || keys.ArrowDown) panCamera(0, -moveStep * 10);
+          if (keys.KeyA || keys.ArrowLeft) panCamera(moveStep * 10, 0);
+          if (keys.KeyD || keys.ArrowRight) panCamera(-moveStep * 10, 0);
+        }
+
+        // Lively Strolling Garden NPCs (pause and wave warmly when wxy女王 is nearby!)
+        const gDist = Math.hypot(queenGroup.position.x - gardenerNPC.position.x, queenGroup.position.z - gardenerNPC.position.z);
+        if (gDist > 4.2) {
+          const gt = (elapsed * 0.045) % 1;
+          const gp = gardenerPath.getPointAt(gt);
+          const gl = gardenerPath.getPointAt((gt + 0.01) % 1);
+          gardenerNPC.position.set(gp.x, 0.08 + Math.abs(Math.sin(elapsed * 7)) * 0.08, gp.z);
+          gardenerNPC.lookAt(gl.x, gardenerNPC.position.y, gl.z);
+        } else {
+          gardenerNPC.lookAt(queenGroup.position.x, gardenerNPC.position.y, queenGroup.position.z);
+        }
+
+        const mDist = Math.hypot(queenGroup.position.x - messengerNPC.position.x, queenGroup.position.z - messengerNPC.position.z);
+        if (mDist > 4.2) {
+          const mt = (elapsed * 0.055 + 0.3) % 1;
+          const mp = messengerPath.getPointAt(mt);
+          const ml = messengerPath.getPointAt((mt + 0.01) % 1);
+          messengerNPC.position.set(mp.x, 0.08 + Math.abs(Math.sin(elapsed * 8.5)) * 0.1, mp.z);
+          messengerNPC.lookAt(ml.x, messengerNPC.position.y, ml.z);
+        } else {
+          messengerNPC.lookAt(queenGroup.position.x, messengerNPC.position.y, queenGroup.position.z);
+        }
+
+        // Update Magic Rose Burst particles
+        if (burstLife > 0) {
+          burstLife = Math.max(0, burstLife - dt * 0.72);
+          burstMat.opacity = burstLife;
+          const bArr = magicBurst.geometry.attributes.position.array;
+          for (let i = 0; i < burstCount; i++) {
+            bArr[i * 3] += burstVel[i].x * dt;
+            bArr[i * 3 + 1] += burstVel[i].y * dt;
+            bArr[i * 3 + 2] += burstVel[i].z * dt;
+            burstVel[i].y -= 4.2 * dt;
+          }
+          magicBurst.geometry.attributes.position.needsUpdate = true;
+        }
+
+        if (orbit.autoRotate && !isDragging) {
+          orbit.desiredTheta += dt * 0.24;
+        }
+        updateCamera(false);
+
+        // Carriage galloping smoothly TOWARD the castle gate!
+        if (animateCarriage) {
+          carriageT += dt * 0.062;
+          if (carriageT > 0.86) carriageT = 0.04;
+        }
+        const cPos = drivewayCurve.getPointAt(carriageT);
+        const cLook = drivewayCurve.getPointAt(Math.min(0.99, carriageT + 0.02));
+        carriageRig.position.copy(cPos);
+        carriageRig.lookAt(cLook.x, cPos.y, cLook.z);
+
+        const gSpeed = animateCarriage ? elapsed * 10.5 : 0;
+        wheels.forEach((w) => { if (animateCarriage) w.rotation.x += dt * 4.6; });
+        horses.forEach((h) => {
+          const p = gSpeed + h.phase;
+          h.group.position.y = animateCarriage ? Math.abs(Math.sin(p)) * 0.18 : 0;
+          const swings = [Math.sin(p), Math.sin(p + 0.45), -Math.sin(p), -Math.sin(p + 0.45)];
+          h.legs.forEach((leg, li) => {
+            leg.upper.rotation.x = animateCarriage ? swings[li] * 0.65 : (li % 2 === 0 ? 0.14 : -0.14);
+            leg.lower.rotation.x = animateCarriage ? Math.max(0, -swings[li]) * 0.65 : 0.08;
+          });
+          h.tail.rotation.x = -0.58 + Math.sin(elapsed * 5.2 + h.phase) * 0.15;
+        });
+        princeCape.rotation.x = 0.48 + Math.sin(elapsed * 7.2) * 0.15;
+
+        // Princess OC gentle movement & billowing silk curtains
+        princessOC.rotation.y = 0.32 + Math.sin(elapsed * 1.05) * 0.15;
+        // Sweet romantic garden waltz of 蛋蛋公主 & 潘文鑫王子 + 女王 graceful poise!
+        if (animateDance) {
+          danceCouple.rotation.y += dt * 0.58;
+          danceCouple.position.y = 0.52 + Math.abs(Math.sin(elapsed * 2.4)) * 0.08;
+          dandan.rotation.z = Math.sin(elapsed * 2.4) * 0.045;
+          wenxing.rotation.z = -Math.sin(elapsed * 2.4) * 0.035;
+          wxCape.rotation.x = 0.24 + Math.sin(elapsed * 3.8) * 0.09;
+        }
+        if (gameMode === 'free') queenGroup.rotation.y = Math.PI * 0.42 + Math.sin(elapsed * 0.85) * 0.08;
+        curtainL.rotation.z = Math.sin(elapsed * 1.9) * 0.055;
+        curtainR.rotation.z = -Math.sin(elapsed * 1.9 + 0.8) * 0.055;
+
+        // Fluttering banners & drifting clouds
+        flags.forEach((item, idx) => {
+          if (item && item.flag) item.flag.rotation.y = Math.sin(elapsed * 3.4 + idx) * 0.24;
+        });
+        clouds.forEach((c) => {
+          c.angle += dt * c.speed;
+          c.group.position.x = Math.cos(c.angle) * c.dist;
+          c.group.position.z = Math.sin(c.angle) * c.dist;
+          c.group.lookAt(0, c.group.position.y, 0);
+        });
+        swans.forEach((sw) => {
+          sw.angle += dt * sw.speed;
+          const sx = Math.cos(sw.angle) * sw.radius;
+          const sz = Math.sin(sw.angle) * sw.radius;
+          sw.group.position.set(sx, 0.12 + Math.sin(elapsed * 2.5 + sw.angle) * 0.04, sz);
+          sw.group.rotation.y = -sw.angle;
+        });
+
+        // Marble fountain parabolic water arcs
+        fountainDrops.forEach((dObj) => {
+          const t = (elapsed * 0.88 + dObj.phase) % 1;
+          const r = 0.25 + t * 2.45;
+          const y = 4.45 + Math.sin(t * Math.PI) * 1.4 - t * 3.85;
+          dObj.mesh.position.set(Math.cos(dObj.angle) * r, Math.max(0.65, y), Math.sin(dObj.angle) * r);
+        });
+
+        // Distant kingdom chimney smoke puffs
+        smokePuffs.forEach((sp) => {
+          const st = (elapsed * 0.35 + sp.phase) % 1;
+          sp.mesh.position.y = sp.baseY + st * 2.8;
+          sp.mesh.scale.setScalar(0.7 + st * 1.3);
+          sp.mesh.material.opacity = (1 - st) * 0.45;
+        });
+
+        // Floating rose petals
+        if (showPetals) {
+          const pArr = petals.geometry.attributes.position.array;
+          for (let i = 0; i < petalCount; i++) {
+            pArr[i * 3 + 1] -= dt * 0.62;
+            pArr[i * 3] += Math.sin(elapsed + i) * dt * 0.38;
+            if (pArr[i * 3 + 1] < 0.8) pArr[i * 3 + 1] = 24;
+          }
+          petals.geometry.attributes.position.needsUpdate = true;
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    })();
+  </script>
+</body>
+</html>

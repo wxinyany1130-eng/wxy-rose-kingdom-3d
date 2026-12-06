@@ -1,0 +1,17 @@
+{
+  "queen": {
+    "url": null,
+    "targetHeight": 3.35,
+    "scaleMultiplier": 1.0
+  },
+  "dandan": {
+    "url": null,
+    "targetHeight": 3.05,
+    "scaleMultiplier": 1.0
+  },
+  "wenxing": {
+    "url": null,
+    "targetHeight": 3.25,
+    "scaleMultiplier": 1.0
+  }
+}

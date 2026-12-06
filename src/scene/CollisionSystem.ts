@@ -1,0 +1,231 @@
+import * as THREE from 'three';
+
+export interface CircleObstacle {
+  x: number;
+  z: number;
+  radius: number;
+}
+
+export interface SegmentObstacle {
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+  radius: number;
+}
+
+export interface DynamicActor {
+  id: string;
+  x: number;
+  z: number;
+  radius: number;
+}
+
+function closestPointOnSegment2D(
+  px: number,
+  pz: number,
+  ax: number,
+  az: number,
+  bx: number,
+  bz: number
+): { x: number; z: number; dist: number; t: number } {
+  const abx = bx - ax;
+  const abz = bz - az;
+  const lenSq = abx * abx + abz * abz;
+  if (lenSq < 1e-8) {
+    return { x: ax, z: az, dist: Math.hypot(px - ax, pz - az), t: 0 };
+  }
+  const t = Math.max(0, Math.min(1, ((px - ax) * abx + (pz - az) * abz) / lenSq));
+  const cx = ax + abx * t;
+  const cz = az + abz * t;
+  return { x: cx, z: cz, dist: Math.hypot(px - cx, pz - cz), t };
+}
+
+export function minDistToCurves(x: number, z: number, sampledPaths: THREE.Vector3[][]): number {
+  let best = Infinity;
+  for (const pts of sampledPaths) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const hit = closestPointOnSegment2D(x, z, a.x, a.z, b.x, b.z);
+      if (hit.dist < best) best = hit.dist;
+    }
+  }
+  return best;
+}
+
+export class CollisionWorld {
+  private readonly circles: CircleObstacle[] = [];
+  private readonly segments: SegmentObstacle[] = [];
+  private readonly dynamicActors = new Map<string, DynamicActor>();
+  private drivewayPoints: THREE.Vector3[] = [];
+
+  public addCircle(x: number, z: number, radius: number): void {
+    this.circles.push({ x, z, radius });
+  }
+
+  public addSegment(ax: number, az: number, bx: number, bz: number, radius: number): void {
+    this.segments.push({ ax, az, bx, bz, radius });
+  }
+
+  public addPolyline(points: THREE.Vector3[], radius: number): void {
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = points[i];
+      const b = points[i + 1];
+      this.addSegment(a.x, a.z, b.x, b.z, radius);
+    }
+  }
+
+  public setDrivewayCurve(curve: THREE.CatmullRomCurve3): void {
+    this.drivewayPoints = curve.getPoints(60);
+  }
+
+  public setDynamicActor(id: string, x: number, z: number, radius: number): void {
+    this.dynamicActors.set(id, { id, x, z, radius });
+  }
+
+  private getDrivewayInfo(x: number, z: number): { dist: number; y: number } {
+    if (this.drivewayPoints.length < 2) {
+      return { dist: Infinity, y: 0.08 };
+    }
+    let bestDist = Infinity;
+    let bestY = 0.08;
+    for (let i = 0; i < this.drivewayPoints.length - 1; i++) {
+      const a = this.drivewayPoints[i];
+      const b = this.drivewayPoints[i + 1];
+      const hit = closestPointOnSegment2D(x, z, a.x, a.z, b.x, b.z);
+      if (hit.dist < bestDist) {
+        bestDist = hit.dist;
+        bestY = a.y + (b.y - a.y) * hit.t;
+      }
+    }
+    return { dist: bestDist, y: bestY };
+  }
+
+  public getDrivewayDistance(x: number, z: number): number {
+    return this.getDrivewayInfo(x, z).dist;
+  }
+
+  public isOnDriveway(x: number, z: number, halfWidth = 2.65): boolean {
+    return this.getDrivewayInfo(x, z).dist <= halfWidth;
+  }
+
+  public getGroundHeight(x: number, z: number): number {
+    const plazaDist = Math.hypot(x + 13.5, z - 25.5);
+    let h = 0.08;
+    if (plazaDist <= 6.6) {
+      h = 0.52;
+    } else if (plazaDist < 7.7) {
+      const t = 1 - (plazaDist - 6.6) / 1.1;
+      const smooth = t * t * (3 - 2 * t);
+      h = 0.08 + smooth * (0.52 - 0.08);
+    }
+
+    const dw = this.getDrivewayInfo(x, z);
+    if (dw.dist <= 2.7) {
+      h = Math.max(h, dw.y);
+    }
+    return h;
+  }
+
+  public resolveMovement(
+    x: number,
+    z: number,
+    actorRadius: number,
+    selfId?: string
+  ): { x: number; z: number; collided: boolean } {
+    let cx = x;
+    let cz = z;
+    let collided = false;
+
+    for (let iter = 0; iter < 4; iter++) {
+      // 1. Dynamic actors (resolved before hard walls so walls always win)
+      for (const actor of this.dynamicActors.values()) {
+        if (actor.id === selfId) continue;
+        const dx = cx - actor.x;
+        const dz = cz - actor.z;
+        const dist = Math.hypot(dx, dz);
+        const minDist = actor.radius + actorRadius;
+        if (dist < minDist) {
+          collided = true;
+          if (dist > 1e-5) {
+            const push = (minDist - dist) / dist;
+            cx += dx * push;
+            cz += dz * push;
+          } else {
+            cx += minDist;
+          }
+        }
+      }
+
+      // 2. Static circle obstacles (fountains, columns, pergolas, lanterns, bushes, trees)
+      for (const obs of this.circles) {
+        const dx = cx - obs.x;
+        const dz = cz - obs.z;
+        const dist = Math.hypot(dx, dz);
+        const minDist = obs.radius + actorRadius;
+        if (dist < minDist) {
+          collided = true;
+          if (dist > 1e-5) {
+            const push = (minDist - dist) / dist;
+            cx += dx * push;
+            cz += dz * push;
+          } else {
+            cx += minDist;
+          }
+        }
+      }
+
+      // 3. Static segment obstacles (parapet walls, balustrade, parterre hedges)
+      for (const seg of this.segments) {
+        const hit = closestPointOnSegment2D(cx, cz, seg.ax, seg.az, seg.bx, seg.bz);
+        const minDist = seg.radius + actorRadius;
+        if (hit.dist < minDist) {
+          collided = true;
+          if (hit.dist > 1e-5) {
+            const push = (minDist - hit.dist) / hit.dist;
+            cx += (cx - hit.x) * push;
+            cz += (cz - hit.z) * push;
+          } else {
+            const dx = seg.bz - seg.az;
+            const dz = -(seg.bx - seg.ax);
+            const len = Math.hypot(dx, dz) || 1;
+            cx += (dx / len) * minDist;
+            cz += (dz / len) * minDist;
+          }
+        }
+      }
+
+      // 4. Castle Moat & Gate Door boundary (allow walking onto curved stone driveway bridge up to z=11.4)
+      const onRoad = this.isOnDriveway(cx, cz, 2.55);
+      if (onRoad && cz < 11.4) {
+        collided = true;
+        cz = 11.4;
+      }
+      const distCenter = Math.hypot(cx, cz);
+      const moatMin = 22.8 + actorRadius;
+      if (!onRoad && distCenter < moatMin) {
+        collided = true;
+        if (distCenter > 1e-5) {
+          const s = moatMin / distCenter;
+          cx *= s;
+          cz *= s;
+        } else {
+          cz = moatMin;
+        }
+      }
+
+      // 5. Outer castle garden perimeter
+      const maxOuter = 44.5;
+      const outerDist = Math.hypot(cx, cz);
+      if (outerDist > maxOuter) {
+        collided = true;
+        const s = maxOuter / outerDist;
+        cx *= s;
+        cz *= s;
+      }
+    }
+
+    return { x: cx, z: cz, collided };
+  }
+}

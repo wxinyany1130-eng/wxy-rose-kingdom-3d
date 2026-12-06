@@ -1,0 +1,642 @@
+import * as THREE from 'three';
+import type { TimeOfDay } from '../types';
+import {
+  applyWindSway,
+  createBrushedMetalPbrPack,
+  createCobblePbrPack,
+  createGrassPbrPack,
+  createMarblePbrPack,
+  createRoyalRugTexture,
+  createSlateRoofPbrPack,
+  createStonePbrPack,
+  createWindowGlassTexture,
+} from './PbrTextureGenerator';
+import { createWaterShader, type WaterShaderHandle } from './WaterShader';
+
+interface TextureOverrideSlot {
+  map?: string;
+  normalMap?: string;
+  roughnessMap?: string;
+  aoMap?: string;
+  repeat?: [number, number];
+}
+
+interface TextureManifest {
+  overrides?: Record<string, TextureOverrideSlot>;
+}
+
+export interface PbrMaterialLibrary {
+  windUniform: { value: number };
+  waterShader: WaterShaderHandle;
+
+  // Architecture & Terrain
+  stone: THREE.MeshStandardMaterial;
+  stoneTrim: THREE.MeshStandardMaterial;
+  roofTeal: THREE.MeshStandardMaterial;
+  roseGold: THREE.MeshStandardMaterial;
+  gold: THREE.MeshStandardMaterial;
+  bannerPink: THREE.MeshStandardMaterial;
+  woodDark: THREE.MeshStandardMaterial;
+  windowGlow: THREE.MeshStandardMaterial;
+  roomWall: THREE.MeshStandardMaterial;
+  rug: THREE.MeshStandardMaterial;
+  curtain: THREE.MeshStandardMaterial;
+  grass: THREE.MeshStandardMaterial;
+  hedge: THREE.MeshStandardMaterial;
+  hedgeLight: THREE.MeshStandardMaterial;
+  hedgeSway: THREE.MeshStandardMaterial;
+  cobble: THREE.MeshStandardMaterial;
+  water: THREE.ShaderMaterial;
+  marble: THREE.MeshStandardMaterial;
+
+  // Foliage & Flowers
+  oakLeaf: THREE.MeshStandardMaterial;
+  oakLeafLight: THREE.MeshStandardMaterial;
+  blossom: THREE.MeshStandardMaterial;
+  grassTuft: THREE.MeshStandardMaterial;
+  wildflowerPink: THREE.MeshStandardMaterial;
+  wildflowerGold: THREE.MeshStandardMaterial;
+  wildflowerBlue: THREE.MeshStandardMaterial;
+  roseRed: THREE.MeshPhysicalMaterial;
+  rosePink: THREE.MeshPhysicalMaterial;
+  roseWhite: THREE.MeshPhysicalMaterial;
+  rosePeach: THREE.MeshPhysicalMaterial;
+
+  // Carriage & Distant Kingdom
+  horseWhite: THREE.MeshStandardMaterial;
+  carriageVelvet: THREE.MeshStandardMaterial;
+  cottageWall: THREE.MeshStandardMaterial;
+  cottageRoof1: THREE.MeshStandardMaterial;
+  cottageRoof2: THREE.MeshStandardMaterial;
+
+  // Characters & Gems
+  skin: THREE.MeshStandardMaterial;
+  hair: THREE.MeshStandardMaterial;
+  princessGown: THREE.MeshPhysicalMaterial;
+  princessGownTrim: THREE.MeshStandardMaterial;
+  princeCoat: THREE.MeshStandardMaterial;
+  princeCape: THREE.MeshStandardMaterial;
+  queenVelvet: THREE.MeshPhysicalMaterial;
+  queenCape: THREE.MeshStandardMaterial;
+  queenHair: THREE.MeshStandardMaterial;
+  dandanGown: THREE.MeshPhysicalMaterial;
+  dandanHair: THREE.MeshStandardMaterial;
+  wenxingCoat: THREE.MeshPhysicalMaterial;
+  wenxingHair: THREE.MeshStandardMaterial;
+  gardenerCoat: THREE.MeshStandardMaterial;
+  strawHat: THREE.MeshStandardMaterial;
+  jewelRuby: THREE.MeshStandardMaterial;
+  jewelPearl: THREE.MeshStandardMaterial;
+  jewelSapphire: THREE.MeshStandardMaterial;
+
+  // Viewport Shading Modes
+  clay: THREE.MeshStandardMaterial;
+  wireMat: THREE.MeshBasicMaterial;
+  wireOverlay: THREE.MeshBasicMaterial;
+
+  update: (elapsed: number) => void;
+  applyTimePreset: (time: TimeOfDay) => void;
+  loadExternalOverrides: () => Promise<void>;
+  dispose: () => void;
+}
+
+export function createPbrMaterialLibrary(): PbrMaterialLibrary {
+  const windUniform = { value: 0 };
+  const disposableTextures: THREE.Texture[] = [];
+  const disposableMaterials: THREE.Material[] = [];
+
+  const trackTex = <T extends THREE.Texture | undefined>(t: T): T => {
+    if (t) disposableTextures.push(t);
+    return t;
+  };
+  const trackMat = <T extends THREE.Material>(m: T): T => {
+    disposableMaterials.push(m);
+    return m;
+  };
+
+  const stoneMaps = createStonePbrPack();
+  trackTex(stoneMaps.map);
+  trackTex(stoneMaps.normalMap);
+  trackTex(stoneMaps.roughnessMap);
+  trackTex(stoneMaps.aoMap);
+
+  const roofMaps = createSlateRoofPbrPack();
+  trackTex(roofMaps.map);
+  trackTex(roofMaps.normalMap);
+  trackTex(roofMaps.roughnessMap);
+  trackTex(roofMaps.aoMap);
+
+  const roseGoldPack = createBrushedMetalPbrPack(true);
+  trackTex(roseGoldPack.normalMap);
+  trackTex(roseGoldPack.roughnessMap);
+
+  const goldPack = createBrushedMetalPbrPack(false);
+  trackTex(goldPack.normalMap);
+  trackTex(goldPack.roughnessMap);
+
+  const cobbleMaps = createCobblePbrPack();
+  trackTex(cobbleMaps.map);
+  trackTex(cobbleMaps.normalMap);
+  trackTex(cobbleMaps.roughnessMap);
+  trackTex(cobbleMaps.aoMap);
+
+  const marbleMaps = createMarblePbrPack();
+  trackTex(marbleMaps.map);
+  trackTex(marbleMaps.normalMap);
+  trackTex(marbleMaps.roughnessMap);
+
+  const grassMaps = createGrassPbrPack();
+  trackTex(grassMaps.map);
+  trackTex(grassMaps.normalMap);
+  trackTex(grassMaps.roughnessMap);
+
+  const rugTex = trackTex(createRoyalRugTexture());
+  const windowTex = trackTex(createWindowGlassTexture());
+  const waterShader = createWaterShader();
+
+  const stone = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: stoneMaps.map,
+      normalMap: stoneMaps.normalMap,
+      normalScale: new THREE.Vector2(0.95, 0.95),
+      roughnessMap: stoneMaps.roughnessMap,
+      aoMap: stoneMaps.aoMap,
+      aoMapIntensity: 0.65,
+      color: 0xfaf1e2,
+      roughness: 0.88,
+      metalness: 0.04,
+    })
+  );
+
+  const stoneTrim = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xfff6e8,
+      normalMap: stoneMaps.normalMap,
+      normalScale: new THREE.Vector2(0.35, 0.35),
+      roughnessMap: stoneMaps.roughnessMap,
+      roughness: 0.72,
+      metalness: 0.06,
+    })
+  );
+
+  const roofTeal = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: roofMaps.map,
+      normalMap: roofMaps.normalMap,
+      normalScale: new THREE.Vector2(1.05, 1.05),
+      roughnessMap: roofMaps.roughnessMap,
+      aoMap: roofMaps.aoMap,
+      aoMapIntensity: 0.6,
+      color: 0x4c8899,
+      roughness: 0.65,
+      metalness: 0.24,
+    })
+  );
+
+  const roseGold = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xeeb0a6,
+      normalMap: roseGoldPack.normalMap,
+      normalScale: new THREE.Vector2(1.1, 1.1),
+      roughnessMap: roseGoldPack.roughnessMap,
+      roughness: 0.72,
+      metalness: 0.86,
+      envMapIntensity: 1.4,
+    })
+  );
+
+  const gold = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xf7ca5e,
+      normalMap: goldPack.normalMap,
+      normalScale: new THREE.Vector2(0.45, 0.45),
+      roughnessMap: goldPack.roughnessMap,
+      roughness: 0.68,
+      metalness: 0.88,
+      envMapIntensity: 1.45,
+    })
+  );
+
+  const bannerPink = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xd9688a,
+      roughness: 0.65,
+      metalness: 0.08,
+      side: THREE.DoubleSide,
+    })
+  );
+
+  const woodDark = trackMat(new THREE.MeshStandardMaterial({ color: 0x573420, roughness: 0.82 }));
+
+  const windowGlow = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: windowTex,
+      color: 0xffe8b2,
+      emissive: 0xffb347,
+      emissiveIntensity: 1.05,
+      roughness: 0.18,
+    })
+  );
+
+  const roomWall = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0xfce7d4, roughness: 0.78, side: THREE.DoubleSide })
+  );
+
+  const rug = trackMat(new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.82 }));
+
+  const curtain = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xfff7f9,
+      roughness: 0.48,
+      transparent: true,
+      opacity: 0.82,
+      side: THREE.DoubleSide,
+    })
+  );
+
+  const grass = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: grassMaps.map,
+      normalMap: grassMaps.normalMap,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      roughnessMap: grassMaps.roughnessMap,
+      color: 0x90b872,
+      roughness: 0.94,
+    })
+  );
+
+  const hedge = trackMat(new THREE.MeshStandardMaterial({ color: 0x2c6430, roughness: 0.86 }));
+  const hedgeLight = trackMat(new THREE.MeshStandardMaterial({ color: 0x3b7a3d, roughness: 0.84 }));
+  const hedgeSway = trackMat(
+    applyWindSway(
+      new THREE.MeshStandardMaterial({ color: 0x3b7a3d, roughness: 0.84 }),
+      windUniform,
+      0.045,
+      1.35
+    )
+  );
+
+  const cobble = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: cobbleMaps.map,
+      normalMap: cobbleMaps.normalMap,
+      normalScale: new THREE.Vector2(1.0, 1.0),
+      roughnessMap: cobbleMaps.roughnessMap,
+      aoMap: cobbleMaps.aoMap,
+      aoMapIntensity: 0.65,
+      color: 0xf2dfc6,
+      roughness: 0.86,
+    })
+  );
+
+  const marble = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: marbleMaps.map,
+      normalMap: marbleMaps.normalMap,
+      normalScale: new THREE.Vector2(0.32, 0.32),
+      roughnessMap: marbleMaps.roughnessMap,
+      color: 0xf2eae2,
+      roughness: 0.78,
+      metalness: 0.08,
+      envMapIntensity: 0.78,
+    })
+  );
+
+  const oakLeaf = trackMat(
+    applyWindSway(
+      new THREE.MeshStandardMaterial({ color: 0x3f7c3c, roughness: 0.82 }),
+      windUniform,
+      0.032,
+      1.25
+    )
+  );
+  const oakLeafLight = trackMat(
+    applyWindSway(
+      new THREE.MeshStandardMaterial({ color: 0x569648, roughness: 0.8 }),
+      windUniform,
+      0.036,
+      1.32
+    )
+  );
+  const blossom = trackMat(
+    applyWindSway(
+      new THREE.MeshStandardMaterial({ color: 0xf7b8cc, roughness: 0.72 }),
+      windUniform,
+      0.038,
+      1.38
+    )
+  );
+
+  const grassTuft = trackMat(
+    applyWindSway(
+      new THREE.MeshStandardMaterial({ color: 0x4f8c3f, roughness: 0.85 }),
+      windUniform,
+      0.16,
+      2.15
+    )
+  );
+
+  const wildflowerPink = trackMat(
+    applyWindSway(
+      new THREE.MeshStandardMaterial({ color: 0xffa6c9, roughness: 0.55 }),
+      windUniform,
+      0.18,
+      2.25
+    )
+  );
+  const wildflowerGold = trackMat(
+    applyWindSway(
+      new THREE.MeshStandardMaterial({ color: 0xffe484, roughness: 0.55 }),
+      windUniform,
+      0.18,
+      2.15
+    )
+  );
+  const wildflowerBlue = trackMat(
+    applyWindSway(
+      new THREE.MeshStandardMaterial({ color: 0xaed4ff, roughness: 0.55 }),
+      windUniform,
+      0.18,
+      2.35
+    )
+  );
+
+  const makeRoseMat = (hex: number, sheenHex: number) =>
+    trackMat(
+      new THREE.MeshPhysicalMaterial({
+        color: hex,
+        roughness: 0.44,
+        metalness: 0.02,
+        sheen: 0.55,
+        sheenRoughness: 0.45,
+        sheenColor: new THREE.Color(sheenHex),
+      })
+    );
+
+  const roseRed = makeRoseMat(0xd92648, 0xff7591);
+  const rosePink = makeRoseMat(0xf57ca0, 0xffd1e0);
+  const roseWhite = makeRoseMat(0xfff3f5, 0xffffff);
+  const rosePeach = makeRoseMat(0xfba982, 0xffe0cc);
+
+  const horseWhite = trackMat(new THREE.MeshStandardMaterial({ color: 0xf9f7f3, roughness: 0.46, metalness: 0.06 }));
+  const carriageVelvet = trackMat(new THREE.MeshStandardMaterial({ color: 0x7e1d3c, roughness: 0.72 }));
+  const cottageWall = trackMat(new THREE.MeshStandardMaterial({ color: 0xf4e3c8, roughness: 0.84 }));
+  const cottageRoof1 = trackMat(new THREE.MeshStandardMaterial({ color: 0xa6513c, roughness: 0.76 }));
+  const cottageRoof2 = trackMat(new THREE.MeshStandardMaterial({ color: 0x4b6e7d, roughness: 0.76 }));
+
+  const skin = trackMat(new THREE.MeshStandardMaterial({ color: 0xfad7c0, roughness: 0.56 }));
+  const hair = trackMat(new THREE.MeshStandardMaterial({ color: 0x5b341e, roughness: 0.5, metalness: 0.1 }));
+
+  const princessGown = trackMat(
+    new THREE.MeshPhysicalMaterial({
+      color: 0xe8a4c8,
+      roughness: 0.36,
+      metalness: 0.12,
+      sheen: 0.62,
+      sheenRoughness: 0.35,
+      sheenColor: new THREE.Color(0xffd9eb),
+      clearcoat: 0.08,
+    })
+  );
+  const princessGownTrim = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0xfff3f8, roughness: 0.45, metalness: 0.1 })
+  );
+
+  const princeCoat = trackMat(new THREE.MeshStandardMaterial({ color: 0x383276, roughness: 0.48, metalness: 0.15 }));
+  const princeCape = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x8f2044, roughness: 0.62, side: THREE.DoubleSide })
+  );
+
+  const queenVelvet = trackMat(
+    new THREE.MeshPhysicalMaterial({
+      color: 0x6b122b,
+      roughness: 0.62,
+      metalness: 0.08,
+      sheen: 0.88,
+      sheenRoughness: 0.38,
+      sheenColor: new THREE.Color(0xd96b88),
+    })
+  );
+  const queenCape = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xfbe5d4,
+      roughness: 0.38,
+      metalness: 0.25,
+      transparent: true,
+      opacity: 0.65,
+      side: THREE.DoubleSide,
+    })
+  );
+  const queenHair = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x1d1720, roughness: 0.46, metalness: 0.14 })
+  );
+
+  const dandanGown = trackMat(
+    new THREE.MeshPhysicalMaterial({
+      color: 0xf0a6be,
+      roughness: 0.36,
+      metalness: 0.12,
+      sheen: 0.62,
+      sheenRoughness: 0.35,
+      sheenColor: new THREE.Color(0xffdde8),
+      clearcoat: 0.08,
+    })
+  );
+  const dandanHair = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x6b3e24, roughness: 0.48, metalness: 0.12 })
+  );
+
+  const wenxingCoat = trackMat(
+    new THREE.MeshPhysicalMaterial({
+      color: 0x24366b,
+      roughness: 0.45,
+      metalness: 0.16,
+      sheen: 0.45,
+      sheenRoughness: 0.45,
+      sheenColor: new THREE.Color(0x627cc9),
+    })
+  );
+  const wenxingHair = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x221a18, roughness: 0.48, metalness: 0.1 })
+  );
+
+  const gardenerCoat = trackMat(new THREE.MeshStandardMaterial({ color: 0x3b7a3d, roughness: 0.82 }));
+  const strawHat = trackMat(new THREE.MeshStandardMaterial({ color: 0xe6c36c, roughness: 0.78 }));
+
+  const jewelRuby = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xff3b6f,
+      emissive: 0xff2b5e,
+      emissiveIntensity: 1.05,
+      roughness: 0.12,
+      metalness: 0.2,
+    })
+  );
+  const jewelPearl = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xfff8fa,
+      emissive: 0xffe6f0,
+      emissiveIntensity: 0.65,
+      roughness: 0.16,
+      metalness: 0.15,
+    })
+  );
+  const jewelSapphire = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x70b8ff,
+      emissive: 0x4ca2ff,
+      emissiveIntensity: 0.9,
+      roughness: 0.12,
+      metalness: 0.2,
+    })
+  );
+
+  const clay = trackMat(new THREE.MeshStandardMaterial({ color: 0xe8e4de, roughness: 0.68, metalness: 0.04 }));
+  const wireMat = trackMat(new THREE.MeshBasicMaterial({ color: 0x7dd3fc, wireframe: true }));
+  const wireOverlay = trackMat(
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.28 })
+  );
+
+  const slotMaterialMap: Record<string, THREE.MeshStandardMaterial> = {
+    stone,
+    roofTeal,
+    roseGold,
+    gold,
+    cobble,
+    marble,
+    grass,
+  };
+
+  return {
+    windUniform,
+    waterShader,
+    stone,
+    stoneTrim,
+    roofTeal,
+    roseGold,
+    gold,
+    bannerPink,
+    woodDark,
+    windowGlow,
+    roomWall,
+    rug,
+    curtain,
+    grass,
+    hedge,
+    hedgeLight,
+    hedgeSway,
+    cobble,
+    water: waterShader.material,
+    marble,
+    oakLeaf,
+    oakLeafLight,
+    blossom,
+    grassTuft,
+    wildflowerPink,
+    wildflowerGold,
+    wildflowerBlue,
+    roseRed,
+    rosePink,
+    roseWhite,
+    rosePeach,
+    horseWhite,
+    carriageVelvet,
+    cottageWall,
+    cottageRoof1,
+    cottageRoof2,
+    skin,
+    hair,
+    princessGown,
+    princessGownTrim,
+    princeCoat,
+    princeCape,
+    queenVelvet,
+    queenCape,
+    queenHair,
+    dandanGown,
+    dandanHair,
+    wenxingCoat,
+    wenxingHair,
+    gardenerCoat,
+    strawHat,
+    jewelRuby,
+    jewelPearl,
+    jewelSapphire,
+    clay,
+    wireMat,
+    wireOverlay,
+
+    update(elapsed: number) {
+      windUniform.value = elapsed;
+      waterShader.update(elapsed);
+    },
+
+    applyTimePreset(time: TimeOfDay) {
+      waterShader.applyTimePreset(time);
+      if (time === 'sunset') {
+        windowGlow.emissiveIntensity = 1.05;
+      } else if (time === 'day') {
+        windowGlow.emissiveIntensity = 0.35;
+      } else {
+        windowGlow.emissiveIntensity = 2.35;
+      }
+    },
+
+    async loadExternalOverrides(): Promise<void> {
+      if (window.location.protocol === 'file:') return;
+      try {
+        const res = await fetch(`${import.meta.env.BASE_URL}textures/manifest.json`);
+        if (!res.ok) return;
+        const data = (await res.json()) as TextureManifest;
+        const overrides = data.overrides;
+        if (!overrides || Object.keys(overrides).length === 0) return;
+
+        const loader = new THREE.TextureLoader();
+        const applyTex = (
+          url: string | undefined,
+          isColor: boolean,
+          repeat: [number, number] | undefined,
+          assign: (tex: THREE.Texture) => void
+        ) => {
+          if (!url) return;
+          loader.load(url, (tex) => {
+            if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            if (repeat) tex.repeat.set(repeat[0], repeat[1]);
+            trackTex(tex);
+            assign(tex);
+          });
+        };
+
+        for (const [slotName, cfg] of Object.entries(overrides)) {
+          const mat = slotMaterialMap[slotName];
+          if (!mat) continue;
+          applyTex(cfg.map, true, cfg.repeat, (t) => {
+            mat.map = t;
+            mat.needsUpdate = true;
+          });
+          applyTex(cfg.normalMap, false, cfg.repeat, (t) => {
+            mat.normalMap = t;
+            mat.needsUpdate = true;
+          });
+          applyTex(cfg.roughnessMap, false, cfg.repeat, (t) => {
+            mat.roughnessMap = t;
+            mat.needsUpdate = true;
+          });
+          applyTex(cfg.aoMap, false, cfg.repeat, (t) => {
+            mat.aoMap = t;
+            mat.needsUpdate = true;
+          });
+        }
+      } catch {
+        // Optional external texture overrides not configured; keep procedural PBR packs.
+      }
+    },
+
+    dispose() {
+      waterShader.dispose();
+      for (const tex of disposableTextures) tex.dispose();
+      for (const mat of disposableMaterials) mat.dispose();
+    },
+  };
+}

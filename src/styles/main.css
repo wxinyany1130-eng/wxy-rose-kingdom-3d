@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #14101f;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+
+#canvas-container {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+#canvas-container:active {
+  cursor: grabbing;
+}
+
+.glass-panel {
+  background: rgba(18, 14, 28, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 226, 206, 0.18);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.42);
+}
+
+.btn-chip {
+  transition: all 0.18s ease;
+}
+
+.btn-chip:hover {
+  background: rgba(255, 214, 194, 0.18);
+  border-color: rgba(246, 184, 158, 0.55);
+}
+
+.btn-chip.active {
+  background: linear-gradient(135deg, #de7e8c, #b5587a);
+  border-color: rgba(255, 228, 212, 0.85);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(217, 114, 136, 0.42);
+}
+
+.swatch-btn {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.swatch-btn:hover {
+  transform: scale(1.12);
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 4px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 4px;
+}
