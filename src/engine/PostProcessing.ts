@@ -21,7 +21,9 @@ export class PostProcessingPipeline {
   private readonly isMobile: boolean;
 
   private userBloomEnabled = true;
+  private autoBloomAllowed = true;
   private renderMode: RenderMode = 'color';
+  private currentPixelRatio: number;
 
   constructor(
     renderer: THREE.WebGLRenderer,
@@ -36,7 +38,8 @@ export class PostProcessingPipeline {
 
     const width = window.innerWidth;
     const height = window.innerHeight;
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 1.75);
+    this.currentPixelRatio = pixelRatio;
     const samples = renderer.capabilities.isWebGL2 ? (isMobile ? 0 : 4) : 0;
 
     this.renderTarget = new THREE.WebGLRenderTarget(
@@ -52,9 +55,13 @@ export class PostProcessingPipeline {
     this.composer.setPixelRatio(pixelRatio);
     this.composer.setSize(width, height);
 
+    const bloomScale = isMobile ? 0.35 : 0.5;
     const renderPass = new RenderPass(scene, camera);
     this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(width, height),
+      new THREE.Vector2(
+        Math.max(1, Math.floor(width * bloomScale)),
+        Math.max(1, Math.floor(height * bloomScale))
+      ),
       BLOOM_PRESETS.sunset.strength,
       BLOOM_PRESETS.sunset.radius,
       BLOOM_PRESETS.sunset.threshold
@@ -68,7 +75,8 @@ export class PostProcessingPipeline {
   }
 
   private syncBloomEnabled(): void {
-    this.bloomPass.enabled = this.userBloomEnabled && this.renderMode === 'color';
+    this.bloomPass.enabled =
+      this.userBloomEnabled && this.autoBloomAllowed && this.renderMode === 'color';
   }
 
   public setTimePreset(time: TimeOfDay): void {
@@ -83,6 +91,11 @@ export class PostProcessingPipeline {
     this.syncBloomEnabled();
   }
 
+  public setAutoBloomAllowed(allowed: boolean): void {
+    this.autoBloomAllowed = allowed;
+    this.syncBloomEnabled();
+  }
+
   public setRenderMode(mode: RenderMode): void {
     this.renderMode = mode;
     this.syncBloomEnabled();
@@ -92,13 +105,32 @@ export class PostProcessingPipeline {
     return this.bloomPass.enabled;
   }
 
-  public resize(width: number, height: number): void {
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
-    this.renderer.setPixelRatio(pixelRatio);
-    this.renderer.setSize(width, height);
-    this.composer.setPixelRatio(pixelRatio);
+  public setDynamicPixelRatio(dpr: number): void {
+    const clamped = Math.max(0.75, Math.min(dpr, 2.0));
+    if (Math.abs(clamped - this.currentPixelRatio) < 0.02) return;
+    this.currentPixelRatio = clamped;
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    this.renderer.setPixelRatio(clamped);
+    this.composer.setPixelRatio(clamped);
     this.composer.setSize(width, height);
-    this.bloomPass.resolution.set(width, height);
+    const bloomScale = this.isMobile ? 0.35 : 0.5;
+    this.bloomPass.resolution.set(
+      Math.max(1, Math.floor(width * bloomScale)),
+      Math.max(1, Math.floor(height * bloomScale))
+    );
+  }
+
+  public resize(width: number, height: number): void {
+    this.renderer.setPixelRatio(this.currentPixelRatio);
+    this.renderer.setSize(width, height);
+    this.composer.setPixelRatio(this.currentPixelRatio);
+    this.composer.setSize(width, height);
+    const bloomScale = this.isMobile ? 0.35 : 0.5;
+    this.bloomPass.resolution.set(
+      Math.max(1, Math.floor(width * bloomScale)),
+      Math.max(1, Math.floor(height * bloomScale))
+    );
   }
 
   public render(): void {

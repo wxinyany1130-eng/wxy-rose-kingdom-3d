@@ -18,6 +18,7 @@ import { getRoomAtPosition, ROOM_SPAWNS } from '../scene/CastleInterior';
 import { CharacterRig, type RigJoints } from './CharacterRig';
 import {
   buildExpressiveHead,
+  createContactShadowDisc,
   createEmoteIconSprite,
   createNameplateSprite,
   createSpeechBubbleSprite,
@@ -954,6 +955,7 @@ export function createCharacterManager(
     const col = zone === 'exterior' ? extCollision : intCollision;
     built.group.position.set(startX, col.getGroundHeight(startX, startZ), startZ);
     built.group.rotation.y = startYaw;
+    built.group.add(createContactShadowDisc(mats.contactShadow, 0.56));
     parent.add(built.group);
     col.setDynamicActor(role, startX, startZ, meta.radius);
 

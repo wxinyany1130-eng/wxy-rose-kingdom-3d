@@ -7,6 +7,7 @@ import type {
   ControlMode,
   ExpressionType,
   PlayableRole,
+  QualityMode,
   RenderMode,
   RoomId,
   SceneZone,
@@ -14,6 +15,7 @@ import type {
 } from './types';
 import { createEnvironmentMaps } from './engine/EnvironmentMaps';
 import { KingdomLighting } from './engine/Lighting';
+import { PerformanceManager } from './engine/PerformanceManager';
 import { PostProcessingPipeline } from './engine/PostProcessing';
 import { createPbrMaterialLibrary } from './materials/PbrMaterialLibrary';
 import { createSkySystem } from './materials/SkyShader';
@@ -29,6 +31,7 @@ import { buildCarriageRig } from './scene/CarriageRig';
 import { buildDistantKingdom } from './scene/DistantKingdom';
 import { buildCastleInterior, ROOM_SPAWNS } from './scene/CastleInterior';
 import { createAtmosphereParticles } from './scene/AtmosphereParticles';
+import { batchStaticMeshes } from './scene/StaticBatcher';
 import { createSculptedHeadGeometry } from './characters/FaceAndHeadBuilder';
 import { createCharacterManager, ROLE_META } from './characters/CharacterManager';
 import { createTownNPCs, TOWN_NPC_META } from './characters/TownNPCs';
@@ -50,12 +53,14 @@ const isMobile = window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userA
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
   powerPreference: 'high-performance',
-  preserveDrawingBuffer: true,
+  preserveDrawingBuffer: false,
 });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 1.75));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -63,6 +68,10 @@ container.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xe6ac94, 0.0052);
+let lastSceneDrawCalls = 0;
+scene.onAfterRender = () => {
+  lastSceneDrawCalls = renderer.info.render.calls;
+};
 
 const camera = new THREE.PerspectiveCamera(
   46,
@@ -76,8 +85,9 @@ scene.environment = envBundle.maps.sunset;
 
 const lighting = new KingdomLighting(scene, isMobile);
 const postProcessing = new PostProcessingPipeline(renderer, scene, camera, isMobile);
+const perfManager = new PerformanceManager(postProcessing, isMobile);
 const skySystem = createSkySystem(scene);
-const mats = createPbrMaterialLibrary();
+const mats = createPbrMaterialLibrary(isMobile);
 void mats.loadExternalOverrides();
 
 const sharedRoseGeo = createRoseGeometry();
@@ -109,8 +119,10 @@ const princessTower = buildPrincessTower(
   femaleHeadGeo,
   castleBuilder.flags
 );
+batchStaticMeshes(castleBuilder.castleGroup);
 const dancePlaza = buildDancePlazaAndLanterns(extSceneGroup, mats, sharedRoseGeo, extCollision);
 lighting.setDanceLight(dancePlaza.danceLight);
+lighting.setSharedLanternLight(dancePlaza.sharedLanternLight);
 
 const strollPaths = createStrollPaths();
 const roseGarden = buildRoseGarden(
@@ -174,6 +186,9 @@ let animSpeed = 1.0;
 let animateCarriage = true;
 let showPetals = true;
 let animateDance = true;
+let labelsVisible = true;
+let nearTownLod = false;
+townNpcs.setDistanceLod(nearTownLod, labelsVisible);
 
 const emoteCycle: Array<{ expr: ExpressionType; icon: string; label: string }> = [
   { expr: 'happy', icon: '😊', label: '开心微笑' },
@@ -235,6 +250,8 @@ function setSceneZone(zone: SceneZone, customPos?: { x: number; z: number; yaw?:
     questSystem.markCastleVisited();
   }
 
+  lighting.setZoneLighting(zone);
+  renderer.shadowMap.needsUpdate = true;
   hud.setZoneUI(zone);
   lastRoomId = interior.getRoomAt(zone, actor.group.position.x, actor.group.position.z);
   hud.setRoomBadge(lastRoomId, interior.getRoomDisplayName(lastRoomId));
@@ -255,6 +272,8 @@ function teleportToRoom(room: RoomId): void {
   if (targetZone === 'interior') questSystem.markCastleVisited();
   if (room === 'town') questSystem.markTownVisited();
 
+  lighting.setZoneLighting(activeZone);
+  renderer.shadowMap.needsUpdate = true;
   cameraCtrl.setMode('play', active.group.position, activeZone);
   cameraCtrl.snapToActor(active.group.position, activeZone);
   hud.setControlMode('play', active.meta.shortTitle);
@@ -294,6 +313,8 @@ function selectPlayableRole(role: PlayableRole): void {
     intSceneGroup.visible = activeZone === 'interior';
     interior.interiorGroup.visible = activeZone === 'interior';
     if (activeZone === 'interior') questSystem.markCastleVisited();
+    lighting.setZoneLighting(activeZone);
+    renderer.shadowMap.needsUpdate = true;
     hud.setZoneUI(activeZone);
   }
   activeMode = 'play';
@@ -391,6 +412,8 @@ hud = new HudController({
       intSceneGroup.visible = p.zone === 'interior';
       interior.interiorGroup.visible = p.zone === 'interior';
       if (p.zone === 'interior') questSystem.markCastleVisited();
+      lighting.setZoneLighting(p.zone);
+      renderer.shadowMap.needsUpdate = true;
       hud.setZoneUI(p.zone);
     }
     activeMode = 'free';
@@ -407,6 +430,10 @@ hud = new HudController({
   },
   onRenderModeChange: (mode: RenderMode) => viewportModes.setMode(mode),
   onTimeChange: (time: TimeOfDay) => applyTimeOfDay(time),
+  onQualityModeChange: (mode: QualityMode) => {
+    perfManager.setMode(mode);
+    hud.showToast(`⚡ 已切换画质模式：${perfManager.getModeLabel()}`);
+  },
   onAutoStrollToggle: (enabled) => chars.setAutoStroll(enabled),
   onAmbientChatToggle: (enabled) => {
     ambientDialogue.setEnabled(enabled);
@@ -428,7 +455,9 @@ hud = new HudController({
     animateDance = enabled;
   },
   onLabelsToggle: (enabled) => {
+    labelsVisible = enabled;
     for (const s of nameplates) s.visible = enabled;
+    townNpcs.setDistanceLod(nearTownLod, labelsVisible);
   },
   onSoundToggle: () => {
     const next = !audio.isEnabled();
@@ -523,11 +552,15 @@ cameraCtrl.snapToActor(chars.getActiveActor().group.position, activeZone);
 const moveVec = new THREE.Vector3();
 let lastTs = performance.now();
 let simElapsed = 0;
+let frameIndex = 0;
+let perfUiTimer = 0;
 
 function animate(now: number): void {
   requestAnimationFrame(animate);
   const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
   lastTs = now;
+  frameIndex++;
+  perfManager.tick(rawDt);
 
   if (portalCooldown > 0) portalCooldown = Math.max(0, portalCooldown - rawDt);
 
@@ -563,21 +596,59 @@ function animate(now: number): void {
       .addScaledVector(basis.right, moveR);
   }
 
-  // Update environment, shaders, characters, Town NPCs, ambient dialogue & mini-games
+  const activeActor = chars.getActiveActor();
+  const ap = activeActor.group.position;
+  const focusPos = activeMode === 'free' ? cameraCtrl.controls.target : ap;
+  const lodScale = perfManager.getLodScale();
+
+  // Update environment, shaders, distance LOD, characters, Town NPCs & mini-games
   skySystem.update(simDt, simElapsed);
   mats.update(simElapsed);
   if (activeZone === 'exterior') {
+    const distTown = Math.hypot(focusPos.x - 38, focusPos.z + 58);
+    const distGarden = Math.hypot(focusPos.x, focusPos.z - 12);
+
+    if (distantKingdom.detailGroup.visible && distTown > 60 * lodScale) {
+      distantKingdom.detailGroup.visible = false;
+    } else if (!distantKingdom.detailGroup.visible && distTown <= 54 * lodScale) {
+      distantKingdom.detailGroup.visible = true;
+    }
+
+    if (roseGarden.detailGroup.visible && distGarden > 63 * lodScale) {
+      roseGarden.detailGroup.visible = false;
+    } else if (!roseGarden.detailGroup.visible && distGarden <= 56 * lodScale) {
+      roseGarden.detailGroup.visible = true;
+    }
+
+    const wantNearTown = distTown <= 46 * lodScale;
+    const wantFarTown = distTown > 51 * lodScale;
+    if (!nearTownLod && wantNearTown) {
+      nearTownLod = true;
+      townNpcs.setDistanceLod(true, labelsVisible);
+    } else if (nearTownLod && wantFarTown) {
+      nearTownLod = false;
+      townNpcs.setDistanceLod(false, labelsVisible);
+    }
+
     terrain.update(simDt, simElapsed);
-    princessTower.update(simDt, simElapsed);
-    roseGarden.update(simElapsed);
-    carriage.update(simDt, simElapsed, animateCarriage);
-    castleBuilder.flags.forEach((entry, idx) => {
-      if (entry.flag) entry.flag.rotation.y = Math.sin(simElapsed * 3.1 + idx) * 0.24;
-    });
+    if (distGarden <= 66 * lodScale) {
+      princessTower.update(simDt, simElapsed);
+      roseGarden.update(simElapsed);
+      carriage.update(simDt, simElapsed, animateCarriage);
+      castleBuilder.flags.forEach((entry, idx) => {
+        if (entry.flag) entry.flag.rotation.y = Math.sin(simElapsed * 3.1 + idx) * 0.24;
+      });
+    }
     distantKingdom.update(simElapsed);
-    townNpcs.update(simDt, simElapsed, chars.getActiveActor().group.position, activeZone);
+    townNpcs.update(simDt, simElapsed, ap, activeZone);
+    dancePlaza.update(ap);
+    lighting.updateShadowFocus(focusPos.x, focusPos.z);
+    if (perfManager.shouldUpdateShadowThisFrame(frameIndex)) {
+      renderer.shadowMap.needsUpdate = true;
+    }
   } else {
     interior.update(simElapsed);
+    interior.updateRoomCulling(lastRoomId, ap.x, ap.z);
   }
 
   chars.update(simDt, simElapsed, moveVec, activeMode, animateDance, activeZone);
@@ -586,9 +657,18 @@ function animate(now: number): void {
   miniGames.update(rawDt, simElapsed);
   hud.updateTimers(rawDt);
 
+  perfUiTimer += rawDt;
+  if (perfUiTimer >= 0.5) {
+    perfUiTimer = 0;
+    hud.setPerfStats(
+      perfManager.getFps(),
+      lastSceneDrawCalls,
+      perfManager.getCurrentDpr(),
+      perfManager.getModeLabel()
+    );
+  }
+
   // Seamless Castle Gate <-> Hall Auto-Portal & Room Detection
-  const activeActor = chars.getActiveActor();
-  const ap = activeActor.group.position;
   if (activeMode === 'play' && portalCooldown === 0) {
     if (activeZone === 'exterior' && Math.abs(ap.x) <= 2.3 && ap.z <= 9.2 && ap.z >= 7.8) {
       setSceneZone('interior', { x: 0, z: 9.4, yaw: Math.PI });
@@ -655,4 +735,12 @@ requestAnimationFrame(animate);
       pos: n.group.position.toArray(),
     })),
   getCameraPos: () => camera.position.toArray(),
+  getPerfStats: () => ({
+    fps: perfManager.getFps(),
+    drawCalls: lastSceneDrawCalls,
+    dpr: perfManager.getCurrentDpr(),
+    qualityMode: perfManager.getMode(),
+    zone: activeZone,
+    room: lastRoomId,
+  }),
 };

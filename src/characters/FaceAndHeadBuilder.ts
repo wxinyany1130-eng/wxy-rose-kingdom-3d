@@ -347,13 +347,16 @@ export function buildExpressiveHead(
   radius = 0.28
 ): ExpressiveHeadHandle {
   const headGroup = new THREE.Group();
+  const faceSize = typeof window !== 'undefined' && window.innerWidth < 768 ? 384 : 512;
+  const ctxScale = faceSize / 512;
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 512;
+  c.width = faceSize;
+  c.height = faceSize;
   const ctx = c.getContext('2d')!;
   let makeup = getDefaultMakeupForRole(role);
   let currentExpr: ExpressionType = 'neutral';
 
+  ctx.setTransform(ctxScale, 0, 0, ctxScale, 0, 0);
   drawFaceCanvas(ctx, role, makeup, currentExpr);
   const faceTexture = new THREE.CanvasTexture(c);
   faceTexture.colorSpace = THREE.SRGBColorSpace;
@@ -389,6 +392,7 @@ export function buildExpressiveHead(
   };
 
   const redraw = () => {
+    ctx.setTransform(ctxScale, 0, 0, ctxScale, 0, 0);
     drawFaceCanvas(ctx, role, makeup, currentExpr);
     faceTexture.needsUpdate = true;
   };
@@ -411,6 +415,21 @@ export function buildExpressiveHead(
     },
     getMakeup: () => ({ ...makeup }),
   };
+}
+
+export function createContactShadowDisc(
+  material: THREE.Material,
+  radius = 0.56
+): THREE.Mesh {
+  const geo = new THREE.CircleGeometry(radius, 18);
+  geo.rotateX(-Math.PI / 2);
+  const disc = new THREE.Mesh(geo, material);
+  disc.position.y = 0.03;
+  disc.renderOrder = 1;
+  disc.userData.__isEffect = true;
+  disc.castShadow = false;
+  disc.receiveShadow = false;
+  return disc;
 }
 
 export function createNameplateSprite(text: string, bgHex?: string): THREE.Sprite {

@@ -3,13 +3,16 @@ import type { BlessingLantern } from '../types';
 import type { PbrMaterialLibrary } from '../materials/PbrMaterialLibrary';
 import type { CollisionWorld } from './CollisionSystem';
 import { addMesh } from './GeometryFactories';
+import { batchStaticMeshes } from './StaticBatcher';
 
 export interface DancePlazaHandle {
   dancePlaza: THREE.Group;
   danceLight: THREE.PointLight;
+  sharedLanternLight: THREE.PointLight;
   blessingLanterns: BlessingLantern[];
   lanternLocations: [number, number][];
   lightLantern: (lantern: BlessingLantern) => void;
+  update: (playerPos: THREE.Vector3) => void;
 }
 
 export function buildDancePlazaAndLanterns(
@@ -64,6 +67,9 @@ export function buildDancePlazaAndLanterns(
   collision.addSegment(-19.3, 22.8, -19.3, 28.2, 0.35);
 
   // 5 Interactive Rose Blessing Lanterns placed clear of roads, fountains, and stroll routes
+  const sharedLanternLight = new THREE.PointLight(0xffcf7a, 0, 18, 1.35);
+  worldGroup.add(sharedLanternLight);
+
   const lanternLocations: [number, number][] = [
     [-21.5, 23.5],
     [-21.8, 9.2],
@@ -84,25 +90,58 @@ export function buildDancePlazaAndLanterns(
       roughness: 0.2,
     });
     const orb = addMesh(lg, new THREE.OctahedronGeometry(0.32, 1), orbMat, 0, 2.75, 0);
+    orb.userData.__noBatch = true;
     addMesh(lg, new THREE.ConeGeometry(0.36, 0.32, 6), mats.gold, 0, 3.16, 0);
-    const pt = new THREE.PointLight(0xffcf7a, 0, 14, 1.4);
-    pt.position.set(0, 2.8, 0);
-    lg.add(pt);
+
+    const haloMat = (mats.glowHaloPink as THREE.SpriteMaterial).clone();
+    haloMat.opacity = 0.45;
+    const halo = new THREE.Sprite(haloMat);
+    halo.position.set(0, 2.75, 0);
+    halo.scale.set(1.25, 1.25, 1);
+    halo.userData.__isEffect = true;
+    lg.add(halo);
+
     worldGroup.add(lg);
+    batchStaticMeshes(lg);
     collision.addCircle(lx, lz, 0.52);
-    blessingLanterns.push({ group: lg, orb, orbMat, light: pt, lit: false, id: idx, x: lx, z: lz });
+    blessingLanterns.push({ group: lg, orb, orbMat, halo, lit: false, id: idx, x: lx, z: lz });
   });
+
+  batchStaticMeshes(dancePlaza);
 
   return {
     dancePlaza,
     danceLight,
+    sharedLanternLight,
     blessingLanterns,
     lanternLocations,
     lightLantern(l: BlessingLantern) {
       l.lit = true;
       l.orbMat.emissive.setHex(0xffbe55);
       l.orbMat.emissiveIntensity = 2.6;
-      l.light.intensity = 16;
+      const hm = l.halo.material as THREE.SpriteMaterial;
+      hm.map = mats.glowHaloGold.map;
+      hm.opacity = 0.92;
+      hm.needsUpdate = true;
+      l.halo.scale.set(2.9, 2.9, 1);
+    },
+    update(playerPos: THREE.Vector3) {
+      let nearest: BlessingLantern | null = null;
+      let bestD = 18;
+      for (const l of blessingLanterns) {
+        if (!l.lit) continue;
+        const d = Math.hypot(playerPos.x - l.x, playerPos.z - l.z);
+        if (d < bestD) {
+          bestD = d;
+          nearest = l;
+        }
+      }
+      if (nearest) {
+        sharedLanternLight.position.set(nearest.x, 2.85, nearest.z);
+        sharedLanternLight.intensity = 16;
+      } else {
+        sharedLanternLight.intensity = 0;
+      }
     },
   };
 }

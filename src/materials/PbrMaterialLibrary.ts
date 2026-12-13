@@ -4,11 +4,15 @@ import {
   applyWindSway,
   createBrushedMetalPbrPack,
   createCobblePbrPack,
+  createContactShadowTexture,
+  createFabricBrocadePack,
   createGrassPbrPack,
   createMarblePbrPack,
   createRoyalRugTexture,
   createSlateRoofPbrPack,
   createStonePbrPack,
+  createWainscotingWallPack,
+  createWarmGlowHaloTexture,
   createWindowGlassTexture,
 } from './PbrTextureGenerator';
 import { createWaterShader, type WaterShaderHandle } from './WaterShader';
@@ -129,6 +133,11 @@ export interface PbrMaterialLibrary {
   bakeryPeach: THREE.MeshStandardMaterial;
   shopAwningPink: THREE.MeshStandardMaterial;
 
+  // Visual Polish & Grounded Effects
+  contactShadow: THREE.MeshBasicMaterial;
+  glowHaloGold: THREE.SpriteMaterial;
+  glowHaloPink: THREE.SpriteMaterial;
+
   // Viewport Shading Modes
   clay: THREE.MeshStandardMaterial;
   wireMat: THREE.MeshBasicMaterial;
@@ -140,7 +149,7 @@ export interface PbrMaterialLibrary {
   dispose: () => void;
 }
 
-export function createPbrMaterialLibrary(): PbrMaterialLibrary {
+export function createPbrMaterialLibrary(isMobile = false): PbrMaterialLibrary {
   const windUniform = { value: 0 };
   const disposableTextures: THREE.Texture[] = [];
   const disposableMaterials: THREE.Material[] = [];
@@ -154,13 +163,13 @@ export function createPbrMaterialLibrary(): PbrMaterialLibrary {
     return m;
   };
 
-  const stoneMaps = createStonePbrPack();
+  const stoneMaps = createStonePbrPack(isMobile);
   trackTex(stoneMaps.map);
   trackTex(stoneMaps.normalMap);
   trackTex(stoneMaps.roughnessMap);
   trackTex(stoneMaps.aoMap);
 
-  const roofMaps = createSlateRoofPbrPack();
+  const roofMaps = createSlateRoofPbrPack(isMobile);
   trackTex(roofMaps.map);
   trackTex(roofMaps.normalMap);
   trackTex(roofMaps.roughnessMap);
@@ -174,7 +183,7 @@ export function createPbrMaterialLibrary(): PbrMaterialLibrary {
   trackTex(goldPack.normalMap);
   trackTex(goldPack.roughnessMap);
 
-  const cobbleMaps = createCobblePbrPack();
+  const cobbleMaps = createCobblePbrPack(isMobile);
   trackTex(cobbleMaps.map);
   trackTex(cobbleMaps.normalMap);
   trackTex(cobbleMaps.roughnessMap);
@@ -185,10 +194,34 @@ export function createPbrMaterialLibrary(): PbrMaterialLibrary {
   trackTex(marbleMaps.normalMap);
   trackTex(marbleMaps.roughnessMap);
 
-  const grassMaps = createGrassPbrPack();
+  const grassMaps = createGrassPbrPack(isMobile);
   trackTex(grassMaps.map);
   trackTex(grassMaps.normalMap);
   trackTex(grassMaps.roughnessMap);
+
+  const aniso = isMobile ? 2 : 4;
+  stoneMaps.map.anisotropy = aniso;
+  cobbleMaps.map.anisotropy = aniso;
+  if (grassMaps.map) grassMaps.map.anisotropy = aniso;
+  if (marbleMaps.map) marbleMaps.map.anisotropy = aniso;
+
+  const fabricPack = createFabricBrocadePack();
+  trackTex(fabricPack.normalMap);
+  trackTex(fabricPack.roughnessMap);
+
+  const wallGoldPack = createWainscotingWallPack('#f7ebd2', '#e4b856', isMobile);
+  trackTex(wallGoldPack.map);
+  trackTex(wallGoldPack.normalMap);
+  const wallPinkPack = createWainscotingWallPack('#fae0eb', '#efadc8', isMobile);
+  trackTex(wallPinkPack.map);
+  trackTex(wallPinkPack.normalMap);
+  const wallKuromiPack = createWainscotingWallPack('#f0daf8', '#c682e8', isMobile);
+  trackTex(wallKuromiPack.map);
+  trackTex(wallKuromiPack.normalMap);
+
+  const contactShadowTex = trackTex(createContactShadowTexture());
+  const haloGoldTex = trackTex(createWarmGlowHaloTexture('255, 214, 134'));
+  const haloPinkTex = trackTex(createWarmGlowHaloTexture('255, 168, 224'));
 
   const rugTex = trackTex(createRoyalRugTexture());
   const windowTex = trackTex(createWindowGlassTexture());
@@ -450,6 +483,9 @@ export function createPbrMaterialLibrary(): PbrMaterialLibrary {
   const queenVelvet = trackMat(
     new THREE.MeshPhysicalMaterial({
       color: 0x6b122b,
+      normalMap: fabricPack.normalMap,
+      normalScale: new THREE.Vector2(0.32, 0.32),
+      roughnessMap: fabricPack.roughnessMap,
       roughness: 0.62,
       metalness: 0.08,
       sheen: 0.88,
@@ -474,6 +510,9 @@ export function createPbrMaterialLibrary(): PbrMaterialLibrary {
   const dandanGown = trackMat(
     new THREE.MeshPhysicalMaterial({
       color: 0xf0a6be,
+      normalMap: fabricPack.normalMap,
+      normalScale: new THREE.Vector2(0.28, 0.28),
+      roughnessMap: fabricPack.roughnessMap,
       roughness: 0.36,
       metalness: 0.12,
       sheen: 0.62,
@@ -520,6 +559,9 @@ export function createPbrMaterialLibrary(): PbrMaterialLibrary {
   const shanshanGown = trackMat(
     new THREE.MeshPhysicalMaterial({
       color: 0xb99cf0,
+      normalMap: fabricPack.normalMap,
+      normalScale: new THREE.Vector2(0.28, 0.28),
+      roughnessMap: fabricPack.roughnessMap,
       roughness: 0.34,
       metalness: 0.14,
       sheen: 0.72,
@@ -570,10 +612,24 @@ export function createPbrMaterialLibrary(): PbrMaterialLibrary {
     })
   );
   const hallCarpet = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0x8d1f3e, roughness: 0.85, metalness: 0.04 })
+    new THREE.MeshStandardMaterial({
+      color: 0x8d1f3e,
+      normalMap: fabricPack.normalMap,
+      normalScale: new THREE.Vector2(0.4, 0.4),
+      roughnessMap: fabricPack.roughnessMap,
+      roughness: 0.85,
+      metalness: 0.04,
+    })
   );
   const pinkCarpet = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0xe68db2, roughness: 0.86, metalness: 0.04 })
+    new THREE.MeshStandardMaterial({
+      color: 0xe68db2,
+      normalMap: fabricPack.normalMap,
+      normalScale: new THREE.Vector2(0.38, 0.38),
+      roughnessMap: fabricPack.roughnessMap,
+      roughness: 0.86,
+      metalness: 0.04,
+    })
   );
   const starCarpet = trackMat(
     new THREE.MeshStandardMaterial({ color: 0x7664b8, roughness: 0.85, metalness: 0.06 })
@@ -582,7 +638,14 @@ export function createPbrMaterialLibrary(): PbrMaterialLibrary {
     new THREE.MeshStandardMaterial({ color: 0xf5e9da, roughness: 0.78, metalness: 0.04 })
   );
   const wallPink = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0xf8dbe6, roughness: 0.78, metalness: 0.04 })
+    new THREE.MeshStandardMaterial({
+      map: wallPinkPack.map,
+      normalMap: wallPinkPack.normalMap,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      color: 0xffffff,
+      roughness: 0.74,
+      metalness: 0.04,
+    })
   );
   const wallStar = trackMat(
     new THREE.MeshStandardMaterial({ color: 0xe4ddf5, roughness: 0.76, metalness: 0.06 })
@@ -613,11 +676,44 @@ export function createPbrMaterialLibrary(): PbrMaterialLibrary {
   const kuromiBlack = trackMat(new THREE.MeshStandardMaterial({ color: 0x261c33, roughness: 0.56 }));
   const kuromiPurple = trackMat(new THREE.MeshStandardMaterial({ color: 0x9b66e8, roughness: 0.48 }));
   const kuromiPink = trackMat(new THREE.MeshStandardMaterial({ color: 0xff8ec8, roughness: 0.45 }));
-  const wallKuromiPink = trackMat(new THREE.MeshStandardMaterial({ color: 0xf0daf8, roughness: 0.78 }));
-  const kuromiCarpet = trackMat(new THREE.MeshStandardMaterial({ color: 0x8e52c8, roughness: 0.85 }));
+  const wallKuromiPink = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: wallKuromiPack.map,
+      normalMap: wallKuromiPack.normalMap,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      color: 0xffffff,
+      roughness: 0.74,
+    })
+  );
+  const kuromiCarpet = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x8e52c8,
+      normalMap: fabricPack.normalMap,
+      normalScale: new THREE.Vector2(0.38, 0.38),
+      roughnessMap: fabricPack.roughnessMap,
+      roughness: 0.85,
+    })
+  );
 
-  const wallImperialGold = trackMat(new THREE.MeshStandardMaterial({ color: 0xf7ebd2, roughness: 0.72 }));
-  const imperialRed = trackMat(new THREE.MeshStandardMaterial({ color: 0x7a1026, roughness: 0.55 }));
+  const wallImperialGold = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: wallGoldPack.map,
+      normalMap: wallGoldPack.normalMap,
+      normalScale: new THREE.Vector2(0.65, 0.65),
+      color: 0xffffff,
+      roughness: 0.68,
+      metalness: 0.06,
+    })
+  );
+  const imperialRed = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x7a1026,
+      normalMap: fabricPack.normalMap,
+      normalScale: new THREE.Vector2(0.36, 0.36),
+      roughnessMap: fabricPack.roughnessMap,
+      roughness: 0.55,
+    })
+  );
   const imperialGold = trackMat(
     new THREE.MeshStandardMaterial({ color: 0xe8b948, metalness: 0.78, roughness: 0.24 })
   );
@@ -668,6 +764,34 @@ export function createPbrMaterialLibrary(): PbrMaterialLibrary {
       emissiveIntensity: 0.9,
       roughness: 0.12,
       metalness: 0.2,
+    })
+  );
+
+  const contactShadow = trackMat(
+    new THREE.MeshBasicMaterial({
+      map: contactShadowTex,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+    })
+  );
+  const glowHaloGold = trackMat(
+    new THREE.SpriteMaterial({
+      map: haloGoldTex,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      opacity: 0.7,
+    })
+  );
+  const glowHaloPink = trackMat(
+    new THREE.SpriteMaterial({
+      map: haloPinkTex,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      opacity: 0.68,
     })
   );
 
@@ -780,6 +904,9 @@ export function createPbrMaterialLibrary(): PbrMaterialLibrary {
     kinderBlue,
     bakeryPeach,
     shopAwningPink,
+    contactShadow,
+    glowHaloGold,
+    glowHaloPink,
     clay,
     wireMat,
     wireOverlay,

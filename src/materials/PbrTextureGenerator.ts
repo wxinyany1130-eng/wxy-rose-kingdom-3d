@@ -118,9 +118,10 @@ export function heightCanvasToNormalMap(
   return wrapTexture(outC, repeatX, repeatY, false);
 }
 
-/** 1024x1024 Weathered Ashlar Limestone (Albedo + Normal + Roughness + AO). */
-export function createStonePbrPack(): Required<PbrTextureSet> {
-  const size = 1024;
+/** Ashlar Limestone (1024x1024 desktop / 512x512 mobile). */
+export function createStonePbrPack(isMobile = false): Required<PbrTextureSet> {
+  const scale = isMobile ? 0.5 : 1;
+  const size = Math.round(1024 * scale);
   const [cCol, ctx] = makeCanvas(size, size);
   const [cHgt, htx] = makeCanvas(size, size);
   const [cRgh, rtx] = makeCanvas(size, size);
@@ -140,6 +141,7 @@ export function createStonePbrPack(): Required<PbrTextureSet> {
   const cols = 7;
   const rh = size / rows;
   const cw = size / cols;
+  const pad = Math.max(2, Math.round(4 * scale));
 
   for (let r = 0; r < rows; r++) {
     const off = (r % 2) * (cw * 0.5);
@@ -147,20 +149,20 @@ export function createStonePbrPack(): Required<PbrTextureSet> {
       const hash = rand();
       const lum = 224 + Math.floor(hash * 24);
       const warm = Math.floor((rand() - 0.45) * 14);
-      const bx = col * cw + off + 4;
-      const by = r * rh + 4;
-      const bw = cw - 8;
-      const bh = rh - 8;
+      const bx = col * cw + off + pad;
+      const by = r * rh + pad;
+      const bw = cw - pad * 2;
+      const bh = rh - pad * 2;
 
       ctx.fillStyle = `rgb(${Math.min(255, lum + warm)}, ${lum - 7}, ${lum - 22})`;
       ctx.fillRect(bx, by, bw, bh);
 
       // Subtle mineral grain inside each ashlar block
       for (let g = 0; g < 16; g++) {
-        const gx = bx + rand() * (bw - 12);
-        const gy = by + rand() * (bh - 8);
-        const gw = 6 + rand() * 16;
-        const gh = 3 + rand() * 8;
+        const gx = bx + rand() * Math.max(2, bw - 12 * scale);
+        const gy = by + rand() * Math.max(2, bh - 8 * scale);
+        const gw = (6 + rand() * 16) * scale;
+        const gh = (3 + rand() * 8) * scale;
         ctx.fillStyle = rand() > 0.5 ? 'rgba(130, 110, 88, 0.08)' : 'rgba(255, 250, 240, 0.08)';
         ctx.fillRect(gx, gy, gw, gh);
       }
@@ -170,7 +172,7 @@ export function createStonePbrPack(): Required<PbrTextureSet> {
       htx.fillStyle = `rgb(${hVal - 25}, ${hVal - 25}, ${hVal - 25})`;
       htx.fillRect(bx, by, bw, bh);
       htx.fillStyle = `rgb(${hVal}, ${hVal}, ${hVal})`;
-      htx.fillRect(bx + 3, by + 3, bw - 6, bh - 6);
+      htx.fillRect(bx + 3 * scale, by + 3 * scale, bw - 6 * scale, bh - 6 * scale);
 
       // Limestone roughness (0.64 - 0.80)
       const rVal = 164 + Math.floor(rand() * 42);
@@ -181,7 +183,7 @@ export function createStonePbrPack(): Required<PbrTextureSet> {
       atx.fillStyle = '#dadada';
       atx.fillRect(bx, by, bw, bh);
       atx.fillStyle = '#fbfbfb';
-      atx.fillRect(bx + 5, by + 5, bw - 10, bh - 10);
+      atx.fillRect(bx + 5 * scale, by + 5 * scale, bw - 10 * scale, bh - 10 * scale);
     }
   }
 
@@ -193,9 +195,10 @@ export function createStonePbrPack(): Required<PbrTextureSet> {
   };
 }
 
-/** 1024x1024 Scalloped Slate Roof Tiles (Albedo + Normal + Roughness + AO). */
-export function createSlateRoofPbrPack(): Required<PbrTextureSet> {
-  const size = 1024;
+/** Scalloped Slate Roof Tiles (1024x1024 desktop / 512x512 mobile). */
+export function createSlateRoofPbrPack(isMobile = false): Required<PbrTextureSet> {
+  const scale = isMobile ? 0.5 : 1;
+  const size = Math.round(1024 * scale);
   const [cCol, ctx] = makeCanvas(size, size);
   const [cHgt, htx] = makeCanvas(size, size);
   const [cRgh, rtx] = makeCanvas(size, size);
@@ -210,8 +213,8 @@ export function createSlateRoofPbrPack(): Required<PbrTextureSet> {
   atx.fillStyle = '#929292';
   atx.fillRect(0, 0, size, size);
 
-  const rowH = 44;
-  const colW = 60;
+  const rowH = Math.round(44 * scale);
+  const colW = Math.round(60 * scale);
   for (let y = -rowH; y < size + rowH; y += rowH) {
     const rowIdx = Math.round(y / rowH);
     const off = (rowIdx % 2) * (colW * 0.5);
@@ -233,7 +236,7 @@ export function createSlateRoofPbrPack(): Required<PbrTextureSet> {
       ctx.fillStyle = `rgb(${r},${g},${b})`;
       drawTile(ctx, 0.48);
       ctx.strokeStyle = 'rgba(14, 30, 38, 0.55)';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = Math.max(1.5, 3 * scale);
       ctx.stroke();
 
       const hVal = 175 + Math.floor(h * 64);
@@ -283,9 +286,10 @@ export function createBrushedMetalPbrPack(fluted: boolean): Pick<PbrTextureSet, 
   };
 }
 
-/** 1024x1024 Rounded Garden Cobblestone (Albedo + Normal + Roughness + AO). */
-export function createCobblePbrPack(): Required<PbrTextureSet> {
-  const size = 1024;
+/** Rounded Garden Cobblestone (1024x1024 desktop / 512x512 mobile). */
+export function createCobblePbrPack(isMobile = false): Required<PbrTextureSet> {
+  const scale = isMobile ? 0.5 : 1;
+  const size = Math.round(1024 * scale);
   const [cCol, ctx] = makeCanvas(size, size);
   const [cHgt, htx] = makeCanvas(size, size);
   const [cRgh, rtx] = makeCanvas(size, size);
@@ -300,36 +304,36 @@ export function createCobblePbrPack(): Required<PbrTextureSet> {
   atx.fillStyle = '#7c7c7c';
   atx.fillRect(0, 0, size, size);
 
-  const stepY = 48;
-  const stepX = 60;
+  const stepY = Math.round(48 * scale);
+  const stepX = Math.round(60 * scale);
   for (let y = 0; y < size + stepY; y += stepY) {
     const off = (Math.round(y / stepY) % 2) * (stepX * 0.5);
     for (let x = -stepX; x < size + stepX; x += stepX) {
       const h = Math.sin(x * 0.16 + y * 0.11) * 0.5 + 0.5;
       const v = 194 + Math.floor(h * 38);
-      const cx = x + off + 26;
-      const cy = y + 22;
+      const cx = x + off + 26 * scale;
+      const cy = y + 22 * scale;
 
       ctx.fillStyle = `rgb(${v + 16}, ${v + 4}, ${v - 14})`;
       ctx.beginPath();
-      ctx.ellipse(cx, cy, 24, 19, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy, 24 * scale, 19 * scale, 0, 0, Math.PI * 2);
       ctx.fill();
 
       const hv = 190 + Math.floor(h * 58);
       htx.fillStyle = `rgb(${hv},${hv},${hv})`;
       htx.beginPath();
-      htx.ellipse(cx, cy, 22, 17, 0, 0, Math.PI * 2);
+      htx.ellipse(cx, cy, 22 * scale, 17 * scale, 0, 0, Math.PI * 2);
       htx.fill();
 
       const rv = 158 + Math.floor(h * 45);
       rtx.fillStyle = `rgb(${rv},${rv},${rv})`;
       rtx.beginPath();
-      rtx.ellipse(cx, cy, 22, 17, 0, 0, Math.PI * 2);
+      rtx.ellipse(cx, cy, 22 * scale, 17 * scale, 0, 0, Math.PI * 2);
       rtx.fill();
 
       atx.fillStyle = '#ececec';
       atx.beginPath();
-      atx.ellipse(cx, cy, 20, 15, 0, 0, Math.PI * 2);
+      atx.ellipse(cx, cy, 20 * scale, 15 * scale, 0, 0, Math.PI * 2);
       atx.fill();
     }
   }
@@ -384,9 +388,12 @@ export function createMarblePbrPack(): Pick<PbrTextureSet, 'map' | 'normalMap' |
   };
 }
 
-/** 1024x1024 Lush Fairytale Meadow Grass (Albedo + Normal + Roughness). */
-export function createGrassPbrPack(): Pick<PbrTextureSet, 'map' | 'normalMap' | 'roughnessMap'> {
-  const size = 1024;
+/** Lush Fairytale Meadow Grass (1024x1024 desktop / 512x512 mobile). */
+export function createGrassPbrPack(
+  isMobile = false
+): Pick<PbrTextureSet, 'map' | 'normalMap' | 'roughnessMap'> {
+  const scale = isMobile ? 0.5 : 1;
+  const size = Math.round(1024 * scale);
   const [cCol, ctx] = makeCanvas(size, size);
   const [cHgt, htx] = makeCanvas(size, size);
   const [cRgh, rtx] = makeCanvas(size, size);
@@ -399,10 +406,11 @@ export function createGrassPbrPack(): Pick<PbrTextureSet, 'map' | 'normalMap' | 
   rtx.fillStyle = '#e0e0e0';
   rtx.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < 12000; i++) {
+  const count = isMobile ? 4800 : 12000;
+  for (let i = 0; i < count; i++) {
     const x = rand() * size;
     const y = rand() * size;
-    const r = 2 + rand() * 8;
+    const r = (2 + rand() * 8) * scale;
     const pick = i % 3;
     ctx.fillStyle =
       pick === 0
@@ -499,6 +507,133 @@ export function createPetalSpriteTexture(): THREE.CanvasTexture {
   ctx.beginPath();
   ctx.ellipse(0, 0, 24, 15, 0, 0, Math.PI * 2);
   ctx.fill();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Paneled Palace Wainscoting Wall (Baked vertical AO gradient + Trim Moldings + Normal). */
+export function createWainscotingWallPack(
+  baseHex: string,
+  trimHex: string,
+  isMobile = false
+): Pick<PbrTextureSet, 'map' | 'normalMap'> {
+  const size = isMobile ? 256 : 512;
+  const s = size / 512;
+  const [cCol, ctx] = makeCanvas(size, size);
+  const [cHgt, htx] = makeCanvas(size, size);
+
+  // Baked vertical ambient occlusion shading from ceiling cornices to floor dado
+  const wallGrad = ctx.createLinearGradient(0, 0, 0, size);
+  wallGrad.addColorStop(0, '#ffffff');
+  wallGrad.addColorStop(0.68, baseHex);
+  wallGrad.addColorStop(1, '#d8c8be');
+  ctx.fillStyle = wallGrad;
+  ctx.fillRect(0, 0, size, size);
+
+  htx.fillStyle = '#828282';
+  htx.fillRect(0, 0, size, size);
+
+  // Crown & dado rails
+  ctx.fillStyle = trimHex;
+  ctx.fillRect(0, Math.round(16 * s), size, Math.round(14 * s));
+  ctx.fillRect(0, Math.round(330 * s), size, Math.round(16 * s));
+  htx.fillStyle = '#dadada';
+  htx.fillRect(0, Math.round(16 * s), size, Math.round(14 * s));
+  htx.fillRect(0, Math.round(330 * s), size, Math.round(16 * s));
+
+  // Twin recessed French molding panels
+  const drawPanel = (px: number, py: number, pw: number, ph: number) => {
+    ctx.strokeStyle = trimHex;
+    ctx.lineWidth = Math.max(2, 6 * s);
+    ctx.strokeRect(px, py, pw, ph);
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = Math.max(1, 3 * s);
+    ctx.strokeRect(px + 8 * s, py + 8 * s, pw - 16 * s, ph - 16 * s);
+
+    htx.strokeStyle = '#cfcfcf';
+    htx.lineWidth = Math.max(2, 7 * s);
+    htx.strokeRect(px, py, pw, ph);
+    htx.fillStyle = '#747474';
+    htx.fillRect(px + 10 * s, py + 10 * s, pw - 20 * s, ph - 20 * s);
+  };
+
+  drawPanel(28 * s, 56 * s, 206 * s, 248 * s);
+  drawPanel(278 * s, 56 * s, 206 * s, 248 * s);
+  drawPanel(28 * s, 366 * s, 206 * s, 114 * s);
+  drawPanel(278 * s, 366 * s, 206 * s, 114 * s);
+
+  return {
+    map: wrapTexture(cCol, 2, 1, true),
+    normalMap: heightCanvasToNormalMap(cHgt, 2.2, 2, 1),
+  };
+}
+
+/** 256x256 Silk Damask / Velvet Brocade Normal & Roughness for gowns & carpets. */
+export function createFabricBrocadePack(): Pick<PbrTextureSet, 'normalMap' | 'roughnessMap'> {
+  const size = 256;
+  const [cHgt, htx] = makeCanvas(size, size);
+  const [cRgh, rtx] = makeCanvas(size, size);
+
+  htx.fillStyle = '#808080';
+  htx.fillRect(0, 0, size, size);
+  rtx.fillStyle = '#d4d4d4';
+  rtx.fillRect(0, 0, size, size);
+
+  // Crisp subtle warp/weft linen + rose filigree motif
+  for (let y = 0; y < size; y += 8) {
+    htx.fillStyle = y % 16 === 0 ? 'rgba(220,220,220,0.22)' : 'rgba(60,60,60,0.18)';
+    htx.fillRect(0, y, size, 2);
+  }
+  for (let x = 0; x < size; x += 8) {
+    htx.fillStyle = x % 16 === 0 ? 'rgba(220,220,220,0.2)' : 'rgba(60,60,60,0.16)';
+    htx.fillRect(x, 0, 2, size);
+  }
+  for (let y = 32; y < size; y += 64) {
+    for (let x = 32; x < size; x += 64) {
+      htx.strokeStyle = 'rgba(215,215,215,0.45)';
+      htx.lineWidth = 3;
+      htx.beginPath();
+      htx.ellipse(x, y, 16, 22, 0, 0, Math.PI * 2);
+      htx.stroke();
+      rtx.strokeStyle = 'rgba(130,130,130,0.55)';
+      rtx.lineWidth = 3;
+      rtx.beginPath();
+      rtx.ellipse(x, y, 16, 22, 0, 0, Math.PI * 2);
+      rtx.stroke();
+    }
+  }
+
+  return {
+    normalMap: heightCanvasToNormalMap(cHgt, 1.5, 4, 4),
+    roughnessMap: wrapTexture(cRgh, 4, 4, false),
+  };
+}
+
+/** Smooth Baked Ground Contact Shadow Disc (128x128). */
+export function createContactShadowTexture(): THREE.CanvasTexture {
+  const [c, ctx] = makeCanvas(128, 128);
+  const grad = ctx.createRadialGradient(64, 64, 8, 64, 64, 60);
+  grad.addColorStop(0, 'rgba(18, 10, 28, 0.44)');
+  grad.addColorStop(0.55, 'rgba(18, 10, 28, 0.2)');
+  grad.addColorStop(1, 'rgba(18, 10, 28, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Soft Luminous Fairytale Halo Sprite Texture (128x128). */
+export function createWarmGlowHaloTexture(hexRgb = '255, 222, 152'): THREE.CanvasTexture {
+  const [c, ctx] = makeCanvas(128, 128);
+  const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+  grad.addColorStop(0, `rgba(255, 250, 240, 0.92)`);
+  grad.addColorStop(0.32, `rgba(${hexRgb}, 0.55)`);
+  grad.addColorStop(0.7, `rgba(${hexRgb}, 0.16)`);
+  grad.addColorStop(1, `rgba(${hexRgb}, 0)`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;

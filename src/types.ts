@@ -3,6 +3,7 @@ import type * as THREE from 'three';
 export type TimeOfDay = 'sunset' | 'day' | 'night';
 export type RenderMode = 'color' | 'clay' | 'claywire' | 'wireframe';
 export type ControlMode = 'play' | 'free';
+export type QualityMode = 'auto' | 'ultra' | 'balanced' | 'smooth';
 export type SceneZone = 'exterior' | 'interior';
 export type RoomId =
   | 'garden'
@@ -95,7 +96,7 @@ export interface BlessingLantern {
   group: THREE.Group;
   orb: THREE.Mesh;
   orbMat: THREE.MeshStandardMaterial;
-  light: THREE.PointLight;
+  halo: THREE.Sprite;
   lit: boolean;
   id: number;
   x: number;

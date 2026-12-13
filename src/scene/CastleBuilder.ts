@@ -101,6 +101,7 @@ export function buildCastle(
       flag = new THREE.Mesh(fg, mats.bannerPink);
       flag.position.set(0, topY + 2.05, 0);
       flag.castShadow = true;
+      flag.userData.__noBatch = true;
       g.add(flag);
     }
     parent.add(g);

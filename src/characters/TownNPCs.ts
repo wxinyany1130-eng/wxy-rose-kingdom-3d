@@ -6,6 +6,7 @@ import type { ExpressionType, SceneZone, TownNpcRole } from '../types';
 import { CharacterRig } from './CharacterRig';
 import {
   buildExpressiveHead,
+  createContactShadowDisc,
   createEmoteIconSprite,
   createNameplateSprite,
   createSpeechBubbleSprite,
@@ -102,6 +103,7 @@ export interface TownNPCsHandle {
   allNpcs: TownNpcInstance[];
   triggerExpression: (role: TownNpcRole, expr: ExpressionType, icon?: string, durationSec?: number) => void;
   showBubble: (role: TownNpcRole, text: string, durationSec?: number) => void;
+  setDistanceLod: (nearTown: boolean, labelsAllowed: boolean) => void;
   update: (simDt: number, simElapsed: number, activePos: THREE.Vector3, activeZone: SceneZone) => void;
   dispose: () => void;
 }
@@ -243,6 +245,7 @@ export function createTownNPCs(
     const sx = opts.loop[0][0];
     const sz = opts.loop[0][1];
     group.position.set(sx, extCollision.getGroundHeight(sx, sz), sz);
+    group.add(createContactShadowDisc(mats.contactShadow, 0.48));
     extGroup.add(group);
     extCollision.setDynamicActor(opts.role, sx, sz, 0.65);
 
@@ -371,6 +374,8 @@ export function createTownNPCs(
   };
 
   const allNpcs = Object.values(npcs);
+  let nearTownLod = true;
+  let lodFrameCounter = 0;
 
   const triggerExpression = (
     role: TownNpcRole,
@@ -394,20 +399,31 @@ export function createTownNPCs(
       npc.speechBubble.show(text, npc.meta.bubbleBorder, durationSec);
     },
 
+    setDistanceLod(nearTown: boolean, labelsAllowed: boolean) {
+      nearTownLod = nearTown;
+      const showTags = nearTown && labelsAllowed;
+      for (const npc of allNpcs) {
+        npc.nameplate.visible = showTags;
+      }
+    },
+
     update(simDt: number, simElapsed: number, activePos: THREE.Vector3, activeZone: SceneZone) {
       if (activeZone !== 'exterior') return;
+      lodFrameCounter++;
+      if (!nearTownLod && lodFrameCounter % 5 !== 0) return;
+      const effDt = nearTownLod ? simDt : simDt * 5;
 
       for (const npc of allNpcs) {
         if (npc.exprTimer > 0) {
-          npc.exprTimer -= simDt;
+          npc.exprTimer -= effDt;
           if (npc.exprTimer <= 0) {
             npc.exprTimer = 0;
             npc.headHandle.setExpression('neutral');
           }
         }
-        npc.speechBubble.update(simDt);
-        npc.emote.update(simDt, simElapsed);
-        npc.rig.updateBlinkAndExternal(simDt, simElapsed);
+        npc.speechBubble.update(effDt);
+        npc.emote.update(effDt, simElapsed);
+        npc.rig.updateBlinkAndExternal(effDt, simElapsed);
 
         const distActive = Math.hypot(
           activePos.x - npc.group.position.x,
@@ -419,31 +435,31 @@ export function createTownNPCs(
         if (distActive < 4.2) {
           // Turn warmly & wave to approaching visitor
           const yaw = Math.atan2(activePos.x - npc.group.position.x, activePos.z - npc.group.position.z);
-          npc.group.rotation.y = lerpAngle(npc.group.rotation.y, yaw, Math.min(1, simDt * 5.0));
+          npc.group.rotation.y = lerpAngle(npc.group.rotation.y, yaw, Math.min(1, effDt * 5.0));
           npc.group.position.y = baseY;
           npc.leftLeg.rotation.x *= 0.85;
           npc.rightLeg.rotation.x *= 0.85;
           npc.leftArm.rotation.set(-0.2, 0, -0.15);
           npc.rightArm.rotation.set(-0.5, 0, 1.85 + Math.sin(simElapsed * 3.0) * 0.25);
-          npc.rig.updateLookAt(simDt, activePos);
+          npc.rig.updateLookAt(effDt, activePos);
           extCollision.setDynamicActor(npc.role, npc.group.position.x, npc.group.position.z, 0.65);
           continue;
         }
 
         if (npc.pauseTimer > 0) {
-          npc.pauseTimer -= simDt;
+          npc.pauseTimer -= effDt;
           if (npc.pauseTimer <= 0) npc.walkTimer = 6.5 + Math.random() * 4;
           npc.group.position.y = baseY + Math.sin(simElapsed * 1.6 + npc.phase) * 0.015;
           npc.leftLeg.rotation.x *= 0.85;
           npc.rightLeg.rotation.x *= 0.85;
           npc.leftArm.rotation.set(-0.18, 0, -0.12);
           npc.rightArm.rotation.set(-0.18, 0, 0.12);
-          npc.rig.updateLookAt(simDt, null);
+          npc.rig.updateLookAt(effDt, null);
           extCollision.setDynamicActor(npc.role, npc.group.position.x, npc.group.position.z, 0.65);
           continue;
         }
 
-        npc.walkTimer -= simDt;
+        npc.walkTimer -= effDt;
         if (npc.walkTimer <= 0) {
           npc.pauseTimer = 3.0 + Math.random() * 2.5;
           continue;
@@ -462,8 +478,8 @@ export function createTownNPCs(
         const nx = dx / dist;
         const nz = dz / dist;
         const moved = extCollision.resolveMovement(
-          npc.group.position.x + nx * npc.speed * simDt,
-          npc.group.position.z + nz * npc.speed * simDt,
+          npc.group.position.x + nx * npc.speed * effDt,
+          npc.group.position.z + nz * npc.speed * effDt,
           0.65,
           npc.role
         );
@@ -477,13 +493,13 @@ export function createTownNPCs(
         }
 
         const yaw = Math.atan2(nx, nz);
-        npc.group.rotation.y = lerpAngle(npc.group.rotation.y, yaw, Math.min(1, simDt * 4.5));
+        npc.group.rotation.y = lerpAngle(npc.group.rotation.y, yaw, Math.min(1, effDt * 4.5));
         const swing = Math.sin(simElapsed * 4.4 + npc.phase);
         npc.leftLeg.rotation.x = swing * 0.36;
         npc.rightLeg.rotation.x = -swing * 0.36;
         npc.leftArm.rotation.set(-swing * 0.3, 0, -0.12);
         npc.rightArm.rotation.set(swing * 0.3, 0, 0.12);
-        npc.rig.updateLookAt(simDt, null);
+        npc.rig.updateLookAt(effDt, null);
         extCollision.setDynamicActor(npc.role, npc.group.position.x, npc.group.position.z, 0.65);
       }
     },

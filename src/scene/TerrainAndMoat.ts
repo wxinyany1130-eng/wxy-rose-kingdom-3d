@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { PbrMaterialLibrary } from '../materials/PbrMaterialLibrary';
 import type { CollisionWorld } from './CollisionSystem';
 import { addMesh } from './GeometryFactories';
+import { batchStaticMeshes } from './StaticBatcher';
 
 export interface TerrainAndMoatHandle {
   drivewayCurve: THREE.CatmullRomCurve3;
@@ -103,9 +104,12 @@ export function buildTerrainAndMoat(
   riverMesh.receiveShadow = true;
   worldGroup.add(riverMesh);
 
+  const trimBatchGroup = new THREE.Group();
+  worldGroup.add(trimBatchGroup);
+
   // Castle elevated stone plinth & moat
-  addMesh(worldGroup, new THREE.CylinderGeometry(16.8, 18.2, 1.5, 40), mats.stone, 0, 0.75, 0);
-  addMesh(worldGroup, new THREE.CylinderGeometry(17.2, 17.0, 0.35, 40), mats.stoneTrim, 0, 1.55, 0);
+  addMesh(trimBatchGroup, new THREE.CylinderGeometry(16.8, 18.2, 1.5, 40), mats.stone, 0, 0.75, 0);
+  addMesh(trimBatchGroup, new THREE.CylinderGeometry(17.2, 17.0, 0.35, 40), mats.stoneTrim, 0, 1.55, 0);
 
   const moat = new THREE.Mesh(new THREE.RingGeometry(17.2, 22.0, 64), mats.water);
   moat.rotation.x = -Math.PI / 2;
@@ -118,12 +122,13 @@ export function buildTerrainAndMoat(
   moatRim.position.set(0, 0.42, 0);
   moatRim.castShadow = true;
   moatRim.receiveShadow = true;
-  worldGroup.add(moatRim);
+  trimBatchGroup.add(moatRim);
 
   // Graceful 3D White Swans gliding peacefully on the castle moat
   const swans: SwanEntry[] = [];
   [0.42, 2.35].forEach((startAng, si) => {
     const sg = new THREE.Group();
+    sg.userData.__noBatch = true;
     const body = addMesh(sg, new THREE.SphereGeometry(0.55, 14, 12), mats.horseWhite, 0, 0.35, 0);
     body.scale.set(0.85, 0.72, 1.35);
     const neckCurve = new THREE.CatmullRomCurve3([
@@ -178,7 +183,7 @@ export function buildTerrainAndMoat(
   roadGeo.computeVertexNormals();
   const roadMesh = new THREE.Mesh(roadGeo, mats.cobble);
   roadMesh.receiveShadow = true;
-  worldGroup.add(roadMesh);
+  trimBatchGroup.add(roadMesh);
 
   // Continuous low stone parapet walls & carved pillars flanking the curved driveway
   const parapetL: THREE.Vector3[] = [];
@@ -194,13 +199,13 @@ export function buildTerrainAndMoat(
       [1, -1].forEach((side) => {
         const lx = p.x + perp.x * side;
         const lz = p.z + perp.z * side;
-        addMesh(worldGroup, new THREE.BoxGeometry(0.55, 1.25, 0.55), mats.stoneTrim, lx, p.y + 0.55, lz);
+        addMesh(trimBatchGroup, new THREE.BoxGeometry(0.55, 1.25, 0.55), mats.stoneTrim, lx, p.y + 0.55, lz);
         if (idx % 14 === 0) {
-          addMesh(worldGroup, new THREE.CylinderGeometry(0.06, 0.09, 2.3, 8), mats.gold, lx, p.y + 2.3, lz);
-          addMesh(worldGroup, new THREE.OctahedronGeometry(0.26, 0), mats.windowGlow, lx, p.y + 3.55, lz);
-          addMesh(worldGroup, new THREE.ConeGeometry(0.32, 0.32, 6), mats.gold, lx, p.y + 3.88, lz);
+          addMesh(trimBatchGroup, new THREE.CylinderGeometry(0.06, 0.09, 2.3, 8), mats.gold, lx, p.y + 2.3, lz);
+          addMesh(trimBatchGroup, new THREE.OctahedronGeometry(0.26, 0), mats.windowGlow, lx, p.y + 3.55, lz);
+          addMesh(trimBatchGroup, new THREE.ConeGeometry(0.32, 0.32, 6), mats.gold, lx, p.y + 3.88, lz);
         } else {
-          addMesh(worldGroup, new THREE.SphereGeometry(0.24, 10, 8), mats.stoneTrim, lx, p.y + 1.28, lz);
+          addMesh(trimBatchGroup, new THREE.SphereGeometry(0.24, 10, 8), mats.stoneTrim, lx, p.y + 1.28, lz);
         }
       });
     }
@@ -208,8 +213,8 @@ export function buildTerrainAndMoat(
 
   const wallCurveL = new THREE.CatmullRomCurve3(parapetL);
   const wallCurveR = new THREE.CatmullRomCurve3(parapetR);
-  addMesh(worldGroup, new THREE.TubeGeometry(wallCurveL, 48, 0.24, 6, false), mats.stoneTrim, 0, 0, 0);
-  addMesh(worldGroup, new THREE.TubeGeometry(wallCurveR, 48, 0.24, 6, false), mats.stoneTrim, 0, 0, 0);
+  addMesh(trimBatchGroup, new THREE.TubeGeometry(wallCurveL, 48, 0.24, 6, false), mats.stoneTrim, 0, 0, 0);
+  addMesh(trimBatchGroup, new THREE.TubeGeometry(wallCurveR, 48, 0.24, 6, false), mats.stoneTrim, 0, 0, 0);
   collision.addPolyline(parapetL, 0.45);
   collision.addPolyline(parapetR, 0.45);
 
@@ -218,7 +223,7 @@ export function buildTerrainAndMoat(
   gardenRing.rotation.x = -Math.PI / 2;
   gardenRing.position.set(0, 0.08, 4);
   gardenRing.receiveShadow = true;
-  worldGroup.add(gardenRing);
+  trimBatchGroup.add(gardenRing);
 
   // Continuous Cobblestone Town Valley Road + Low Curb Railings over the River Bridge
   const trPts = townRoadCurve.getPoints(48);
@@ -250,7 +255,7 @@ export function buildTerrainAndMoat(
   townRoadGeo.computeVertexNormals();
   const townRoadMesh = new THREE.Mesh(townRoadGeo, mats.cobble);
   townRoadMesh.receiveShadow = true;
-  worldGroup.add(townRoadMesh);
+  trimBatchGroup.add(townRoadMesh);
 
   for (let i = 6; i < trPts.length - 6; i += 8) {
     const p = trPts[i];
@@ -261,10 +266,12 @@ export function buildTerrainAndMoat(
     [-1, 1].forEach((side) => {
       const lx = p.x + perp.x * side;
       const lz = p.z + perp.z * side;
-      addMesh(worldGroup, new THREE.CylinderGeometry(0.06, 0.09, 2.0, 8), mats.gold, lx, p.y + 1.0, lz);
-      addMesh(worldGroup, new THREE.OctahedronGeometry(0.22, 0), mats.crystalGlow, lx, p.y + 2.15, lz);
+      addMesh(trimBatchGroup, new THREE.CylinderGeometry(0.06, 0.09, 2.0, 8), mats.gold, lx, p.y + 1.0, lz);
+      addMesh(trimBatchGroup, new THREE.OctahedronGeometry(0.22, 0), mats.crystalGlow, lx, p.y + 2.15, lz);
     });
   }
+
+  batchStaticMeshes(trimBatchGroup);
 
   return {
     drivewayCurve,

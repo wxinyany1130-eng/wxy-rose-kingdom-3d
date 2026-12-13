@@ -4,6 +4,7 @@ import type {
   CharacterRole,
   ControlMode,
   PlayableRole,
+  QualityMode,
   QuestState,
   RenderMode,
   RoomId,
@@ -23,6 +24,7 @@ export interface HudCallbacks {
   onResetCam: () => void;
   onRenderModeChange: (mode: RenderMode) => void;
   onTimeChange: (time: TimeOfDay) => void;
+  onQualityModeChange: (mode: QualityMode) => void;
   onAutoStrollToggle: (enabled: boolean) => void;
   onAmbientChatToggle: (enabled: boolean) => void;
   onAnimSpeedChange: (speed: number) => void;
@@ -208,6 +210,14 @@ export class HudController {
       });
     });
 
+    document.querySelectorAll<HTMLElement>('#quality-modes button[data-quality]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#quality-modes button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.callbacks.onQualityModeChange(btn.dataset.quality as QualityMode);
+      });
+    });
+
     const speedSlider = document.getElementById('slider-anim-speed') as HTMLInputElement;
     const speedLabel = document.getElementById('anim-speed-label')!;
     speedSlider.addEventListener('input', () => {
@@ -377,9 +387,16 @@ export class HudController {
   }
 
   public setMeshStats(meshCount: number, totalTriangles: number): void {
-    document.getElementById('mesh-stats')!.textContent = `精细部件: ${meshCount}`;
+    document.getElementById('mesh-stats')!.textContent = `渲染批次: ${meshCount}`;
     document.getElementById('tri-stats')!.textContent =
       `三角面片: ${(totalTriangles / 1000).toFixed(1)}k`;
+  }
+
+  public setPerfStats(fps: number, drawCalls: number, dpr: number, modeLabel: string): void {
+    const el = document.getElementById('perf-stats');
+    if (el) {
+      el.textContent = `FPS: ${fps} · Draw Calls: ${drawCalls} · DPR: ${dpr.toFixed(2)} (${modeLabel})`;
+    }
   }
 
   public showToast(msg: string, duration = 3.2): void {

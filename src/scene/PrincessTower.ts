@@ -13,6 +13,7 @@ function buildPrincessOC(
 ): { update: (dt: number, elapsed: number) => void; dispose: () => void } {
   const g = new THREE.Group();
   g.position.set(0.35, roomY + 0.08, 2.05);
+  g.userData.__noBatch = true;
   princessTower.add(g);
 
   const proc = new THREE.Group();
@@ -228,6 +229,7 @@ export function buildPrincessTower(
   pfGeo.translate(1.15, 0, 0);
   const pfMesh = new THREE.Mesh(pfGeo, mats.bannerPink);
   pfMesh.position.set(0, pRoofY + 11.8, 0);
+  pfMesh.userData.__noBatch = true;
   princessTower.add(pfMesh);
   flags.push({ flag: pfMesh });
 
@@ -281,11 +283,13 @@ export function buildPrincessTower(
   const curtainL = makeCurtainMesh(-1);
   curtainL.position.set(-2.25, roomY + 3.0, 2.85);
   curtainL.rotation.y = 0.42;
+  curtainL.userData.__noBatch = true;
   princessTower.add(curtainL);
 
   const curtainR = makeCurtainMesh(1);
   curtainR.position.set(2.25, roomY + 3.0, 2.85);
   curtainR.rotation.y = -0.42;
+  curtainR.userData.__noBatch = true;
   princessTower.add(curtainR);
 
   const princessOC = buildPrincessOC(princessTower, roomY, mats, femaleHeadGeo);

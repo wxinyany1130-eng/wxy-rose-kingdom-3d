@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import type { PbrMaterialLibrary } from '../materials/PbrMaterialLibrary';
 import type { RoomId, SceneZone } from '../types';
-import { createNameplateSprite } from '../characters/FaceAndHeadBuilder';
+import { createContactShadowDisc, createNameplateSprite } from '../characters/FaceAndHeadBuilder';
 import { CollisionWorld } from './CollisionSystem';
 import { addMesh, createGothicArchWall } from './GeometryFactories';
+import { batchStaticMeshes } from './StaticBatcher';
 
 export interface CastleInteriorHandle {
   interiorGroup: THREE.Group;
@@ -13,6 +14,11 @@ export interface CastleInteriorHandle {
   exitPortalPos: THREE.Vector3;
   getRoomAt: (zone: SceneZone, x: number, z: number) => RoomId;
   getRoomDisplayName: (room: RoomId) => string;
+  updateRoomCulling: (
+    room: RoomId,
+    px: number,
+    pz: number
+  ) => { culledRooms: RoomId[]; activeLights: number };
   update: (elapsed: number) => void;
   dispose: () => void;
 }
@@ -50,6 +56,12 @@ export function buildCastleInterior(
   interiorGroup.visible = false;
   parent.add(interiorGroup);
 
+  const hallGroup = new THREE.Group();
+  const queenGroup = new THREE.Group();
+  const dandanGroup = new THREE.Group();
+  const shanshanGroup = new THREE.Group();
+  interiorGroup.add(hallGroup, queenGroup, dandanGroup, shanshanGroup);
+
   const collision = new CollisionWorld('interior');
 
   // Walkable interior rects with generous 3.5m overlap across every doorway so players NEVER snag
@@ -67,6 +79,7 @@ export function buildCastleInterior(
   );
   hallGround.rotation.x = -Math.PI / 2;
   hallGround.position.set(0, -0.08, -4);
+  hallGround.userData.__noBatch = true;
   interiorGroup.add(hallGround);
 
   const addWall = (
@@ -76,7 +89,8 @@ export function buildCastleInterior(
     mat: THREE.Material,
     x: number,
     z: number,
-    ry = 0
+    ry = 0,
+    targetGroup: THREE.Object3D = hallGroup
   ) => {
     const wg = new THREE.Group();
     wg.position.set(x, 0, z);
@@ -84,7 +98,32 @@ export function buildCastleInterior(
     addMesh(wg, new THREE.BoxGeometry(w, h, d), mat, 0, h * 0.5, 0);
     addMesh(wg, new THREE.BoxGeometry(w + 0.08, 0.35, d + 0.08), mats.stoneTrim, 0, 0.18, 0);
     addMesh(wg, new THREE.BoxGeometry(w + 0.14, 0.28, d + 0.14), mats.imperialGold, 0, h - 0.14, 0);
-    interiorGroup.add(wg);
+    targetGroup.add(wg);
+  };
+
+  const addFramedArt = (
+    targetGroup: THREE.Object3D,
+    x: number,
+    y: number,
+    z: number,
+    ry: number,
+    frameMat: THREE.Material,
+    canvasMat: THREE.Material,
+    accentMat: THREE.Material,
+    haloMat: THREE.SpriteMaterial
+  ) => {
+    const fg = new THREE.Group();
+    fg.position.set(x, y, z);
+    fg.rotation.y = ry;
+    addMesh(fg, new THREE.BoxGeometry(2.3, 1.75, 0.12), frameMat, 0, 0, 0);
+    addMesh(fg, new THREE.BoxGeometry(1.92, 1.38, 0.16), canvasMat, 0, 0, 0.02);
+    addMesh(fg, new THREE.OctahedronGeometry(0.28, 0), accentMat, 0, 0, 0.16);
+    const halo = new THREE.Sprite(haloMat);
+    halo.position.set(0, 1.15, 0.25);
+    halo.scale.set(1.9, 1.9, 1);
+    halo.userData.__isEffect = true;
+    fg.add(halo);
+    targetGroup.add(fg);
   };
 
   // Adorable Kuromi-inspired purple-pink plush/figurine helper
@@ -93,7 +132,8 @@ export function buildCastleInterior(
     x: number,
     y: number,
     z: number,
-    ry = 0
+    ry = 0,
+    targetGroup: THREE.Object3D = shanshanGroup
   ) => {
     const kg = new THREE.Group();
     kg.position.set(x, y, z);
@@ -131,7 +171,7 @@ export function buildCastleInterior(
       addMesh(kg, new THREE.SphereGeometry(0.06, 8, 8), mats.kuromiPink, side * 0.31, 1.22, -0.02);
     });
 
-    interiorGroup.add(kg);
+    targetGroup.add(kg);
   };
 
   // Sculpted pastel decorative Egg helper (smooth Lathe egg shell + ribbon + optional face)
@@ -153,7 +193,8 @@ export function buildCastleInterior(
     shellMat: THREE.Material,
     ribbonMat: THREE.Material,
     withFace: boolean,
-    ry = 0
+    ry = 0,
+    targetGroup: THREE.Object3D = dandanGroup
   ) => {
     const eg = new THREE.Group();
     eg.position.set(x, y, z);
@@ -168,7 +209,7 @@ export function buildCastleInterior(
         addMesh(eg, new THREE.SphereGeometry(0.032, 8, 8), mats.rosePink, ex * 1.4, 0.36, 0.23);
       });
     }
-    interiorGroup.add(eg);
+    targetGroup.add(eg);
   };
 
   // Ornate Canopy Bed builder
@@ -179,7 +220,8 @@ export function buildCastleInterior(
     spreadMat: THREE.Material,
     trimMat: THREE.Material,
     canopyMat: THREE.Material,
-    elevatedDais = false
+    elevatedDais = false,
+    targetGroup: THREE.Object3D = queenGroup
   ) => {
     const bed = new THREE.Group();
     bed.position.set(cx, 0.08, cz);
@@ -215,7 +257,11 @@ export function buildCastleInterior(
     addMesh(bed, new THREE.BoxGeometry(4.15, 0.14, 4.26), trimMat, 0, 3.78 + baseLift, 0);
     addMesh(bed, new THREE.ConeGeometry(2.88, 0.98, 4), canopyMat, 0, 4.32 + baseLift, 0, 0, Math.PI / 4, 0);
 
-    interiorGroup.add(bed);
+    const bedAO = createContactShadowDisc(mats.contactShadow, elevatedDais ? 3.4 : 2.95);
+    bedAO.position.y = 0.025;
+    bed.add(bedAO);
+
+    targetGroup.add(bed);
   };
 
   const buildSofaLounge = (
@@ -224,7 +270,8 @@ export function buildCastleInterior(
     yaw: number,
     fabricMat: THREE.Material,
     trimMat: THREE.Material,
-    flowerMat: THREE.Material
+    flowerMat: THREE.Material,
+    targetGroup: THREE.Object3D = hallGroup
   ) => {
     const sg = new THREE.Group();
     sg.position.set(cx, 0.08, cz);
@@ -237,7 +284,7 @@ export function buildCastleInterior(
     addMesh(sg, new THREE.CylinderGeometry(0.12, 0.28, 0.6, 12), trimMat, 0, 0.32, 1.15);
     addMesh(sg, new THREE.CylinderGeometry(0.14, 0.18, 0.24, 12), trimMat, -0.22, 0.82, 1.15);
     addMesh(sg, sharedRoseGeo, flowerMat, -0.22, 1.04, 1.15).scale.setScalar(0.46);
-    interiorGroup.add(sg);
+    targetGroup.add(sg);
   };
 
   const buildVanitySet = (
@@ -245,7 +292,8 @@ export function buildCastleInterior(
     cz: number,
     yaw: number,
     accentMat: THREE.Material,
-    trimMat: THREE.Material
+    trimMat: THREE.Material,
+    targetGroup: THREE.Object3D = dandanGroup
   ) => {
     const vg = new THREE.Group();
     vg.position.set(cx, 0.08, cz);
@@ -262,65 +310,67 @@ export function buildCastleInterior(
     addMesh(vg, new THREE.TorusGeometry(0.75, 0.08, 10, 24), trimMat, 0, 1.85, -0.35);
     addMesh(vg, new THREE.CircleGeometry(0.7, 20), mats.crystalGlow, 0, 1.85, -0.32);
     addMesh(vg, new THREE.CylinderGeometry(0.42, 0.42, 0.48, 14), accentMat, 0, 0.24, 0.85);
-    interiorGroup.add(vg);
+    targetGroup.add(vg);
   };
 
   // =========================================================================
   // 1. 🏛 GRAND CENTRAL ROSE HALL (X: -11..11, Z: -8..13)
   // =========================================================================
-  addMesh(interiorGroup, new THREE.BoxGeometry(22.8, 0.16, 22.0), mats.interiorFloor, 0, 0, 2.5);
-  addMesh(interiorGroup, new THREE.BoxGeometry(5.2, 0.03, 19.8), mats.hallCarpet, 0, 0.095, 2.5);
-  addMesh(interiorGroup, new THREE.BoxGeometry(5.45, 0.02, 20.0), mats.imperialGold, 0, 0.088, 2.5);
-  addMesh(interiorGroup, new THREE.BoxGeometry(21.6, 0.03, 3.6), mats.hallCarpet, 0, 0.096, 3.0);
-  addMesh(interiorGroup, new THREE.BoxGeometry(21.8, 0.02, 3.85), mats.imperialGold, 0, 0.089, 3.0);
+  addMesh(hallGroup, new THREE.BoxGeometry(22.8, 0.16, 22.0), mats.interiorFloor, 0, 0, 2.5);
+  addMesh(hallGroup, new THREE.BoxGeometry(5.2, 0.03, 19.8), mats.hallCarpet, 0, 0.095, 2.5);
+  addMesh(hallGroup, new THREE.BoxGeometry(5.45, 0.02, 20.0), mats.imperialGold, 0, 0.088, 2.5);
+  addMesh(hallGroup, new THREE.BoxGeometry(21.6, 0.03, 3.6), mats.hallCarpet, 0, 0.096, 3.0);
+  addMesh(hallGroup, new THREE.BoxGeometry(21.8, 0.02, 3.85), mats.imperialGold, 0, 0.089, 3.0);
 
   // Hall Cutaway South Balustrade + Open Low-Profile Glowing Floor Exit Portal
-  addWall(7.8, 1.15, 0.55, mats.stoneTrim, -7.2, 13.1);
-  addWall(7.8, 1.15, 0.55, mats.stoneTrim, 7.2, 13.1);
+  addWall(7.8, 1.15, 0.55, mats.stoneTrim, -7.2, 13.1, 0, hallGroup);
+  addWall(7.8, 1.15, 0.55, mats.stoneTrim, 7.2, 13.1, 0, hallGroup);
 
   const exitPortalPos = new THREE.Vector3(0, 0.08, 11.4);
   const exitPadRing = new THREE.Mesh(new THREE.RingGeometry(1.45, 2.05, 32), mats.portalGlow);
   exitPadRing.rotation.x = -Math.PI / 2;
   exitPadRing.position.set(0, 0.12, 11.4);
   exitPadRing.userData.__isEffect = true;
-  interiorGroup.add(exitPadRing);
+  exitPadRing.userData.__noBatch = true;
+  hallGroup.add(exitPadRing);
   const exitPortalVeil = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.08, 10, 32), mats.imperialGold);
   exitPortalVeil.rotation.x = Math.PI / 2;
   exitPortalVeil.position.set(0, 0.15, 11.4);
   exitPortalVeil.userData.__isEffect = true;
-  interiorGroup.add(exitPortalVeil);
+  exitPortalVeil.userData.__noBatch = true;
+  hallGroup.add(exitPortalVeil);
   [-2.6, 2.6].forEach((px) => {
-    addMesh(interiorGroup, new THREE.CylinderGeometry(0.18, 0.24, 1.9, 12), mats.stoneTrim, px, 1.0, 12.6);
-    addMesh(interiorGroup, new THREE.OctahedronGeometry(0.24, 0), mats.crystalGlow, px, 2.15, 12.6);
+    addMesh(hallGroup, new THREE.CylinderGeometry(0.18, 0.24, 1.9, 12), mats.stoneTrim, px, 1.0, 12.6);
+    addMesh(hallGroup, new THREE.OctahedronGeometry(0.24, 0), mats.crystalGlow, px, 2.15, 12.6);
   });
   const exitSign = createNameplateSprite('🌹 走到此光环 / 按E返回花园', 'rgba(46, 105, 58, 0.88)');
   exitSign.position.set(0, 2.75, 12.6);
-  interiorGroup.add(exitSign);
+  hallGroup.add(exitSign);
   nameplates.push(exitSign);
 
-  // Wide 5.0m Open Arched Doorways to All 3 Couple Suites
-  addWall(8.5, 8.2, 0.75, mats.wallImperialGold, -7.05, -8.0);
-  addWall(8.5, 8.2, 0.75, mats.wallImperialGold, 7.05, -8.0);
-  addMesh(interiorGroup, createGothicArchWall(5.8, 8.2, 5.0, 6.0, 0.85), mats.imperialGold, 0, 0.08, -8.0);
+  // Wide 5.0m Open Arched Doorways to All 3 Couple Suites (attached to hallGroup so portals never open into void)
+  addWall(8.5, 8.2, 0.75, mats.wallImperialGold, -7.05, -8.0, 0, hallGroup);
+  addWall(8.5, 8.2, 0.75, mats.wallImperialGold, 7.05, -8.0, 0, hallGroup);
+  addMesh(hallGroup, createGothicArchWall(5.8, 8.2, 5.0, 6.0, 0.85), mats.imperialGold, 0, 0.08, -8.0);
   const northSign = createNameplateSprite('👑 女王 & 黄尚泽 皇室套房', 'rgba(122, 16, 38, 0.92)');
   northSign.position.set(0, 6.85, -7.2);
-  interiorGroup.add(northSign);
+  hallGroup.add(northSign);
   nameplates.push(northSign);
 
-  addWall(8.6, 8.2, 0.75, mats.wallPink, -11.0, -4.0, Math.PI / 2);
-  addWall(8.2, 8.2, 0.75, mats.wallPink, -11.0, 9.6, Math.PI / 2);
-  addMesh(interiorGroup, createGothicArchWall(5.8, 8.2, 5.0, 6.0, 0.85), mats.roseGold, -11.0, 0.08, 3.0, 0, Math.PI / 2, 0);
+  addWall(8.6, 8.2, 0.75, mats.wallPink, -11.0, -4.0, Math.PI / 2, hallGroup);
+  addWall(8.2, 8.2, 0.75, mats.wallPink, -11.0, 9.6, Math.PI / 2, hallGroup);
+  addMesh(hallGroup, createGothicArchWall(5.8, 8.2, 5.0, 6.0, 0.85), mats.roseGold, -11.0, 0.08, 3.0, 0, Math.PI / 2, 0);
   const westSign = createNameplateSprite('🌸 蛋蛋 & 潘文鑫 花蛋房', 'rgba(186, 78, 122, 0.92)');
   westSign.position.set(-10.1, 6.85, 3.0);
-  interiorGroup.add(westSign);
+  hallGroup.add(westSign);
   nameplates.push(westSign);
 
-  addWall(8.6, 8.2, 0.75, mats.wallKuromiPink, 11.0, -4.0, Math.PI / 2);
-  addWall(8.2, 8.2, 0.75, mats.wallKuromiPink, 11.0, 9.6, Math.PI / 2);
-  addMesh(interiorGroup, createGothicArchWall(5.8, 8.2, 5.0, 6.0, 0.85), mats.kuromiPurple, 11.0, 0.08, 3.0, 0, Math.PI / 2, 0);
+  addWall(8.6, 8.2, 0.75, mats.wallKuromiPink, 11.0, -4.0, Math.PI / 2, hallGroup);
+  addWall(8.2, 8.2, 0.75, mats.wallKuromiPink, 11.0, 9.6, Math.PI / 2, hallGroup);
+  addMesh(hallGroup, createGothicArchWall(5.8, 8.2, 5.0, 6.0, 0.85), mats.kuromiPurple, 11.0, 0.08, 3.0, 0, Math.PI / 2, 0);
   const eastSign = createNameplateSprite('💎 珊珊 & 金王子 库洛米房', 'rgba(116, 58, 178, 0.92)');
   eastSign.position.set(10.1, 6.85, 3.0);
-  interiorGroup.add(eastSign);
+  hallGroup.add(eastSign);
   nameplates.push(eastSign);
 
   [
@@ -329,15 +379,16 @@ export function buildCastleInterior(
     [-7.8, 9.4],
     [7.8, 9.4],
   ].forEach(([cx, cz]) => {
-    addMesh(interiorGroup, new THREE.CylinderGeometry(0.65, 0.75, 0.65, 16), mats.stoneTrim, cx, 0.4, cz);
-    addMesh(interiorGroup, new THREE.CylinderGeometry(0.48, 0.54, 7.6, 16), mats.marble, cx, 4.4, cz);
-    addMesh(interiorGroup, new THREE.TorusGeometry(0.6, 0.09, 8, 18), mats.imperialGold, cx, 7.9, cz, Math.PI / 2, 0, 0);
+    addMesh(hallGroup, new THREE.CylinderGeometry(0.65, 0.75, 0.65, 16), mats.stoneTrim, cx, 0.4, cz);
+    addMesh(hallGroup, new THREE.CylinderGeometry(0.48, 0.54, 7.6, 16), mats.marble, cx, 4.4, cz);
+    addMesh(hallGroup, new THREE.TorusGeometry(0.6, 0.09, 8, 18), mats.imperialGold, cx, 7.9, cz, Math.PI / 2, 0, 0);
     collision.addCircle(cx, cz, 0.85);
   });
 
   // Grand Crystal Chandelier & 1 Hall PointLight
   const chandelier = new THREE.Group();
   chandelier.position.set(0, 8.6, 2.2);
+  chandelier.userData.__noBatch = true;
   addMesh(chandelier, new THREE.CylinderGeometry(0.06, 0.06, 1.8, 8), mats.imperialGold, 0, 1.1, 0);
   addMesh(chandelier, new THREE.TorusGeometry(2.1, 0.09, 10, 28), mats.imperialGold, 0, 0, 0, Math.PI / 2, 0, 0);
   addMesh(chandelier, new THREE.TorusGeometry(1.25, 0.07, 8, 22), mats.imperialGold, 0, -0.65, 0, Math.PI / 2, 0, 0);
@@ -345,10 +396,15 @@ export function buildCastleInterior(
     const a = (i / 8) * Math.PI * 2;
     addMesh(chandelier, new THREE.OctahedronGeometry(0.22, 0), mats.crystalGlow, Math.cos(a) * 2.1, 0.25, Math.sin(a) * 2.1);
   }
+  const hallHalo = new THREE.Sprite(mats.glowHaloGold);
+  hallHalo.position.set(0, 0, 0);
+  hallHalo.scale.set(5.2, 5.2, 1);
+  hallHalo.userData.__isEffect = true;
+  chandelier.add(hallHalo);
   const hallLight = new THREE.PointLight(0xffdca8, 1.75, 48, 1.3);
   hallLight.position.set(0, -0.4, 0);
   chandelier.add(hallLight);
-  interiorGroup.add(chandelier);
+  hallGroup.add(chandelier);
 
   // Fireplace (-5.8, -7.0)
   const fireplace = new THREE.Group();
@@ -357,8 +413,9 @@ export function buildCastleInterior(
   addMesh(fireplace, new THREE.BoxGeometry(1.8, 1.45, 0.72), mats.woodDark, 0, 0.72, 0.28);
   const emberMesh = addMesh(fireplace, new THREE.DodecahedronGeometry(0.48, 1), mats.crystalGlow, 0, 0.42, 0.35);
   emberMesh.scale.set(1.5, 0.65, 0.8);
+  emberMesh.userData.__noBatch = true;
   addMesh(fireplace, new THREE.BoxGeometry(3.5, 0.22, 1.35), mats.imperialGold, 0, 3.15, 0.08);
-  interiorGroup.add(fireplace);
+  hallGroup.add(fireplace);
   collision.addBoxObstacle(-7.5, -4.1, -7.6, -5.9);
 
   // Playable Grand Piano (+5.8, -4.6)
@@ -378,11 +435,14 @@ export function buildCastleInterior(
     addMesh(piano, new THREE.CylinderGeometry(0.08, 0.06, 0.65, 8), mats.imperialGold, lx, 0.32, lz);
   });
   addMesh(piano, new THREE.BoxGeometry(1.4, 0.5, 0.55), mats.hallCarpet, 0, 0.25, 1.5);
+  const pianoAO = createContactShadowDisc(mats.contactShadow, 1.9);
+  pianoAO.position.y = 0.02;
+  piano.add(pianoAO);
   const pianoLabel = createNameplateSprite('🎹 弹奏玫瑰大钢琴', 'rgba(130, 50, 90, 0.86)');
   pianoLabel.position.set(0, 2.55, 0);
   piano.add(pianoLabel);
   nameplates.push(pianoLabel);
-  interiorGroup.add(piano);
+  hallGroup.add(piano);
   collision.addBoxObstacle(4.1, 7.5, -6.0, -3.0);
 
   // Royal Board-Game & Tea Table (-5.8, +6.6)
@@ -402,45 +462,49 @@ export function buildCastleInterior(
   gameTableLabel.position.set(0, 2.35, 0);
   gameTable.add(gameTableLabel);
   nameplates.push(gameTableLabel);
-  interiorGroup.add(gameTable);
+  hallGroup.add(gameTable);
   collision.addCircle(-5.8, 6.6, 2.2);
 
-  buildSofaLounge(5.8, 6.6, -2.55, mats.hallCarpet, mats.imperialGold, mats.roseRed);
+  buildSofaLounge(5.8, 6.6, -2.55, mats.hallCarpet, mats.imperialGold, mats.roseRed, hallGroup);
   collision.addBoxObstacle(4.1, 7.6, 5.0, 8.2);
 
   // =========================================================================
   // 2. 👑 WXY QUEEN & SHANGZE IMPERIAL PALACE SUITE (金碧辉煌威武霸气)
   // =========================================================================
-  addMesh(interiorGroup, new THREE.BoxGeometry(20.6, 0.16, 15.4), mats.interiorFloor, 0, 0, -15.6);
-  addMesh(interiorGroup, new THREE.BoxGeometry(11.6, 0.03, 9.6), mats.imperialRed, 0, 0.095, -14.8);
-  addMesh(interiorGroup, new THREE.BoxGeometry(12.2, 0.022, 10.2), mats.imperialGold, 0, 0.088, -14.8);
+  addMesh(queenGroup, new THREE.BoxGeometry(20.6, 0.16, 15.4), mats.interiorFloor, 0, 0, -15.6);
+  addMesh(queenGroup, new THREE.BoxGeometry(11.6, 0.03, 9.6), mats.imperialRed, 0, 0.095, -14.8);
+  addMesh(queenGroup, new THREE.BoxGeometry(12.2, 0.022, 10.2), mats.imperialGold, 0, 0.088, -14.8);
 
-  addWall(20.6, 8.2, 0.65, mats.wallImperialGold, 0, -23.1);
-  addWall(15.4, 8.2, 0.65, mats.wallImperialGold, -10.1, -15.6, Math.PI / 2);
-  addWall(15.4, 8.2, 0.65, mats.wallImperialGold, 10.1, -15.6, Math.PI / 2);
+  addWall(20.6, 8.2, 0.65, mats.wallImperialGold, 0, -23.1, 0, queenGroup);
+  addWall(15.4, 8.2, 0.65, mats.wallImperialGold, -10.1, -15.6, Math.PI / 2, queenGroup);
+  addWall(15.4, 8.2, 0.65, mats.wallImperialGold, 10.1, -15.6, Math.PI / 2, queenGroup);
 
-  // Gilded Imperial Fluted Pilasters & Hanging Golden Crest
   [-6.6, 6.6].forEach((px) => {
-    addMesh(interiorGroup, new THREE.CylinderGeometry(0.28, 0.34, 7.9, 12), mats.imperialGold, px, 4.0, -22.6);
+    addMesh(queenGroup, new THREE.CylinderGeometry(0.28, 0.34, 7.9, 12), mats.imperialGold, px, 4.0, -22.6);
   });
-  addMesh(interiorGroup, new THREE.CylinderGeometry(1.55, 1.55, 0.22, 24), mats.windowGlow, 0, 5.8, -22.75, Math.PI / 2, 0, 0);
-  addMesh(interiorGroup, new THREE.TorusGeometry(1.62, 0.14, 8, 24), mats.imperialGold, 0, 5.8, -22.72);
-  // Suspended Imperial Chandelier Ring (no extra PointLight beyond suite's 1 light)
-  addMesh(interiorGroup, new THREE.TorusGeometry(1.65, 0.09, 8, 24), mats.imperialGold, 0, 7.6, -15.2, Math.PI / 2, 0, 0);
+  [-4.1, 4.1].forEach((ax) => {
+    addFramedArt(queenGroup, ax, 4.4, -22.68, 0, mats.imperialGold, mats.imperialRed, mats.rosePink, mats.glowHaloGold);
+  });
+  addMesh(queenGroup, new THREE.CylinderGeometry(1.55, 1.55, 0.22, 24), mats.windowGlow, 0, 5.8, -22.75, Math.PI / 2, 0, 0);
+  addMesh(queenGroup, new THREE.TorusGeometry(1.62, 0.14, 8, 24), mats.imperialGold, 0, 5.8, -22.72);
+  addMesh(queenGroup, new THREE.TorusGeometry(1.65, 0.09, 8, 24), mats.imperialGold, 0, 7.6, -15.2, Math.PI / 2, 0, 0);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
-    addMesh(interiorGroup, new THREE.OctahedronGeometry(0.18, 0), mats.crystalGlow, Math.cos(a) * 1.65, 7.8, -15.2 + Math.sin(a) * 1.65);
+    addMesh(queenGroup, new THREE.OctahedronGeometry(0.18, 0), mats.crystalGlow, Math.cos(a) * 1.65, 7.8, -15.2 + Math.sin(a) * 1.65);
   }
+  const queenHalo = new THREE.Sprite(mats.glowHaloGold);
+  queenHalo.position.set(0, 7.5, -15.2);
+  queenHalo.scale.set(4.5, 4.5, 1);
+  queenHalo.userData.__isEffect = true;
+  queenGroup.add(queenHalo);
 
   const queenLight = new THREE.PointLight(0xffd292, 1.15, 28, 1.35);
   queenLight.position.set(0, 7.0, -15.2);
-  interiorGroup.add(queenLight);
+  queenGroup.add(queenLight);
 
-  // Elevated Imperial Canopy Bed on Golden Dais
-  buildCanopyBed(0, -20.0, 0, mats.imperialRed, mats.imperialGold, mats.queenCape, true);
+  buildCanopyBed(0, -20.0, 0, mats.imperialRed, mats.imperialGold, mats.queenCape, true, queenGroup);
   collision.addBoxObstacle(-2.7, 2.7, -22.5, -17.3);
 
-  // Twin Gilded Guardian Lions flanking entrance
   [-4.4, 4.4].forEach((lx) => {
     const lion = new THREE.Group();
     lion.position.set(lx, 0.08, -10.3);
@@ -451,11 +515,10 @@ export function buildCastleInterior(
     addMesh(lion, new THREE.TorusGeometry(0.3, 0.1, 8, 14), mats.imperialGold, 0, 1.48, 0.05);
     addMesh(lion, new THREE.OctahedronGeometry(0.06, 0), mats.jewelRuby, -0.1, 1.54, 0.42);
     addMesh(lion, new THREE.OctahedronGeometry(0.06, 0), mats.jewelRuby, 0.1, 1.54, 0.42);
-    interiorGroup.add(lion);
+    queenGroup.add(lion);
     collision.addCircle(lx, -10.3, 0.78);
   });
 
-  // Imperial Twin Thrones (帝王双人鎏金宝座) + Crossed Sword Wall Crest on West side
   const thrones = new THREE.Group();
   thrones.position.set(-7.3, 0.08, -14.8);
   thrones.rotation.y = Math.PI / 2;
@@ -467,13 +530,14 @@ export function buildCastleInterior(
     addMesh(thrones, new THREE.BoxGeometry(0.22, 0.78, 1.25), mats.imperialGold, tx + 0.65, 0.65, 0);
     addMesh(thrones, new THREE.OctahedronGeometry(0.14, 0), mats.jewelRuby, tx, 2.86, -0.5);
   });
-  // Crossed golden swords crest behind thrones
+  const thronesAO = createContactShadowDisc(mats.contactShadow, 2.35);
+  thronesAO.position.y = 0.02;
+  thrones.add(thronesAO);
   addMesh(thrones, new THREE.BoxGeometry(0.12, 2.2, 0.12), mats.imperialGold, 0, 3.7, -2.3, 0, 0, 0.55);
   addMesh(thrones, new THREE.BoxGeometry(0.12, 2.2, 0.12), mats.imperialGold, 0, 3.7, -2.3, 0, 0, -0.55);
-  interiorGroup.add(thrones);
+  queenGroup.add(thrones);
   collision.addBoxObstacle(-8.8, -5.8, -17.0, -12.6);
 
-  // Grand Imperial Desk + Golden Globe + Candelabra on East side
   const desk = new THREE.Group();
   desk.position.set(7.0, 0.08, -14.8);
   desk.rotation.y = -Math.PI / 2;
@@ -486,75 +550,71 @@ export function buildCastleInterior(
   addMesh(desk, new THREE.CylinderGeometry(0.06, 0.14, 0.55, 8), mats.imperialGold, 0.9, 1.46, 0);
   addMesh(desk, new THREE.OctahedronGeometry(0.12, 0), mats.crystalGlow, 0.9, 1.82, 0);
   addMesh(desk, new THREE.BoxGeometry(1.2, 0.55, 0.9), mats.imperialRed, 0, 0.42, 1.25);
-  interiorGroup.add(desk);
+  queenGroup.add(desk);
   collision.addBoxObstacle(5.4, 8.8, -16.8, -12.8);
 
-  // Imperial Treasury & Wardrobe Cabinets
-  addMesh(interiorGroup, new THREE.BoxGeometry(2.6, 3.6, 1.3), mats.woodDark, 7.6, 1.88, -20.5);
-  addMesh(interiorGroup, new THREE.BoxGeometry(2.35, 3.2, 0.1), mats.imperialGold, 7.6, 1.88, -19.82);
-  addMesh(interiorGroup, new THREE.OctahedronGeometry(0.24, 0), mats.jewelRuby, 7.1, 2.2, -19.72);
-  addMesh(interiorGroup, new THREE.OctahedronGeometry(0.24, 0), mats.jewelSapphire, 8.1, 2.2, -19.72);
+  addMesh(queenGroup, new THREE.BoxGeometry(2.6, 3.6, 1.3), mats.woodDark, 7.6, 1.88, -20.5);
+  addMesh(queenGroup, new THREE.BoxGeometry(2.35, 3.2, 0.1), mats.imperialGold, 7.6, 1.88, -19.82);
+  addMesh(queenGroup, new THREE.OctahedronGeometry(0.24, 0), mats.jewelRuby, 7.1, 2.2, -19.72);
+  addMesh(queenGroup, new THREE.OctahedronGeometry(0.24, 0), mats.jewelSapphire, 8.1, 2.2, -19.72);
   collision.addBoxObstacle(6.0, 9.2, -21.6, -19.4);
 
-  addMesh(interiorGroup, new THREE.BoxGeometry(2.6, 3.6, 1.3), mats.imperialRed, -7.6, 1.88, -20.5);
-  addMesh(interiorGroup, new THREE.BoxGeometry(2.35, 3.2, 0.1), mats.imperialGold, -7.6, 1.88, -19.82);
+  addMesh(queenGroup, new THREE.BoxGeometry(2.6, 3.6, 1.3), mats.imperialRed, -7.6, 1.88, -20.5);
+  addMesh(queenGroup, new THREE.BoxGeometry(2.35, 3.2, 0.1), mats.imperialGold, -7.6, 1.88, -19.82);
   collision.addBoxObstacle(-9.2, -6.0, -21.6, -19.4);
 
   // =========================================================================
   // 3. 🌸 DANDAN & WENXING ETHEREAL FLORAL EGG SUITE (蛋蛋&文鑫唯美花蛋房)
   // =========================================================================
-  addMesh(interiorGroup, new THREE.BoxGeometry(16.4, 0.16, 18.4), mats.interiorFloor, -19.1, 0, 2.0);
-  addMesh(interiorGroup, new THREE.CylinderGeometry(5.1, 5.1, 0.03, 32), mats.pinkCarpet, -19.0, 0.095, 2.0);
-  addMesh(interiorGroup, new THREE.TorusGeometry(5.12, 0.08, 8, 36), mats.jewelPearl, -19.0, 0.12, 2.0, Math.PI / 2, 0, 0);
+  addMesh(dandanGroup, new THREE.BoxGeometry(16.4, 0.16, 18.4), mats.interiorFloor, -19.1, 0, 2.0);
+  addMesh(dandanGroup, new THREE.CylinderGeometry(5.1, 5.1, 0.03, 32), mats.pinkCarpet, -19.0, 0.095, 2.0);
+  addMesh(dandanGroup, new THREE.TorusGeometry(5.12, 0.08, 8, 36), mats.jewelPearl, -19.0, 0.12, 2.0, Math.PI / 2, 0, 0);
 
-  addWall(16.4, 8.2, 0.65, mats.wallPink, -19.1, -7.0);
-  addWall(18.4, 8.2, 0.65, mats.wallPink, -27.1, 2.0, Math.PI / 2);
-  addWall(16.4, 1.25, 0.55, mats.stoneTrim, -19.1, 10.9);
+  addWall(16.4, 8.2, 0.65, mats.wallPink, -19.1, -7.0, 0, dandanGroup);
+  addWall(18.4, 8.2, 0.65, mats.wallPink, -27.1, 2.0, Math.PI / 2, dandanGroup);
+  addWall(16.4, 1.25, 0.55, mats.stoneTrim, -19.1, 10.9, 0, dandanGroup);
 
-  addMesh(interiorGroup, new THREE.CylinderGeometry(1.25, 1.25, 0.22, 22), mats.windowGlow, -26.75, 5.4, 2.2, 0, 0, Math.PI / 2);
+  addMesh(dandanGroup, new THREE.CylinderGeometry(1.25, 1.25, 0.22, 22), mats.windowGlow, -26.75, 5.4, 2.2, 0, 0, Math.PI / 2);
+  addFramedArt(dandanGroup, -26.68, 4.3, -2.5, Math.PI / 2, mats.roseGold, mats.eggCream, mats.rosePink, mats.glowHaloPink);
+  addFramedArt(dandanGroup, -26.68, 4.3, 6.5, Math.PI / 2, mats.roseGold, mats.eggMint, mats.roseRed, mats.glowHaloPink);
   const dandanLight = new THREE.PointLight(0xffcde2, 1.05, 24, 1.4);
   dandanLight.position.set(-19.0, 6.8, 2.0);
-  interiorGroup.add(dandanLight);
+  dandanGroup.add(dandanLight);
 
-  buildCanopyBed(-23.8, -1.8, Math.PI / 2, mats.dandanGown, mats.roseGold, mats.queenCape);
+  buildCanopyBed(-23.8, -1.8, Math.PI / 2, mats.dandanGown, mats.roseGold, mats.queenCape, false, dandanGroup);
   collision.addBoxObstacle(-26.3, -21.4, -4.3, 0.7);
 
-  // Ethereal Floral Vines & Blossoms framing the bed & suite corners
   [
     [-25.6, -5.8],
     [-25.6, 9.6],
     [-13.0, -5.8],
   ].forEach(([fx, fz]) => {
-    addMesh(interiorGroup, new THREE.CylinderGeometry(0.28, 0.36, 0.95, 12), mats.jewelPearl, fx, 0.55, fz);
-    addMesh(interiorGroup, new THREE.SphereGeometry(0.55, 10, 8), mats.blossom, fx, 1.25, fz);
-    addMesh(interiorGroup, sharedRoseGeo, mats.rosePink, fx - 0.18, 1.62, fz + 0.15).scale.setScalar(0.65);
-    addMesh(interiorGroup, sharedRoseGeo, mats.roseRed, fx + 0.2, 1.55, fz - 0.12).scale.setScalar(0.55);
+    addMesh(dandanGroup, new THREE.CylinderGeometry(0.28, 0.36, 0.95, 12), mats.jewelPearl, fx, 0.55, fz);
+    addMesh(dandanGroup, new THREE.SphereGeometry(0.55, 10, 8), mats.blossom, fx, 1.25, fz);
+    addMesh(dandanGroup, sharedRoseGeo, mats.rosePink, fx - 0.18, 1.62, fz + 0.15).scale.setScalar(0.65);
+    addMesh(dandanGroup, sharedRoseGeo, mats.roseRed, fx + 0.2, 1.55, fz - 0.12).scale.setScalar(0.55);
     collision.addCircle(fx, fz, 0.62);
   });
 
-  // Woven Golden Egg Nest Basket next to bed + 3 Cute Painted Eggs
   const nest = new THREE.Group();
   nest.position.set(-22.8, 0.08, 2.2);
   addMesh(nest, new THREE.TorusGeometry(0.68, 0.22, 10, 20), mats.strawHat, 0, 0.22, 0, Math.PI / 2, 0, 0);
   addMesh(nest, new THREE.CylinderGeometry(0.62, 0.52, 0.18, 16), mats.strawHat, 0, 0.1, 0);
-  interiorGroup.add(nest);
-  buildCuteEgg(0.75, -23.05, 0.24, 2.05, mats.eggCream, mats.rosePink, true, 0.4);
-  buildCuteEgg(0.7, -22.5, 0.24, 2.15, mats.eggMint, mats.eggGold, false, -0.3);
-  buildCuteEgg(0.66, -22.82, 0.24, 2.48, mats.eggLilac, mats.rosePink, true, 0.1);
+  dandanGroup.add(nest);
+  buildCuteEgg(0.75, -23.05, 0.24, 2.05, mats.eggCream, mats.rosePink, true, 0.4, dandanGroup);
+  buildCuteEgg(0.7, -22.5, 0.24, 2.15, mats.eggMint, mats.eggGold, false, -0.3, dandanGroup);
+  buildCuteEgg(0.66, -22.82, 0.24, 2.48, mats.eggLilac, mats.rosePink, true, 0.1, dandanGroup);
   collision.addCircle(-22.8, 2.2, 0.85);
 
-  // Floral Sofa + Glass Flower Tea Table + Giant Smiling Egg Cushion + Table Egg
-  buildSofaLounge(-17.4, -4.5, 0, mats.dandanGown, mats.roseGold, mats.rosePink);
-  buildCuteEgg(1.1, -17.4, 0.56, -4.95, mats.eggCream, mats.rosePink, true, 0);
-  buildCuteEgg(0.62, -17.0, 0.78, -3.35, mats.eggSky, mats.eggGold, true, -0.2);
+  buildSofaLounge(-17.4, -4.5, 0, mats.dandanGown, mats.roseGold, mats.rosePink, dandanGroup);
+  buildCuteEgg(1.1, -17.4, 0.56, -4.95, mats.eggCream, mats.rosePink, true, 0, dandanGroup);
+  buildCuteEgg(0.62, -17.0, 0.78, -3.35, mats.eggSky, mats.eggGold, true, -0.2, dandanGroup);
   collision.addBoxObstacle(-19.6, -15.2, -6.2, -2.8);
 
-  // Floral Vanity & Pearl-Gold Egg on Vanity
-  buildVanitySet(-23.8, 6.6, Math.PI / 2, mats.pinkCarpet, mats.roseGold);
-  buildCuteEgg(0.54, -23.5, 1.07, 6.1, mats.eggMint, mats.rosePink, true, Math.PI / 2);
+  buildVanitySet(-23.8, 6.6, Math.PI / 2, mats.pinkCarpet, mats.roseGold, dandanGroup);
+  buildCuteEgg(0.54, -23.5, 1.07, 6.1, mats.eggMint, mats.rosePink, true, Math.PI / 2, dandanGroup);
   collision.addBoxObstacle(-26.2, -21.4, 4.7, 8.6);
 
-  // Romantic Artist Easel & Flower Stand (-16.2, +8.8)
   const easel = new THREE.Group();
   easel.position.set(-16.2, 0.08, 8.8);
   easel.rotation.y = Math.PI * 0.85;
@@ -563,50 +623,48 @@ export function buildCastleInterior(
   addMesh(easel, new THREE.CylinderGeometry(0.05, 0.05, 2.35, 8), mats.woodDark, 0, 1.1, -0.5, -0.35, 0, 0);
   addMesh(easel, new THREE.BoxGeometry(1.35, 1.1, 0.08), mats.eggCream, 0, 1.55, 0.12, -0.15, 0, 0);
   addMesh(easel, sharedRoseGeo, mats.rosePink, 0, 1.55, 0.2).scale.setScalar(0.75);
-  interiorGroup.add(easel);
+  dandanGroup.add(easel);
   collision.addBoxObstacle(-17.8, -14.6, 7.6, 10.0);
 
   // =========================================================================
   // 4. 💎 SHANSHAN & JIN PURPLE-PINK KUROMI SUITE (珊珊&金王子紫粉库洛米房)
   // =========================================================================
-  addMesh(interiorGroup, new THREE.BoxGeometry(16.4, 0.16, 18.4), mats.interiorFloor, 19.1, 0, 2.0);
-  addMesh(interiorGroup, new THREE.CylinderGeometry(5.1, 5.1, 0.03, 32), mats.kuromiCarpet, 19.0, 0.095, 2.0);
-  addMesh(interiorGroup, new THREE.TorusGeometry(5.12, 0.08, 8, 36), mats.kuromiPink, 19.0, 0.12, 2.0, Math.PI / 2, 0, 0);
+  addMesh(shanshanGroup, new THREE.BoxGeometry(16.4, 0.16, 18.4), mats.interiorFloor, 19.1, 0, 2.0);
+  addMesh(shanshanGroup, new THREE.CylinderGeometry(5.1, 5.1, 0.03, 32), mats.kuromiCarpet, 19.0, 0.095, 2.0);
+  addMesh(shanshanGroup, new THREE.TorusGeometry(5.12, 0.08, 8, 36), mats.kuromiPink, 19.0, 0.12, 2.0, Math.PI / 2, 0, 0);
 
-  addWall(16.4, 8.2, 0.65, mats.wallKuromiPink, 19.1, -7.0);
-  addWall(18.4, 8.2, 0.65, mats.wallKuromiPink, 27.1, 2.0, Math.PI / 2);
-  addWall(16.4, 1.25, 0.55, mats.stoneTrim, 19.1, 10.9);
+  addWall(16.4, 8.2, 0.65, mats.wallKuromiPink, 19.1, -7.0, 0, shanshanGroup);
+  addWall(18.4, 8.2, 0.65, mats.wallKuromiPink, 27.1, 2.0, Math.PI / 2, shanshanGroup);
+  addWall(16.4, 1.25, 0.55, mats.stoneTrim, 19.1, 10.9, 0, shanshanGroup);
 
-  addMesh(interiorGroup, new THREE.CylinderGeometry(1.25, 1.25, 0.22, 22), mats.kuromiPink, 26.75, 5.4, 2.2, 0, 0, Math.PI / 2);
+  addMesh(shanshanGroup, new THREE.CylinderGeometry(1.25, 1.25, 0.22, 22), mats.kuromiPink, 26.75, 5.4, 2.2, 0, 0, Math.PI / 2);
+  addFramedArt(shanshanGroup, 26.68, 4.3, -2.5, -Math.PI / 2, mats.kuromiBlack, mats.kuromiPurple, mats.kuromiPink, mats.glowHaloPink);
+  addFramedArt(shanshanGroup, 26.68, 4.3, 6.5, -Math.PI / 2, mats.kuromiBlack, mats.kuromiPink, mats.imperialGold, mats.glowHaloPink);
   const shanshanLight = new THREE.PointLight(0xedb8ff, 1.1, 24, 1.4);
   shanshanLight.position.set(19.0, 6.8, 2.0);
-  interiorGroup.add(shanshanLight);
+  shanshanGroup.add(shanshanLight);
 
-  buildCanopyBed(23.8, -1.8, -Math.PI / 2, mats.kuromiPurple, mats.kuromiPink, mats.shanshanCape);
+  buildCanopyBed(23.8, -1.8, -Math.PI / 2, mats.kuromiPurple, mats.kuromiPink, mats.shanshanCape, false, shanshanGroup);
   collision.addBoxObstacle(21.4, 26.3, -4.3, 0.7);
 
-  // 2 Kuromi Plushies on the Purple-Pink Canopy Bed Pillows
-  buildKuromiPlush(0.78, 24.4, 0.96, -2.72, -Math.PI / 2);
-  buildKuromiPlush(0.78, 24.4, 0.96, -0.88, -Math.PI / 2);
+  buildKuromiPlush(0.78, 24.4, 0.96, -2.72, -Math.PI / 2, shanshanGroup);
+  buildKuromiPlush(0.78, 24.4, 0.96, -0.88, -Math.PI / 2, shanshanGroup);
 
-  // Purple-Pink Kuromi Heart Lounge Sofa + 1 Large Huggable Kuromi Plush
-  buildSofaLounge(17.4, -4.5, 0, mats.kuromiPurple, mats.kuromiPink, mats.rosePink);
-  buildKuromiPlush(1.05, 17.4, 0.52, -4.95, 0);
+  buildSofaLounge(17.4, -4.5, 0, mats.kuromiPurple, mats.kuromiPink, mats.rosePink, shanshanGroup);
+  buildKuromiPlush(1.05, 17.4, 0.52, -4.95, 0, shanshanGroup);
   collision.addBoxObstacle(15.2, 19.6, -6.2, -2.8);
 
-  // Pink-Bow Vanity Mirror + Mini Kuromi Figurine
-  buildVanitySet(23.8, 6.6, -Math.PI / 2, mats.kuromiPink, mats.kuromiPurple);
-  buildKuromiPlush(0.6, 23.8, 1.07, 6.1, -Math.PI / 2);
+  buildVanitySet(23.8, 6.6, -Math.PI / 2, mats.kuromiPink, mats.kuromiPurple, shanshanGroup);
+  buildKuromiPlush(0.6, 23.8, 1.07, 6.1, -Math.PI / 2, shanshanGroup);
   collision.addBoxObstacle(21.4, 26.2, 4.7, 8.6);
 
-  // Purple-Pink Display Cabinet + 1 Kuromi Plushie + Golden Star Harp
   const shelf = new THREE.Group();
   shelf.position.set(15.2, 0.08, 8.6);
   addMesh(shelf, new THREE.BoxGeometry(2.0, 2.5, 0.95), mats.kuromiBlack, 0, 1.25, 0);
   addMesh(shelf, new THREE.BoxGeometry(1.78, 0.12, 0.85), mats.kuromiPink, 0, 1.35, 0.08);
   addMesh(shelf, new THREE.BoxGeometry(1.78, 0.12, 0.85), mats.kuromiPink, 0, 2.48, 0.08);
-  interiorGroup.add(shelf);
-  buildKuromiPlush(0.72, 15.2, 2.6, 8.6, Math.PI * 0.92);
+  shanshanGroup.add(shelf);
+  buildKuromiPlush(0.72, 15.2, 2.6, 8.6, Math.PI * 0.92, shanshanGroup);
   collision.addBoxObstacle(14.0, 16.4, 7.6, 9.6);
 
   const harp = new THREE.Group();
@@ -614,8 +672,13 @@ export function buildCastleInterior(
   addMesh(harp, new THREE.CylinderGeometry(0.1, 0.12, 2.2, 10), mats.imperialGold, -0.55, 1.1, 0, 0, 0, -0.18);
   addMesh(harp, new THREE.BoxGeometry(1.2, 0.16, 0.45), mats.imperialGold, 0, 0.12, 0);
   addMesh(harp, new THREE.BoxGeometry(1.25, 0.12, 0.25), mats.imperialGold, -0.05, 2.15, 0, 0, 0, 0.35);
-  interiorGroup.add(harp);
+  shanshanGroup.add(harp);
   collision.addBoxObstacle(16.6, 19.0, 7.6, 9.6);
+
+  batchStaticMeshes(hallGroup);
+  batchStaticMeshes(queenGroup);
+  batchStaticMeshes(dandanGroup);
+  batchStaticMeshes(shanshanGroup);
 
   return {
     interiorGroup,
@@ -625,6 +688,37 @@ export function buildCastleInterior(
     exitPortalPos,
     getRoomAt: getRoomAtPosition,
     getRoomDisplayName: getRoomLabel,
+
+    updateRoomCulling(room: RoomId, px: number, pz: number) {
+      const deepQueen = room === 'suite_queen' && pz < -11.5;
+      const deepDandan = room === 'suite_dandan' && px < -13.5;
+      const deepShanshan = room === 'suite_shanshan' && px > 13.5;
+
+      hallGroup.visible = true;
+      queenGroup.visible = !deepDandan && !deepShanshan;
+      dandanGroup.visible = !deepQueen;
+      shanshanGroup.visible = !deepQueen;
+
+      const culledRooms: RoomId[] = [];
+      if (!queenGroup.visible) culledRooms.push('suite_queen');
+      if (!dandanGroup.visible) culledRooms.push('suite_dandan');
+      if (!shanshanGroup.visible) culledRooms.push('suite_shanshan');
+
+      hallLight.visible = true;
+      queenLight.visible = queenGroup.visible && (room === 'suite_queen' || pz < -2.0);
+      dandanLight.visible =
+        dandanGroup.visible && (room === 'suite_dandan' || (room === 'hall' && px <= 0 && pz >= -2.0));
+      shanshanLight.visible =
+        shanshanGroup.visible && (room === 'suite_shanshan' || (room === 'hall' && px > 0 && pz >= -2.0));
+
+      const activeLights =
+        (hallLight.visible ? 1 : 0) +
+        (queenLight.visible ? 1 : 0) +
+        (dandanLight.visible ? 1 : 0) +
+        (shanshanLight.visible ? 1 : 0);
+
+      return { culledRooms, activeLights };
+    },
 
     update(elapsed: number) {
       chandelier.rotation.y = Math.sin(elapsed * 0.28) * 0.06;

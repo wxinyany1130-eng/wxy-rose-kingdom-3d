@@ -2,14 +2,17 @@ import * as THREE from 'three';
 import type { PbrMaterialLibrary } from '../materials/PbrMaterialLibrary';
 import { minDistToCurves, type CollisionWorld } from './CollisionSystem';
 import { addMesh } from './GeometryFactories';
+import { batchStaticMeshes } from './StaticBatcher';
 
 export interface RoseGardenHandle {
   gardenGroup: THREE.Group;
+  detailGroup: THREE.Group;
   update: (elapsed: number) => void;
 }
 
-interface FountainDrop {
-  mesh: THREE.Mesh;
+interface FountainDropSpec {
+  fx: number;
+  fz: number;
   angle: number;
   phase: number;
 }
@@ -25,6 +28,12 @@ export function buildRoseGarden(
   const gardenGroup = new THREE.Group();
   worldGroup.add(gardenGroup);
 
+  const staticGroup = new THREE.Group();
+  gardenGroup.add(staticGroup);
+
+  const detailGroup = new THREE.Group();
+  gardenGroup.add(detailGroup);
+
   const isNearLantern = (x: number, z: number, minDist: number): boolean => {
     for (const [lx, lz] of lanternLocations) {
       if (Math.hypot(x - lx, z - lz) < minDist) return true;
@@ -32,8 +41,8 @@ export function buildRoseGarden(
     return false;
   };
 
-  // Ornate Lathe-Turned Multi-Tier Marble Fountains
-  const fountainDrops: FountainDrop[] = [];
+  // Ornate Lathe-Turned Multi-Tier Marble Fountains + 1 InstancedMesh Water Droplets
+  const dropSpecs: FountainDropSpec[] = [];
   const fountainPts = [
     new THREE.Vector2(0.01, 0),
     new THREE.Vector2(0.82, 0),
@@ -59,18 +68,21 @@ export function buildRoseGarden(
     fg.position.set(fx, 0, fz);
     addMesh(fg, new THREE.CylinderGeometry(3.85, 4.15, 0.72, 28), mats.marble, 0, 0.36, 0);
     addMesh(fg, new THREE.TorusGeometry(3.82, 0.18, 10, 28), mats.marble, 0, 0.72, 0, Math.PI / 2, 0, 0);
-    addMesh(fg, new THREE.CylinderGeometry(3.55, 3.55, 0.55, 28), mats.water, 0, 0.46, 0);
+    const basinWater = addMesh(fg, new THREE.CylinderGeometry(3.55, 3.55, 0.55, 28), mats.water, 0, 0.46, 0);
+    basinWater.userData.__noBatch = true;
     addMesh(fg, fountainSculptGeo, mats.marble, 0, 0.45, 0);
     for (let i = 0; i < 24; i++) {
-      const drop = new THREE.Mesh(dropGeo, dropMat);
-      fg.add(drop);
-      fountainDrops.push({ mesh: drop, angle: (i / 24) * Math.PI * 2, phase: (i % 8) / 8 });
+      dropSpecs.push({ fx, fz, angle: (i / 24) * Math.PI * 2, phase: (i % 8) / 8 });
     }
-    gardenGroup.add(fg);
+    staticGroup.add(fg);
     collision.addCircle(fx, fz, 4.35);
   }
   buildMarbleFountain(-25.5, 14.5);
   buildMarbleFountain(26.5, 12.5);
+
+  const dropInst = new THREE.InstancedMesh(dropGeo, dropMat, dropSpecs.length);
+  dropInst.userData.__isEffect = true;
+  detailGroup.add(dropInst);
 
   // Intricate Rose-Covered Garden Pergolas & Archways (relocated clear of Dance Plaza)
   const roseMats = [mats.roseRed, mats.rosePink, mats.roseWhite, mats.rosePeach];
@@ -90,6 +102,7 @@ export function buildRoseGarden(
       addMesh(ag, sharedRoseGeo, m, Math.cos(a) * 2.66, 2.35 + Math.sin(a) * 2.66, zOff, Math.PI / 2, 0, a);
     }
     gardenGroup.add(ag);
+    staticGroup.add(ag);
 
     // Register the two side pillars in CollisionWorld (allows walking under the arch)
     const cosY = Math.cos(rotY);
@@ -131,7 +144,7 @@ export function buildRoseGarden(
     if (isNearLantern(hx, hz, 2.5)) continue;
     if (minDistToCurves(hx, hz, clearPaths) < 2.8) continue;
 
-    addMesh(gardenGroup, new THREE.BoxGeometry(4.4, 1.15, 1.3), mats.hedge, hx, 0.58, hz, 0, rotY, 0);
+    addMesh(staticGroup, new THREE.BoxGeometry(4.4, 1.15, 1.3), mats.hedge, hx, 0.58, hz, 0, rotY, 0);
 
     const halfLen = 2.0;
     const dx = Math.cos(rotY) * halfLen;
@@ -246,8 +259,10 @@ export function buildRoseGarden(
     const tz = Math.sin(ang) * r;
     if (tz < -25 && tx > 4) continue;
     const kind = t % 5 === 0 ? 'blossom' : t % 2 === 0 ? 'oak' : 'cypress';
-    buildSculptedTree(gardenGroup, tx, tz, kind, 0.92 + (t % 4) * 0.14);
+    buildSculptedTree(staticGroup, tx, tz, kind, 0.92 + (t % 4) * 0.14);
   }
+
+  batchStaticMeshes(staticGroup);
 
   // 3D Wind-Swayed Instanced Grass Tufts
   const grassBladeCount = 1600;
@@ -274,7 +289,7 @@ export function buildRoseGarden(
   grassTufts.instanceMatrix.needsUpdate = true;
   grassTufts.computeBoundingSphere();
   grassTufts.receiveShadow = true;
-  gardenGroup.add(grassTufts);
+  detailGroup.add(grassTufts);
 
   // Pastel Meadow Wildflowers swaying gently in the grass
   const flowerGeo = new THREE.DodecahedronGeometry(0.14, 0);
@@ -303,18 +318,30 @@ export function buildRoseGarden(
     fInst.count = fIdx;
     fInst.instanceMatrix.needsUpdate = true;
     fInst.computeBoundingSphere();
-    gardenGroup.add(fInst);
+    detailGroup.add(fInst);
   }
 
   return {
     gardenGroup,
+    detailGroup,
     update(elapsed: number) {
-      for (const dObj of fountainDrops) {
+      if (!detailGroup.visible) return;
+      for (let i = 0; i < dropSpecs.length; i++) {
+        const dObj = dropSpecs[i];
         const t = (elapsed * 0.52 + dObj.phase) % 1;
         const r = 0.25 + t * 2.45;
         const y = 4.45 + Math.sin(t * Math.PI) * 1.4 - t * 3.85;
-        dObj.mesh.position.set(Math.cos(dObj.angle) * r, Math.max(0.65, y), Math.sin(dObj.angle) * r);
+        dummy.position.set(
+          dObj.fx + Math.cos(dObj.angle) * r,
+          Math.max(0.65, y),
+          dObj.fz + Math.sin(dObj.angle) * r
+        );
+        dummy.scale.setScalar(1);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        dropInst.setMatrixAt(i, dummy.matrix);
       }
+      dropInst.instanceMatrix.needsUpdate = true;
     },
   };
 }
