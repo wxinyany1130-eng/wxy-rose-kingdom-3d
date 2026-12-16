@@ -30,11 +30,22 @@ export const ROOM_SPAWNS: Record<RoomId, { x: number; z: number; yaw: number; la
   suite_dandan: { x: -18.8, z: 2.0, yaw: -Math.PI / 2, label: '🌸 蛋蛋与潘文鑫唯美花蛋房' },
   suite_shanshan: { x: 18.8, z: 2.0, yaw: Math.PI / 2, label: '💎 珊珊与金王子紫粉库洛米房' },
   town: { x: 34.0, z: -48.0, yaw: Math.PI, label: '🏘 玫瑰谷活力小镇' },
+  riviera: { x: -82.5, z: 95.5, yaw: -Math.PI * 0.42, label: '🌴 绯红日落海滨大道' },
+  highlands: { x: -112.5, z: -81.5, yaw: Math.PI * 0.72, label: '🌬 风语风车圣崖' },
+  sakura: { x: 110.5, z: 22.0, yaw: Math.PI * 0.5, label: '🌸 樱雪星辰秘境' },
+  frost_peak: { x: 8.0, z: -166.5, yaw: 0, label: '❄️ 凛冬雪晶冰宫峰' },
+  sunfield: { x: 104.5, z: 121.5, yaw: -Math.PI * 0.75, label: '🌻 黄金花海薰衣草庄园' },
 };
 
 export function getRoomAtPosition(zone: SceneZone, x: number, z: number): RoomId {
   if (zone === 'exterior') {
-    return Math.hypot(x - 38, z + 58) <= 26.5 ? 'town' : 'garden';
+    if (Math.hypot(x - 38, z + 58) <= 31) return 'town';
+    if (Math.hypot(x + 116, z - 112) <= 78) return 'riviera';
+    if (Math.hypot(x + 126, z + 94) <= 74) return 'highlands';
+    if (Math.hypot(x - 138, z - 22) <= 72) return 'sakura';
+    if (Math.hypot(x - 8, z + 168) <= 72) return 'frost_peak';
+    if (Math.hypot(x - 122, z - 134) <= 74) return 'sunfield';
+    return 'garden';
   }
   if (z < -8.0 && Math.abs(x) <= 10.6) return 'suite_queen';
   if (x < -10.8) return 'suite_dandan';

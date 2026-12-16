@@ -1,15 +1,22 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { getBaseTerrainHeight } from '../scene/WorldRegions';
 import type { CameraPreset, CameraPresetKey, ControlMode, SceneZone } from '../types';
 
 export const CAMERA_PRESETS: Record<CameraPresetKey, CameraPreset> = {
   overview: { label: '全景总览', zone: 'exterior', target: [0, 8.0, 2.5], theta: 0.44, phi: 1.15, radius: 56 },
+  aerial: { label: '高空俯瞰全境', zone: 'exterior', target: [0, 12.0, 0], theta: 0.55, phi: 0.72, radius: 195 },
   princess: { label: '公主高塔', zone: 'exterior', target: [-7.3, 14.0, 10.8], theta: 0.28, phi: 1.38, radius: 11.2 },
   prince: { label: '王子马车', zone: 'exterior', target: [9.5, 2.8, 24.0], theta: 0.78, phi: 1.24, radius: 17.0 },
   gate: { label: '城堡正门', zone: 'exterior', target: [0, 5.2, 9.5], theta: 0.08, phi: 1.28, radius: 19.0 },
   garden: { label: '玫瑰花园', zone: 'exterior', target: [-15, 3.2, 18.5], theta: -0.58, phi: 1.18, radius: 34.0 },
   kingdom: { label: '远眺小镇', zone: 'exterior', target: [34, 4.8, -52], theta: 0.56, phi: 1.18, radius: 36.0 },
   town: { label: '玫瑰谷小镇', zone: 'exterior', target: [38, 3.2, -58], theta: 0.45, phi: 1.12, radius: 34.0 },
+  riviera: { label: '绯红海滨大道', zone: 'exterior', target: [-102, 4.5, 118], theta: 0.52, phi: 1.14, radius: 48.0 },
+  highlands: { label: '风语风车圣崖', zone: 'exterior', target: [-126, 26.0, -94], theta: 0.65, phi: 1.14, radius: 46.0 },
+  sakura: { label: '樱雪星镜秘境', zone: 'exterior', target: [142, 8.5, 22], theta: -0.58, phi: 1.12, radius: 44.0 },
+  frost_peak: { label: '凛冬雪晶冰宫', zone: 'exterior', target: [8, 32.0, -172], theta: 0.25, phi: 1.14, radius: 44.0 },
+  sunfield: { label: '薰衣草庄园', zone: 'exterior', target: [126, 12.0, 136], theta: -0.68, phi: 1.14, radius: 48.0 },
   dance: { label: '花园起舞', zone: 'exterior', target: [-12.5, 2.4, 25.5], theta: 0.18, phi: 1.36, radius: 12.2 },
   hall: { label: '城堡大厅', zone: 'interior', target: [0, 2.2, 2.5], theta: 0.0, phi: 1.05, radius: 22.0 },
   suite_queen: { label: '皇室金碧套房', zone: 'interior', target: [0, 2.0, -15.5], theta: 0.0, phi: 1.04, radius: 17.5 },
@@ -24,6 +31,13 @@ interface CameraTransition {
   radius: number;
 }
 
+export interface CameraDynamicState {
+  speedRatio?: number; // 0..3 for GTA/Genshin speed FOV surge
+  isDriving?: boolean;
+  isGliding?: boolean;
+  vehicleYaw?: number;
+}
+
 export class CameraController {
   public readonly controls: OrbitControls;
   private readonly camera: THREE.PerspectiveCamera;
@@ -33,7 +47,7 @@ export class CameraController {
   private zone: SceneZone = 'exterior';
   private autoRotate = false;
 
-  // Dedicated smooth Action-RPG Play Mode spherical orbit state (OrbitControls disabled in Play Mode!)
+  // Smooth Action-RPG Play Mode spherical orbit state
   private readonly playTarget = new THREE.Vector3(-17.1, 2.75, 25.15);
   private readonly desiredTarget = new THREE.Vector3(-17.1, 2.75, 25.15);
   private playTheta = 0.24;
@@ -42,10 +56,12 @@ export class CameraController {
   private desiredPhi = 1.2;
   private playRadius = 14.5;
   private desiredRadius = 14.5;
+  private currentFov = 48;
+  private manualLookCooldown = 0;
 
-  private minDistance = 6.0;
-  private maxDistance = 145;
-  private maxPolar = Math.PI * 0.48;
+  private minDistance = 5.0;
+  private maxDistance = 260;
+  private maxPolar = Math.PI * 0.485;
 
   // Independent look pointer tracking so Left Joystick + Right Drag work simultaneously at 60fps
   private readonly activePointers = new Map<number, { x: number; y: number }>();
@@ -65,13 +81,13 @@ export class CameraController {
     this.controls = new OrbitControls(camera, domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.085;
-    this.controls.minDistance = 6.0;
-    this.controls.maxDistance = 145;
+    this.controls.minDistance = 5.0;
+    this.controls.maxDistance = 260;
     this.controls.minPolarAngle = 0.16;
-    this.controls.maxPolarAngle = Math.PI * 0.48;
+    this.controls.maxPolarAngle = Math.PI * 0.485;
     this.controls.enablePan = false;
     this.controls.autoRotateSpeed = 1.4;
-    this.controls.enabled = false; // Play Mode uses smooth native look controller
+    this.controls.enabled = false;
 
     this.tmpOffset.setFromSphericalCoords(this.playRadius, this.playPhi, this.playTheta);
     this.camera.position.copy(this.playTarget).add(this.tmpOffset);
@@ -111,6 +127,7 @@ export class CameraController {
       if (this.activePointers.size === 1 && e.pointerId === this.lookPointerId) {
         this.desiredTheta -= dx * 0.0068;
         this.desiredPhi = THREE.MathUtils.clamp(this.desiredPhi - dy * 0.0052, 0.28, this.maxPolar);
+        this.manualLookCooldown = 1.8;
       } else if (this.activePointers.size === 2 && this.prevPinchDist !== null) {
         const dist = this.computePinchDistance();
         if (dist !== null && dist > 10) {
@@ -161,19 +178,19 @@ export class CameraController {
   public setZone(zone: SceneZone): void {
     this.zone = zone;
     if (zone === 'interior') {
-      this.minDistance = 4.5;
-      this.maxDistance = 15.5;
-      this.maxPolar = Math.PI * 0.43;
-      this.controls.minDistance = 4.5;
-      this.controls.maxDistance = 26;
+      this.minDistance = 4.2;
+      this.maxDistance = 12.5;
+      this.maxPolar = Math.PI * 0.42;
+      this.controls.minDistance = 4.2;
+      this.controls.maxDistance = 24;
       this.controls.maxPolarAngle = Math.PI * 0.44;
     } else {
-      this.minDistance = 6.0;
-      this.maxDistance = 145;
-      this.maxPolar = Math.PI * 0.48;
-      this.controls.minDistance = 6.0;
-      this.controls.maxDistance = 145;
-      this.controls.maxPolarAngle = Math.PI * 0.48;
+      this.minDistance = 5.5;
+      this.maxDistance = 260;
+      this.maxPolar = Math.PI * 0.485;
+      this.controls.minDistance = 5.5;
+      this.controls.maxDistance = 260;
+      this.controls.maxPolarAngle = Math.PI * 0.485;
     }
     this.desiredRadius = THREE.MathUtils.clamp(this.desiredRadius, this.minDistance, this.maxDistance);
     this.playRadius = THREE.MathUtils.clamp(this.playRadius, this.minDistance, this.maxDistance);
@@ -186,7 +203,7 @@ export class CameraController {
     this.playTarget.copy(this.desiredTarget);
     this.desiredPhi = zone === 'interior' ? 1.04 : 1.2;
     this.playPhi = this.desiredPhi;
-    this.desiredRadius = zone === 'interior' ? 7.8 : 14.2;
+    this.desiredRadius = zone === 'interior' ? 7.4 : 14.2;
     this.playRadius = this.desiredRadius;
 
     if (this.mode === 'free') {
@@ -220,7 +237,7 @@ export class CameraController {
         this.playTheta = this.spherical.theta;
         this.desiredPhi = zone === 'interior' ? 1.04 : 1.2;
         this.playPhi = THREE.MathUtils.clamp(this.spherical.phi, 0.3, this.maxPolar);
-        this.desiredRadius = zone === 'interior' ? 7.8 : 14.2;
+        this.desiredRadius = zone === 'interior' ? 7.4 : 14.2;
         this.playRadius = THREE.MathUtils.clamp(this.spherical.radius, this.minDistance, this.maxDistance);
         this.playTarget.copy(this.controls.target);
         this.desiredTarget.set(actorPos.x, actorPos.y + 2.25, actorPos.z);
@@ -293,7 +310,7 @@ export class CameraController {
     if (this.tmpForward.lengthSq() > 0.0001) this.tmpForward.normalize();
     this.tmpRight.crossVectors(this.tmpForward, this.upVec).normalize();
 
-    const speed = 26 * dt;
+    const speed = 42 * dt;
     this.tmpStep.set(0, 0, 0);
     this.tmpStep.addScaledVector(this.tmpForward, moveF * speed);
     this.tmpStep.addScaledVector(this.tmpRight, moveR * speed);
@@ -309,20 +326,100 @@ export class CameraController {
     return { forward: this.tmpForward, right: this.tmpRight };
   }
 
-  public update(dt: number, mode: ControlMode, actorPos: THREE.Vector3): void {
+  /** Returns camera facing heading angle in radians (0 = +Z South, PI = -Z North). */
+  public getCameraHeadingRad(): number {
+    this.camera.getWorldDirection(this.tmpForward);
+    return Math.atan2(this.tmpForward.x, this.tmpForward.z);
+  }
+
+  private clampInteriorCamera(camPos: THREE.Vector3, targetPos: THREE.Vector3): void {
+    // Softly prevent camera from clipping outside interior castle walls!
+    let minX = -10.2;
+    let maxX = 10.2;
+    let minZ = -7.2;
+    let maxZ = 12.2;
+    if (targetPos.z < -8.0 && Math.abs(targetPos.x) <= 10.6) {
+      minX = -9.1;
+      maxX = 9.1;
+      minZ = -21.8;
+      maxZ = -7.8;
+    } else if (targetPos.x < -10.8) {
+      minX = -25.8;
+      maxX = -11.2;
+      minZ = -6.0;
+      maxZ = 9.8;
+    } else if (targetPos.x > 10.8) {
+      minX = 11.2;
+      maxX = 25.8;
+      minZ = -6.0;
+      maxZ = 9.8;
+    }
+    camPos.x = THREE.MathUtils.clamp(camPos.x, minX, maxX);
+    camPos.z = THREE.MathUtils.clamp(camPos.z, minZ, maxZ);
+    camPos.y = THREE.MathUtils.clamp(camPos.y, 1.5, 8.2);
+  }
+
+  public update(
+    dt: number,
+    mode: ControlMode,
+    actorPos: THREE.Vector3,
+    dyn?: CameraDynamicState
+  ): void {
+    if (this.manualLookCooldown > 0) {
+      this.manualLookCooldown = Math.max(0, this.manualLookCooldown - dt);
+    }
+
+    // Dynamic AAA Speed FOV (smoothly widens from 48° up to 64° during nitro supercar / gliding!)
+    const speedRatio = dyn?.speedRatio ?? 0;
+    const targetFov = mode === 'play' ? 48 + Math.min(16, speedRatio * 5.2 + (dyn?.isGliding ? 4.5 : 0)) : 46;
+    if (Math.abs(targetFov - this.currentFov) > 0.05) {
+      this.currentFov += (targetFov - this.currentFov) * Math.min(1, dt * 6.5);
+      this.camera.fov = this.currentFov;
+      this.camera.updateProjectionMatrix();
+    }
+
     if (mode === 'play') {
       if (this.autoRotate && this.lookPointerId === null) {
         this.desiredTheta += dt * 0.42;
       }
-      this.desiredTarget.set(actorPos.x, actorPos.y + 2.25, actorPos.z);
+
+      // GTA-style gentle chase-cam alignment behind driving vehicle when player isn't dragging mouse
+      if (dyn?.isDriving && dyn.vehicleYaw !== undefined && this.lookPointerId === null && this.manualLookCooldown <= 0) {
+        const behindTheta = dyn.vehicleYaw + Math.PI;
+        let diff = behindTheta - this.desiredTheta;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        this.desiredTheta += diff * Math.min(1, dt * 2.4);
+      }
+
+      const targetRadiusBonus = dyn?.isDriving ? 3.5 : dyn?.isGliding ? 2.2 : 0;
+      const effectiveDesiredRadius = THREE.MathUtils.clamp(
+        this.desiredRadius + targetRadiusBonus,
+        this.minDistance,
+        this.maxDistance
+      );
+
+      this.desiredTarget.set(actorPos.x, actorPos.y + (dyn?.isDriving ? 2.1 : 2.25), actorPos.z);
       const smooth = 1 - Math.exp(-12.5 * dt);
       this.playTarget.lerp(this.desiredTarget, smooth);
       this.playTheta += (this.desiredTheta - this.playTheta) * smooth;
       this.playPhi += (this.desiredPhi - this.playPhi) * smooth;
-      this.playRadius += (this.desiredRadius - this.playRadius) * smooth;
+      this.playRadius += (effectiveDesiredRadius - this.playRadius) * smooth;
 
       this.tmpOffset.setFromSphericalCoords(this.playRadius, this.playPhi, this.playTheta);
       this.camera.position.copy(this.playTarget).add(this.tmpOffset);
+
+      if (this.zone === 'interior') {
+        this.clampInteriorCamera(this.camera.position, this.playTarget);
+      } else {
+        // Exterior terrain anti-clip: keep camera cleanly above hills & water!
+        const camGround = getBaseTerrainHeight(this.camera.position.x, this.camera.position.z);
+        const minCamY = Math.max(camGround + 0.9, 0.85);
+        if (this.camera.position.y < minCamY) {
+          this.camera.position.y = minCamY;
+        }
+      }
+
       this.camera.lookAt(this.playTarget);
       return;
     }

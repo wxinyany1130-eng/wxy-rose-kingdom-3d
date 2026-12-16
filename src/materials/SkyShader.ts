@@ -1,9 +1,11 @@
 import * as THREE from 'three';
-import type { TimeOfDay } from '../types';
+import type { TimeOfDay, WeatherMode } from '../types';
 
 export interface SkySystemHandle {
-  update: (dt: number, elapsed: number) => void;
+  update: (dt: number, elapsed: number, focusPos?: THREE.Vector3) => void;
   applyTimePreset: (time: TimeOfDay) => void;
+  setWeatherMode: (weather: WeatherMode) => void;
+  getWeatherMode: () => WeatherMode;
   dispose: () => void;
 }
 
@@ -37,6 +39,8 @@ export function createSkySystem(scene: THREE.Scene): SkySystemHandle {
     uHorizonColor: { value: new THREE.Color(0xffe0ac) },
     uSunDir: { value: new THREE.Vector3(0.62, 0.24, -0.74).normalize() },
     uSunColor: { value: new THREE.Color(0xfff1cc) },
+    uTime: { value: 0 },
+    uAuroraStrength: { value: 0.14 },
   };
 
   const skyMat = new THREE.ShaderMaterial({
@@ -57,25 +61,43 @@ export function createSkySystem(scene: THREE.Scene): SkySystemHandle {
       uniform vec3 uHorizonColor;
       uniform vec3 uSunDir;
       uniform vec3 uSunColor;
+      uniform float uTime;
+      uniform float uAuroraStrength;
       varying vec3 vWorldPos;
+
       void main() {
         vec3 dir = normalize(vWorldPos);
         float h = clamp(dir.y, 0.0, 1.0);
-        vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.28, h));
-        col = mix(col, uTopColor, smoothstep(0.24, 0.82, h));
+        vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.26, h));
+        col = mix(col, uTopColor, smoothstep(0.22, 0.82, h));
+
+        // Atmospheric sun/moon Mie halo
         float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
-        col += uSunColor * pow(sunDot, 16.0) * 0.45;
+        col += uSunColor * pow(sunDot, 14.0) * 0.45;
         col += uSunColor * pow(sunDot, 220.0) * 1.45;
+
+        // Flowing Fairy-Tale Aurora Borealis ribbons across upper dome
+        if (uAuroraStrength > 0.01 && h > 0.12) {
+          float wave1 = sin(dir.x * 6.5 + uTime * 0.35 + sin(dir.z * 4.0 - uTime * 0.22));
+          float wave2 = cos(dir.z * 5.2 - uTime * 0.28 + sin(dir.x * 3.8 + uTime * 0.18));
+          float curtain = smoothstep(0.25, 0.95, 0.5 + 0.5 * wave1 * wave2);
+          float bandMask = smoothstep(0.14, 0.44, h) * (1.0 - smoothstep(0.62, 0.94, h));
+          vec3 auroraA = vec3(0.32, 0.96, 0.82);
+          vec3 auroraB = vec3(0.95, 0.45, 0.88);
+          vec3 auroraCol = mix(auroraA, auroraB, 0.5 + 0.5 * sin(dir.x * 3.2 + uTime * 0.4));
+          col += auroraCol * curtain * bandMask * uAuroraStrength;
+        }
+
         gl_FragColor = vec4(col, 1.0);
       }
     `,
   });
 
-  const skyGeo = new THREE.SphereGeometry(320, 32, 20);
+  const skyGeo = new THREE.SphereGeometry(620, 36, 22);
   const skyDome = new THREE.Mesh(skyGeo, skyMat);
   scene.add(skyDome);
 
-  // Soft drifting fairytale clouds
+  // Soft drifting volumetric fairytale clouds across the expanded 720m horizon
   const cloudGroup = new THREE.Group();
   scene.add(cloudGroup);
   const cloudMat = new THREE.MeshStandardMaterial({
@@ -88,28 +110,28 @@ export function createSkySystem(scene: THREE.Scene): SkySystemHandle {
   });
   const clouds: CloudEntry[] = [];
   const puffGeos = [
-    new THREE.SphereGeometry(7, 12, 10),
-    new THREE.SphereGeometry(10.5, 12, 10),
-    new THREE.SphereGeometry(14, 12, 10),
+    new THREE.SphereGeometry(9, 10, 8),
+    new THREE.SphereGeometry(13.5, 10, 8),
+    new THREE.SphereGeometry(18, 10, 8),
   ];
 
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 18; i++) {
     const cg = new THREE.Group();
-    const angle = (i / 14) * Math.PI * 2;
-    const dist = 115 + (i % 3) * 35;
-    cg.position.set(Math.cos(angle) * dist, 48 + (i % 4) * 9, Math.sin(angle) * dist);
+    const angle = (i / 18) * Math.PI * 2;
+    const dist = 195 + (i % 4) * 46;
+    cg.position.set(Math.cos(angle) * dist, 68 + (i % 4) * 14, Math.sin(angle) * dist);
     for (let p = 0; p < 5; p++) {
       const puff = new THREE.Mesh(puffGeos[p % 3], cloudMat);
-      puff.position.set((p - 2) * 6.5, Math.sin(p * 1.4) * 2.2, (p % 2) * 3.0);
-      puff.scale.set(1.4, 0.62, 0.95);
+      puff.position.set((p - 2) * 8.5, Math.sin(p * 1.4) * 2.8, (p % 2) * 3.6);
+      puff.scale.set(1.45, 0.62, 0.95);
       cg.add(puff);
     }
     cloudGroup.add(cg);
-    clouds.push({ group: cg, angle, dist, speed: 0.004 + (i % 3) * 0.0015 });
+    clouds.push({ group: cg, angle, dist, speed: 0.003 + (i % 3) * 0.0012 });
   }
 
   // Twinkling Multi-Color Shader Starfield
-  const starCount = 1400;
+  const starCount = 1800;
   const starGeo = new THREE.BufferGeometry();
   const starPos = new Float32Array(starCount * 3);
   const starScale = new Float32Array(starCount);
@@ -124,11 +146,11 @@ export function createSkySystem(scene: THREE.Scene): SkySystemHandle {
   for (let i = 0; i < starCount; i++) {
     const th = Math.random() * Math.PI * 2;
     const ph = Math.random() * Math.PI * 0.47;
-    const r = 245 + Math.random() * 45;
+    const r = 460 + Math.random() * 85;
     starPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
-    starPos[i * 3 + 1] = r * Math.cos(ph) + 14;
+    starPos[i * 3 + 1] = r * Math.cos(ph) + 20;
     starPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
-    starScale[i] = 1.4 + Math.pow(Math.random(), 2.2) * 3.8;
+    starScale[i] = 1.6 + Math.pow(Math.random(), 2.2) * 4.2;
     starPhase[i] = Math.random() * Math.PI * 2;
     const c = starPalette[i % starPalette.length];
     starCol[i * 3] = c.r;
@@ -157,7 +179,7 @@ export function createSkySystem(scene: THREE.Scene): SkySystemHandle {
         vColor = color;
         vTwinkle = 0.55 + 0.45 * sin(uTime * 2.4 + aPhase);
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = aScale * vTwinkle * (260.0 / max(-mvPos.z, 1.0));
+        gl_PointSize = aScale * vTwinkle * (320.0 / max(-mvPos.z, 1.0));
         gl_Position = projectionMatrix * mvPos;
       }
     `,
@@ -176,13 +198,13 @@ export function createSkySystem(scene: THREE.Scene): SkySystemHandle {
   const stars = new THREE.Points(starGeo, starsMat);
   scene.add(stars);
 
-  // Glowing Moon & Atmospheric Halo (appears in Night mode)
+  // Glowing Moon & Atmospheric Halo
   const moonGroup = new THREE.Group();
-  moonGroup.position.set(-105, 88, -135);
-  const moonGeo = new THREE.SphereGeometry(9.5, 24, 20);
+  moonGroup.position.set(-220, 175, -260);
+  const moonGeo = new THREE.SphereGeometry(16, 24, 20);
   const moonMat = new THREE.MeshBasicMaterial({ color: 0xfff8de, transparent: true, opacity: 0 });
   const moonMesh = new THREE.Mesh(moonGeo, moonMat);
-  const haloGeo = new THREE.SphereGeometry(16.5, 24, 20);
+  const haloGeo = new THREE.SphereGeometry(28, 24, 20);
   const haloMat = new THREE.MeshBasicMaterial({
     color: 0x8fb2ff,
     transparent: true,
@@ -194,23 +216,23 @@ export function createSkySystem(scene: THREE.Scene): SkySystemHandle {
   moonGroup.add(moonMesh, moonHalo);
   scene.add(moonGroup);
 
-  // Soft Glowing Fireflies around Rose Garden & Dance Plaza
-  const fireflyCount = 90;
+  // Soft Glowing Fireflies drifting around player
+  const fireflyCount = 110;
   const fireflyGeo = new THREE.BufferGeometry();
   const ffPos = new Float32Array(fireflyCount * 3);
   for (let i = 0; i < fireflyCount; i++) {
     const a = Math.random() * Math.PI * 2;
-    const r = 14 + Math.random() * 34;
+    const r = 10 + Math.random() * 44;
     ffPos[i * 3] = Math.cos(a) * r;
-    ffPos[i * 3 + 1] = 1.2 + Math.random() * 7.5;
-    ffPos[i * 3 + 2] = Math.sin(a) * r + 6;
+    ffPos[i * 3 + 1] = 1.4 + Math.random() * 8.5;
+    ffPos[i * 3 + 2] = Math.sin(a) * r;
   }
   fireflyGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
   const glowTex = createSoftGlowSprite();
   const fireflyMat = new THREE.PointsMaterial({
     color: 0xffe484,
     map: glowTex,
-    size: 0.9,
+    size: 0.95,
     transparent: true,
     opacity: 0.25,
     blending: THREE.AdditiveBlending,
@@ -219,9 +241,67 @@ export function createSkySystem(scene: THREE.Scene): SkySystemHandle {
   const fireflies = new THREE.Points(fireflyGeo, fireflyMat);
   scene.add(fireflies);
 
+  let currentTime: TimeOfDay = 'sunset';
+  let currentWeather: WeatherMode = 'clear';
+
+  const syncAtmosphere = () => {
+    const isAurora = currentWeather === 'aurora';
+    const isRain = currentWeather === 'rain';
+
+    if (currentTime === 'sunset') {
+      scene.fog = new THREE.FogExp2(isRain ? 0x8f88a8 : 0xf2bc96, isRain ? 0.0044 : 0.0024);
+      skyUniforms.uTopColor.value.setHex(isRain ? 0x454f70 : 0x566ea6);
+      skyUniforms.uMidColor.value.setHex(isRain ? 0x8d88a2 : 0xeba68e);
+      skyUniforms.uHorizonColor.value.setHex(isRain ? 0xb7b4c8 : 0xffe0ac);
+      skyUniforms.uSunColor.value.setHex(0xfff1cc);
+      skyUniforms.uSunDir.value.set(0.62, 0.24, -0.74).normalize();
+      skyUniforms.uAuroraStrength.value = isAurora ? 0.85 : 0.08;
+      cloudMat.color.setHex(isRain ? 0x9aa2b8 : 0xffdfca);
+      cloudMat.emissive.setHex(0x5c362c);
+      starUniforms.uOpacity.value = isAurora ? 0.65 : 0;
+      moonMat.opacity = isAurora ? 0.55 : 0;
+      haloMat.opacity = isAurora ? 0.25 : 0;
+      fireflyMat.opacity = isAurora ? 0.8 : 0.25;
+    } else if (currentTime === 'day') {
+      scene.fog = new THREE.FogExp2(isRain ? 0x94a8bd : 0xc4e4f9, isRain ? 0.0042 : 0.002);
+      skyUniforms.uTopColor.value.setHex(isRain ? 0x566d85 : 0x3584cf);
+      skyUniforms.uMidColor.value.setHex(isRain ? 0x8aa1b8 : 0x8bc9f5);
+      skyUniforms.uHorizonColor.value.setHex(isRain ? 0xbfd0e0 : 0xdff2ff);
+      skyUniforms.uSunColor.value.setHex(0xfffbe8);
+      skyUniforms.uSunDir.value.set(0.4, 0.72, 0.56).normalize();
+      skyUniforms.uAuroraStrength.value = isAurora ? 0.52 : 0;
+      cloudMat.color.setHex(isRain ? 0xa5b4c4 : 0xffffff);
+      cloudMat.emissive.setHex(0x4c5e6b);
+      starUniforms.uOpacity.value = isAurora ? 0.35 : 0;
+      moonMat.opacity = 0;
+      haloMat.opacity = 0;
+      fireflyMat.opacity = isAurora ? 0.45 : 0;
+    } else {
+      scene.fog = new THREE.FogExp2(isRain ? 0x11172d : 0x161b38, isRain ? 0.0042 : 0.0028);
+      skyUniforms.uTopColor.value.setHex(0x080c1f);
+      skyUniforms.uMidColor.value.setHex(0x151e42);
+      skyUniforms.uHorizonColor.value.setHex(0x28325e);
+      skyUniforms.uSunColor.value.setHex(0xb8d0ff);
+      skyUniforms.uSunDir.value.set(-0.55, 0.45, -0.7).normalize();
+      skyUniforms.uAuroraStrength.value = isAurora ? 1.15 : 0.38;
+      cloudMat.color.setHex(0x3d4973);
+      cloudMat.emissive.setHex(0x101836);
+      starUniforms.uOpacity.value = 1.0;
+      moonMat.opacity = 0.96;
+      haloMat.opacity = 0.36;
+      fireflyMat.opacity = 0.92;
+    }
+  };
+
+  syncAtmosphere();
+
   return {
-    update(dt: number, elapsed: number) {
+    update(dt: number, elapsed: number, focusPos?: THREE.Vector3) {
+      skyUniforms.uTime.value = elapsed;
       starUniforms.uTime.value = elapsed;
+      if (focusPos) {
+        fireflies.position.set(focusPos.x, Math.max(0, focusPos.y * 0.5), focusPos.z);
+      }
       if (fireflyMat.opacity > 0.01) {
         const fArr = fireflyGeo.attributes.position.array as Float32Array;
         for (let i = 0; i < fireflyCount; i++) {
@@ -238,46 +318,15 @@ export function createSkySystem(scene: THREE.Scene): SkySystemHandle {
       }
     },
     applyTimePreset(time: TimeOfDay) {
-      if (time === 'sunset') {
-        scene.fog = new THREE.FogExp2(0xf2bc96, 0.0042);
-        skyUniforms.uTopColor.value.setHex(0x5d76a8);
-        skyUniforms.uMidColor.value.setHex(0xeba68e);
-        skyUniforms.uHorizonColor.value.setHex(0xffe0ac);
-        skyUniforms.uSunColor.value.setHex(0xfff1cc);
-        skyUniforms.uSunDir.value.set(0.62, 0.24, -0.74).normalize();
-        cloudMat.color.setHex(0xffdfca);
-        cloudMat.emissive.setHex(0x5c362c);
-        starUniforms.uOpacity.value = 0;
-        moonMat.opacity = 0;
-        haloMat.opacity = 0;
-        fireflyMat.opacity = 0.25;
-      } else if (time === 'day') {
-        scene.fog = new THREE.FogExp2(0xc4e4f9, 0.0036);
-        skyUniforms.uTopColor.value.setHex(0x3a89d1);
-        skyUniforms.uMidColor.value.setHex(0x8bc9f5);
-        skyUniforms.uHorizonColor.value.setHex(0xdff2ff);
-        skyUniforms.uSunColor.value.setHex(0xfffbe8);
-        skyUniforms.uSunDir.value.set(0.4, 0.72, 0.56).normalize();
-        cloudMat.color.setHex(0xffffff);
-        cloudMat.emissive.setHex(0x4c5e6b);
-        starUniforms.uOpacity.value = 0;
-        moonMat.opacity = 0;
-        haloMat.opacity = 0;
-        fireflyMat.opacity = 0;
-      } else {
-        scene.fog = new THREE.FogExp2(0x161b38, 0.0046);
-        skyUniforms.uTopColor.value.setHex(0x080c1f);
-        skyUniforms.uMidColor.value.setHex(0x151e42);
-        skyUniforms.uHorizonColor.value.setHex(0x28325e);
-        skyUniforms.uSunColor.value.setHex(0xb8d0ff);
-        skyUniforms.uSunDir.value.set(-0.55, 0.45, -0.7).normalize();
-        cloudMat.color.setHex(0x3d4973);
-        cloudMat.emissive.setHex(0x101836);
-        starUniforms.uOpacity.value = 1.0;
-        moonMat.opacity = 0.96;
-        haloMat.opacity = 0.36;
-        fireflyMat.opacity = 0.92;
-      }
+      currentTime = time;
+      syncAtmosphere();
+    },
+    setWeatherMode(weather: WeatherMode) {
+      currentWeather = weather;
+      syncAtmosphere();
+    },
+    getWeatherMode() {
+      return currentWeather;
     },
     dispose() {
       skyGeo.dispose();

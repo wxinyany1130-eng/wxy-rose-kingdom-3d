@@ -166,6 +166,11 @@ const ROOM_HINT_NAME: Record<RoomId, string> = {
   suite_dandan: '蛋蛋花蛋房',
   suite_shanshan: '珊珊库洛米房',
   town: '玫瑰谷小镇',
+  riviera: '绯红海滨大道',
+  highlands: '风语风车圣崖',
+  sakura: '樱雪星辰秘境',
+  frost_peak: '凛冬雪晶冰宫',
+  sunfield: '薰衣草花海庄园',
 };
 
 export class MiniGameManager {

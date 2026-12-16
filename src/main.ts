@@ -8,10 +8,12 @@ import type {
   ExpressionType,
   PlayableRole,
   QualityMode,
+  RegionId,
   RenderMode,
   RoomId,
   SceneZone,
   TimeOfDay,
+  WeatherMode,
 } from './types';
 import { createEnvironmentMaps } from './engine/EnvironmentMaps';
 import { KingdomLighting } from './engine/Lighting';
@@ -29,11 +31,17 @@ import { createStrollPaths } from './scene/StrollPaths';
 import { buildRoseGarden } from './scene/RoseGarden';
 import { buildCarriageRig } from './scene/CarriageRig';
 import { buildDistantKingdom } from './scene/DistantKingdom';
+import { buildOpenWorldLandmarks } from './scene/OpenWorldLandmarks';
+import { getRegionAt } from './scene/WorldRegions';
 import { buildCastleInterior, ROOM_SPAWNS } from './scene/CastleInterior';
 import { createAtmosphereParticles } from './scene/AtmosphereParticles';
 import { batchStaticMeshes } from './scene/StaticBatcher';
 import { createSculptedHeadGeometry } from './characters/FaceAndHeadBuilder';
-import { createCharacterManager, ROLE_META } from './characters/CharacterManager';
+import {
+  createCharacterManager,
+  ROLE_META,
+  type ActivePlayerMotionOverride,
+} from './characters/CharacterManager';
 import { createTownNPCs, TOWN_NPC_META } from './characters/TownNPCs';
 import { CharacterCustomizer } from './characters/CharacterCustomizer';
 import { CharacterModelLoader } from './characters/ModelLoader';
@@ -43,7 +51,11 @@ import { AutonomousDialogueEngine } from './game/AutonomousDialogue';
 import { StorySystem } from './game/StorySystem';
 import { MiniGameManager } from './game/MiniGames';
 import { QuestsAndDialogueSystem } from './game/QuestsAndDialogue';
+import { PlayerExplorationController } from './game/PlayerExplorationController';
+import { VehicleSystem } from './game/VehicleSystem';
+import { CelebrationHeatSystem } from './game/CelebrationHeatSystem';
 import { HudController } from './ui/HudController';
+import { WorldMapUI } from './ui/WorldMapUI';
 import { ViewportModeController } from './ui/ViewportModes';
 
 const container = document.getElementById('canvas-container')!;
@@ -67,17 +79,17 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 container.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0xe6ac94, 0.0052);
+scene.fog = new THREE.FogExp2(0xe6ac94, 0.0024);
 let lastSceneDrawCalls = 0;
 scene.onAfterRender = () => {
   lastSceneDrawCalls = renderer.info.render.calls;
 };
 
 const camera = new THREE.PerspectiveCamera(
-  46,
+  48,
   window.innerWidth / window.innerHeight,
   0.25,
-  420
+  860
 );
 
 const envBundle = createEnvironmentMaps(renderer);
@@ -141,6 +153,7 @@ const carriage = buildCarriageRig(
   extCollision
 );
 const distantKingdom = buildDistantKingdom(extSceneGroup, mats, extCollision, nameplates);
+const landmarks = buildOpenWorldLandmarks(extSceneGroup, mats, sharedRoseGeo, extCollision, nameplates);
 const interior = buildCastleInterior(intSceneGroup, mats, sharedRoseGeo, nameplates);
 const atmosphere = createAtmosphereParticles(scene);
 
@@ -179,8 +192,16 @@ const viewportModes = new ViewportModeController(worldGroup, mats, postProcessin
 let activeZone: SceneZone = 'exterior';
 let activeMode: ControlMode = 'play';
 let currentTime: TimeOfDay = 'sunset';
+let currentWeather: WeatherMode = 'clear';
+let autoDayCycle = false;
+let dayCycleTimer = 0;
 let lastRoomId: RoomId = 'garden';
+let lastRegionId: RegionId = 'castle_garden';
 let portalCooldown = 0;
+let sprintButtonHeld = false;
+let pendingJumpPress = false;
+let pendingSkillPress = false;
+let pendingHornPress = false;
 
 let animSpeed = 1.0;
 let animateCarriage = true;
@@ -200,6 +221,57 @@ const emoteCycle: Array<{ expr: ExpressionType; icon: string; label: string }> =
 let emoteIdx = 0;
 
 let hud!: HudController;
+
+const celebration = new CelebrationHeatSystem(scene, () => audio.playFireworkPop());
+
+const vehicles = new VehicleSystem(extSceneGroup, mats, extCollision, {
+  onEnterVehicle: (name, type) => {
+    audio.playChimeNotes([523.25, 659.25, 783.99], 0.06);
+    celebration.addHype(10, chars.getActiveActor().group.position);
+    hud.showToast(
+      type === 'boat'
+        ? `🚤 已驾驶「${name}」！WASD冲浪 · Shift氮气 · F下船`
+        : type === 'unicorn'
+          ? `🦄 已召唤「${name}」！WASD飞驰 · Space凌空跃起 · Shift冲刺`
+          : `🏎 已上车「${name}」！WASD驾驶 · Shift氮气 · Space漂移 · H鸣笛 · F下车`
+    );
+  },
+  onExitVehicle: (name) => {
+    hud.showToast(`🚶 已离开「${name}」，继续徒步自由探索~`);
+  },
+  onHorn: (type) => {
+    audio.playVehicleHorn(type);
+    const pos = chars.getActiveActor().group.position;
+    atmosphere.triggerRoseBurst(pos, 0x62f2ff);
+    celebration.addHype(8, pos);
+  },
+  onDriftOrBoost: (pos, intensity) => {
+    atmosphere.triggerRoseBurst(pos, intensity > 1.0 ? 0x62f2ff : 0xff7cc8);
+    celebration.addHype(6 * intensity, pos);
+  },
+});
+
+const exploration = new PlayerExplorationController(mats, {
+  getWindLiftAt: (pos) => landmarks.getWindLiftAt(pos),
+  onJump: () => audio.playJumpSound(),
+  onGlideOpen: () => {
+    audio.playGlideOpenSound();
+    hud.showToast('🪽 展开玫瑰星光风之翼！空中自由翱翔（再按 Space 收翼）', 2.2);
+  },
+  onElementalSkill: (pos) => {
+    audio.playElementalSkillSound();
+    atmosphere.triggerRoseBurst(pos, 0xff82c8);
+    celebration.addHype(14, pos);
+    hud.showToast('🌸 施放「花瓣疾风」！御风腾空滑翔~', 2.0);
+  },
+  onWorldRimTouch: () => {
+    hud.showToast('🌊 前方已是迷雾星海边境，调头返回玫瑰王国吧~', 2.8);
+  },
+  onSplash: (pos) => {
+    atmosphere.triggerRoseBurst(pos, 0x9ceeff);
+  },
+});
+exploration.attachGliderTo(chars.getActiveActor().group);
 
 const customizer = new CharacterCustomizer(chars, (msg) => hud.showToast(msg));
 
@@ -226,6 +298,7 @@ const miniGames = new MiniGameManager({
 });
 
 function setSceneZone(zone: SceneZone, customPos?: { x: number; z: number; yaw?: number }): void {
+  vehicles.forceDismount();
   activeZone = zone;
   portalCooldown = 1.6;
   extSceneGroup.visible = zone === 'exterior';
@@ -245,6 +318,7 @@ function setSceneZone(zone: SceneZone, customPos?: { x: number; z: number; yaw?:
   } else {
     chars.moveActorTo(actor.role, 'exterior', 0, 11.4, 0, false);
   }
+  exploration.resetAirborne(actor.group.position.y);
 
   if (zone === 'interior') {
     questSystem.markCastleVisited();
@@ -258,12 +332,42 @@ function setSceneZone(zone: SceneZone, customPos?: { x: number; z: number; yaw?:
   cameraCtrl.snapToActor(actor.group.position, zone);
 }
 
-function teleportToRoom(room: RoomId): void {
-  const spawn = ROOM_SPAWNS[room];
-  const targetZone: SceneZone = room === 'garden' || room === 'town' ? 'exterior' : 'interior';
+function teleportToCoords(x: number, z: number, label: string, yaw = 0): void {
+  vehicles.forceDismount();
   activeMode = 'play';
   const active = chars.getActiveActor();
-  chars.moveActorTo(active.role, targetZone, spawn.x, spawn.z, spawn.yaw, true);
+  chars.moveActorTo(active.role, 'exterior', x, z, yaw, false);
+  exploration.resetAirborne(active.group.position.y);
+  activeZone = 'exterior';
+  portalCooldown = 1.4;
+  extSceneGroup.visible = true;
+  intSceneGroup.visible = false;
+  interior.interiorGroup.visible = false;
+  lighting.setZoneLighting('exterior');
+  renderer.shadowMap.needsUpdate = true;
+  cameraCtrl.setMode('play', active.group.position, 'exterior');
+  cameraCtrl.snapToActor(active.group.position, 'exterior');
+  hud.setControlMode('play', active.meta.shortTitle);
+  hud.setZoneUI('exterior');
+  const reg = getRegionAt(x, z);
+  lastRegionId = reg.id;
+  questSystem.recordRegionDiscovered(reg.id);
+  hud.setRoomBadge(interior.getRoomAt('exterior', x, z), `${reg.emoji} ${reg.name}`);
+  worldMap.showRegionBanner(reg);
+  atmosphere.triggerRoseBurst(active.group.position, 0x62f2ff);
+  audio.playChimeNotes([523.25, 783.99, 1046.5], 0.06);
+  hud.showToast(`🌀 已传送至「${label}」！`);
+}
+
+function teleportToRoom(room: RoomId): void {
+  vehicles.forceDismount();
+  const spawn = ROOM_SPAWNS[room];
+  const isInterior = room === 'hall' || room === 'suite_queen' || room === 'suite_dandan' || room === 'suite_shanshan';
+  const targetZone: SceneZone = isInterior ? 'interior' : 'exterior';
+  activeMode = 'play';
+  const active = chars.getActiveActor();
+  chars.moveActorTo(active.role, targetZone, spawn.x, spawn.z, spawn.yaw, isInterior);
+  exploration.resetAirborne(active.group.position.y);
   activeZone = targetZone;
   portalCooldown = 1.6;
   extSceneGroup.visible = targetZone === 'exterior';
@@ -280,6 +384,12 @@ function teleportToRoom(room: RoomId): void {
   hud.setZoneUI(activeZone);
   lastRoomId = room;
   hud.setRoomBadge(room, interior.getRoomDisplayName(room));
+  if (targetZone === 'exterior') {
+    const reg = getRegionAt(spawn.x, spawn.z);
+    lastRegionId = reg.id;
+    questSystem.recordRegionDiscovered(reg.id);
+    worldMap.showRegionBanner(reg);
+  }
   hud.showToast(`✨ 已传送至「${spawn.label}」！`);
 }
 
@@ -287,6 +397,7 @@ questSystem = new QuestsAndDialogueSystem({
   chars,
   townNpcs,
   stories,
+  landmarks,
   getActiveZone: () => activeZone,
   enterInterior: () => setSceneZone('interior', { x: 0, z: 9.4, yaw: Math.PI }),
   exitInterior: () => setSceneZone('exterior', { x: 0, z: 11.4, yaw: 0 }),
@@ -297,6 +408,9 @@ questSystem = new QuestsAndDialogueSystem({
   lightLantern: dancePlaza.lightLantern,
   audio,
   triggerRoseBurst: (origin, colorHex) => atmosphere.triggerRoseBurst(origin, colorHex),
+  onHypeGain: (amount, origin) => {
+    celebration.addHype(amount, origin);
+  },
   openMiniGameHub: () => miniGames.openHub(),
   openWardrobeStudio: () => customizer.open(chars.getActiveRole()),
   startMiniGame: (id) => miniGames.startGame(id),
@@ -305,9 +419,22 @@ questSystem = new QuestsAndDialogueSystem({
   onQuestUpdated: (happiness, quests) => hud.updateQuestUI(happiness, quests),
 });
 
-function selectPlayableRole(role: PlayableRole): void {
+function selectPlayableRole(role: PlayableRole, inPlace = false): void {
+  if (vehicles.isDriving()) {
+    handleBoardVehicle();
+  }
+  const prevActor = chars.getActiveActor();
+  const prevPos = prevActor.group.position.clone();
+  const prevYaw = prevActor.group.rotation.y;
+
   const actor = chars.setActiveRole(role);
-  if (actor.zone !== activeZone) {
+  const zoneChanged = actor.zone !== activeZone;
+  if (inPlace && !zoneChanged) {
+    // Genshin-style seamless in-place squad swap!
+    chars.moveActorTo(role, activeZone, prevPos.x, prevPos.z, prevYaw, false);
+    actor.group.position.y = prevPos.y;
+  } else if (zoneChanged) {
+    vehicles.forceDismount();
     activeZone = actor.zone;
     extSceneGroup.visible = activeZone === 'exterior';
     intSceneGroup.visible = activeZone === 'interior';
@@ -317,22 +444,98 @@ function selectPlayableRole(role: PlayableRole): void {
     renderer.shadowMap.needsUpdate = true;
     hud.setZoneUI(activeZone);
   }
+  exploration.attachGliderTo(actor.group);
+  if (!inPlace || zoneChanged) {
+    exploration.resetAirborne(actor.group.position.y);
+  }
   activeMode = 'play';
   cameraCtrl.setMode('play', actor.group.position, activeZone);
-  cameraCtrl.snapToActor(actor.group.position, activeZone);
+  if (!inPlace || zoneChanged) {
+    cameraCtrl.snapToActor(actor.group.position, activeZone);
+  }
+  atmosphere.triggerRoseBurst(actor.group.position, 0xffcce0);
   hud.setActiveCharacterUI(role, actor.meta.shortTitle, activeMode);
   hud.setControlMode('play', actor.meta.shortTitle);
   lastRoomId = interior.getRoomAt(activeZone, actor.group.position.x, actor.group.position.z);
   hud.setRoomBadge(lastRoomId, interior.getRoomDisplayName(lastRoomId));
-  hud.showToast(`🎮 现在由你亲自操控「${actor.meta.displayName}」！`);
+  hud.showToast(`🎭 切换操控「${actor.meta.displayName}」！`, 2.2);
 }
 
+const worldMap = new WorldMapUI(landmarks, {
+  onTeleportWaypoint: (wp) => {
+    if (!wp.lit && landmarks.activateWaypoint(wp)) {
+      questSystem.quests.waypointsLit++;
+      questSystem.happiness += 25;
+      questSystem.quests.starlightCoins += 100;
+      hud.updateQuestUI(questSystem.happiness, questSystem.quests);
+      celebration.addHype(22, wp.worldPos);
+    }
+    teleportToCoords(wp.def.x + 2.8, wp.def.z + 2.8, wp.def.name);
+  },
+  onSetBeacon: (x, z) => {
+    landmarks.setBeacon(x, z);
+    const reg = getRegionAt(x, z);
+    audio.playNote(783.99, 0.25, 'sine', 0.06);
+    hud.showToast(`📍 已在「${reg.name}」竖起 3D 通天导航光柱！按罗盘方向前进`);
+  },
+  onClearBeacon: () => {
+    landmarks.clearBeacon();
+    hud.showToast('📍 已清除 3D 导航光柱', 1.8);
+  },
+  onSelectRoleFromWheel: (role) => selectPlayableRole(role, true),
+});
+
 function triggerRoseMagic(): void {
+  if (!exploration.triggerBurstCooldown()) {
+    hud.showToast('✨ 玫瑰星河爆发充能中，稍候片刻即可再次施放~', 1.4);
+    return;
+  }
   const active = chars.getActiveActor();
-  chars.triggerBless(active.role);
+  if (!vehicles.isDriving()) {
+    chars.triggerBless(active.role);
+  }
   atmosphere.triggerRoseBurst(active.group.position, 0xffd28a);
   audio.playChimeNotes([523.25, 659.25, 783.99, 1046.5], 0.08);
-  hud.showToast(`✨ ${active.meta.shortTitle} 施放了璀璨玫瑰祝福！`);
+  celebration.addHype(22, active.group.position);
+  hud.showToast(`✨ ${active.meta.shortTitle} 施放了「玫瑰星河爆发」！`);
+}
+
+function handleBoardVehicle(): void {
+  if (activeZone !== 'exterior') {
+    hud.showToast('🏰 室内不可驾驶载具，请先走出城堡花园~');
+    return;
+  }
+  const active = chars.getActiveActor();
+  const res = vehicles.toggleBoardOrExit(active.group.position, activeZone, extCollision);
+  if (res.exitPos) {
+    chars.moveActorTo(active.role, 'exterior', res.exitPos.x, res.exitPos.z, active.group.rotation.y, false);
+    exploration.resetAirborne(res.exitPos.y);
+  } else if (res.boarded) {
+    exploration.resetAirborne(active.group.position.y);
+  } else {
+    hud.showToast('🏎 附近没有载具，可走近超跑/马车/快艇，或按 V 一键召唤独角兽！');
+  }
+}
+
+function handleSummonUnicorn(): void {
+  if (activeZone !== 'exterior') {
+    hud.showToast('🏰 请先走出城堡再召唤星光独角兽~');
+    return;
+  }
+  const active = chars.getActiveActor();
+  const res = vehicles.toggleSummonUnicorn(
+    active.group.position,
+    active.group.rotation.y,
+    activeZone,
+    extCollision
+  );
+  if (res.exitPos) {
+    chars.moveActorTo(active.role, 'exterior', res.exitPos.x, res.exitPos.z, active.group.rotation.y, false);
+    exploration.resetAirborne(res.exitPos.y);
+  } else if (res.mounted) {
+    exploration.resetAirborne(active.group.position.y);
+    atmosphere.triggerRoseBurst(active.group.position, 0xffb3ec);
+  }
 }
 
 function cycleEmote(): void {
@@ -350,28 +553,36 @@ void modelLoader.loadConfiguredSlots((role, handle) => {
   viewportModes.reapplyCurrentMode();
 });
 
-const fogColors: Record<TimeOfDay, { hex: number; density: number }> = {
-  sunset: { hex: 0xe6ac94, density: 0.0052 },
-  day: { hex: 0xc2e2f8, density: 0.0042 },
-  night: { hex: 0x0b1024, density: 0.0075 },
-};
-
 function applyTimeOfDay(time: TimeOfDay): void {
   currentTime = time;
   scene.environment = envBundle.maps[time];
-  scene.fog = new THREE.FogExp2(fogColors[time].hex, fogColors[time].density);
   lighting.applyTimePreset(time);
   skySystem.applyTimePreset(time);
   mats.applyTimePreset(time);
   postProcessing.setTimePreset(time);
   ambientDialogue.setTimeOfDay(time);
+  hud.setTimeButtonActive(time);
+}
+
+function applyWeather(weather: WeatherMode): void {
+  currentWeather = weather;
+  skySystem.setWeatherMode(weather);
+  atmosphere.setWeatherMode(weather);
+  const labels: Record<WeatherMode, string> = {
+    clear: '🌤 晴朗微风',
+    petals: '🌸 漫天玫瑰花雨',
+    aurora: '🌈 奇幻星河极光',
+    rain: '🌦 浪漫微光细雨',
+  };
+  hud.showToast(`天气已切换为「${labels[weather]}」`);
 }
 
 hud = new HudController({
   onEnterKingdom: () => {
     audio.setEnabled(true);
-    audio.playChimeNotes([523.25, 659.25, 783.99], 0.1);
-    hud.showToast('🌹 欢迎来到玫瑰王国！左手摇杆走动，右手滑屏丝滑转视角~');
+    audio.playChimeNotes([523.25, 659.25, 783.99, 1046.5], 0.09);
+    worldMap.showRegionBanner(getRegionAt(chars.getActiveActor().group.position.x, chars.getActiveActor().group.position.z));
+    hud.showToast('🌹 欢迎来到 720m 无界玫瑰王国！Space跳/风翼 · F驾车 · V召唤独角兽 · M大地图');
   },
   onModeChange: (mode) => {
     activeMode = mode;
@@ -379,10 +590,10 @@ hud = new HudController({
     cameraCtrl.setMode(mode, actor.group.position, activeZone);
     hud.setControlMode(mode, actor.meta.shortTitle);
   },
-  onSelectCharacter: (role) => selectPlayableRole(role),
+  onSelectCharacter: (role) => selectPlayableRole(role, true),
   onFocusSpeaker: (role) => {
     if (role in ROLE_META) {
-      selectPlayableRole(role as PlayableRole);
+      selectPlayableRole(role as PlayableRole, false);
     } else if (role in TOWN_NPC_META) {
       teleportToRoom('town');
       const npc = townNpcs.npcs[role as keyof typeof TOWN_NPC_META];
@@ -407,6 +618,7 @@ hud = new HudController({
   onPresetSelect: (preset: CameraPresetKey) => {
     const p = cameraCtrl.applyPreset(preset);
     if (p.zone !== activeZone) {
+      vehicles.forceDismount();
       activeZone = p.zone;
       extSceneGroup.visible = p.zone === 'exterior';
       intSceneGroup.visible = p.zone === 'interior';
@@ -430,6 +642,12 @@ hud = new HudController({
   },
   onRenderModeChange: (mode: RenderMode) => viewportModes.setMode(mode),
   onTimeChange: (time: TimeOfDay) => applyTimeOfDay(time),
+  onWeatherChange: (weather: WeatherMode) => applyWeather(weather),
+  onDayCycleToggle: (enabled) => {
+    autoDayCycle = enabled;
+    dayCycleTimer = 0;
+    hud.showToast(enabled ? '🌓 已开启自动昼夜流转循环' : '🌓 已暂停自动昼夜循环');
+  },
   onQualityModeChange: (mode: QualityMode) => {
     perfManager.setMode(mode);
     hud.showToast(`⚡ 已切换画质模式：${perfManager.getModeLabel()}`);
@@ -476,11 +694,29 @@ hud = new HudController({
       hud.showToast('📷 截图失败，请稍后重试');
     }
   },
+  onTogglePhotoMode: () => {
+    const next = !hud.isPhotoMode();
+    hud.setPhotoMode(next);
+  },
   onOpenWardrobe: () => customizer.open(chars.getActiveRole()),
   onOpenGames: () => miniGames.openHub(),
   onRoseMagic: () => triggerRoseMagic(),
   onEmoteCycle: () => cycleEmote(),
   onInteract: () => questSystem.triggerInteract(),
+  onJumpOrGlide: () => {
+    pendingJumpPress = true;
+  },
+  onSprintButtonToggle: (active) => {
+    sprintButtonHeld = active;
+  },
+  onElementalSkill: () => {
+    pendingSkillPress = true;
+  },
+  onSummonMount: () => handleSummonUnicorn(),
+  onBoardVehicle: () => handleBoardVehicle(),
+  onVehicleHorn: () => {
+    pendingHornPress = true;
+  },
   onZoom: (factor) => cameraCtrl.zoomBy(factor),
   onRotate: (rad) => cameraCtrl.rotateAzimuth(rad),
   onLoadModelFile: async (role: CharacterRole, file: File) => {
@@ -520,18 +756,86 @@ hud.setControlMode('play', chars.getActiveActor().meta.shortTitle);
 hud.setRoomBadge('garden', interior.getRoomDisplayName('garden'));
 hud.updateQuestUI(questSystem.happiness, questSystem.quests);
 
-// Keyboard movement & hotkeys
+const welcomeOverlayEl = document.getElementById('welcome-overlay')!;
+const wardrobeModalEl = document.getElementById('wardrobe-modal')!;
+const minigameHubEl = document.getElementById('minigame-hub')!;
+
+function isBlockingModalOpen(): boolean {
+  return (
+    !welcomeOverlayEl.classList.contains('hidden') ||
+    !wardrobeModalEl.classList.contains('hidden') ||
+    !minigameHubEl.classList.contains('hidden') ||
+    miniGames.isAnyOverlayBlockingMovement()
+  );
+}
+
+// Keyboard movement & AAA open-world hotkeys (Genshin + GTA 6)
 const keysDown = new Set<string>();
+const SQUAD_KEYS: Record<string, PlayableRole> = {
+  Digit1: 'queen',
+  Digit2: 'shangze',
+  Digit3: 'dandan',
+  Digit4: 'wenxing',
+};
+
+window.addEventListener('blur', () => {
+  keysDown.clear();
+});
+
 window.addEventListener('keydown', (e) => {
   const tag = (e.target as HTMLElement | null)?.tagName;
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
 
-  keysDown.add(e.code);
-  if (e.code === 'KeyE') {
-    questSystem.triggerInteract();
-  } else if (e.code === 'Space' && !miniGames.isAnyOverlayBlockingMovement()) {
+  if (e.code === 'Escape') {
+    if (worldMap.isOverlayOpen()) {
+      worldMap.closeMap();
+      worldMap.closeWheel();
+    } else if (hud.isPhotoMode()) {
+      hud.setPhotoMode(false);
+    }
+    return;
+  }
+
+  if (isBlockingModalOpen()) return;
+
+  if (e.code === 'KeyM' && !e.repeat) {
     e.preventDefault();
+    worldMap.toggleMap();
+    return;
+  }
+  if (e.code === 'Tab' && !e.repeat) {
+    e.preventDefault();
+    worldMap.toggleWheel();
+    return;
+  }
+  if (e.code === 'KeyP' && !e.repeat) {
+    hud.setPhotoMode(!hud.isPhotoMode());
+    return;
+  }
+
+  if (worldMap.isOverlayOpen()) return;
+
+  keysDown.add(e.code);
+
+  if (activeMode !== 'play') return;
+
+  if (e.code in SQUAD_KEYS && !e.repeat) {
+    selectPlayableRole(SQUAD_KEYS[e.code], true);
+  } else if (e.code === 'KeyE' && !e.repeat) {
+    questSystem.triggerInteract();
+  } else if (e.code === 'KeyF' && !e.repeat) {
+    handleBoardVehicle();
+  } else if (e.code === 'KeyV' && !e.repeat) {
+    handleSummonUnicorn();
+  } else if (e.code === 'KeyQ' && !e.repeat) {
     triggerRoseMagic();
+  } else if (e.code === 'KeyR' && !e.repeat) {
+    pendingSkillPress = true;
+  } else if (e.code === 'KeyH' && !e.repeat) {
+    pendingHornPress = true;
+  } else if (e.code === 'Space') {
+    e.preventDefault();
+    if (!e.repeat) pendingJumpPress = true;
   }
 });
 window.addEventListener('keyup', (e) => {
@@ -567,10 +871,21 @@ function animate(now: number): void {
   const simDt = rawDt * animSpeed;
   simElapsed += simDt;
 
+  if (autoDayCycle) {
+    dayCycleTimer += rawDt;
+    if (dayCycleTimer >= 45) {
+      dayCycleTimer = 0;
+      const order: TimeOfDay[] = ['sunset', 'night', 'day'];
+      const nextTime = order[(order.indexOf(currentTime) + 1) % order.length];
+      applyTimeOfDay(nextTime);
+    }
+  }
+
   // Compute movement input (keys + bottom-left virtual analog joystick)
+  const overlayBlocks = isBlockingModalOpen() || worldMap.isOverlayOpen();
   let moveF = 0;
   let moveR = 0;
-  if (!miniGames.isAnyOverlayBlockingMovement()) {
+  if (!overlayBlocks) {
     if (keysDown.has('KeyW') || keysDown.has('ArrowUp')) moveF += 1;
     if (keysDown.has('KeyS') || keysDown.has('ArrowDown')) moveF -= 1;
     if (keysDown.has('KeyD') || keysDown.has('ArrowRight')) moveR += 1;
@@ -585,6 +900,15 @@ function animate(now: number): void {
     }
   }
 
+  const sprintHeld =
+    !overlayBlocks && (keysDown.has('ShiftLeft') || keysDown.has('ShiftRight') || sprintButtonHeld);
+  const jumpPressedNow = !overlayBlocks && pendingJumpPress;
+  const skillPressedNow = !overlayBlocks && pendingSkillPress;
+  const hornPressedNow = !overlayBlocks && pendingHornPress;
+  pendingJumpPress = false;
+  pendingSkillPress = false;
+  pendingHornPress = false;
+
   if (activeMode === 'free') {
     cameraCtrl.panFree(moveF, moveR, rawDt);
     moveVec.set(0, 0, 0);
@@ -597,31 +921,106 @@ function animate(now: number): void {
   }
 
   const activeActor = chars.getActiveActor();
+  const activeCol = activeZone === 'exterior' ? extCollision : interior.collision;
+
+  // Update GTA Vehicle System OR Genshin Vertical Exploration Controller!
+  let activeMotion: ActivePlayerMotionOverride | undefined;
+  let cameraDynSpeedRatio = 0;
+  let activeVehicleYaw: number | undefined;
+
+  if (activeMode === 'play') {
+    if (vehicles.isDriving()) {
+      const driveRes = vehicles.update(rawDt, simElapsed, activeZone, extCollision, {
+        throttle: moveF,
+        steer: moveR,
+        boostHeld: sprintHeld,
+        handbrakeOrJump:
+          vehicles.getActiveVehicleType() === 'unicorn' ? jumpPressedNow : keysDown.has('Space'),
+        hornPressed: hornPressedNow,
+      });
+      if (driveRes) {
+        activeMotion = {
+          x: driveRes.driverPos.x,
+          y: driveRes.driverPos.y,
+          z: driveRes.driverPos.z,
+          yaw: driveRes.driverYaw,
+          state: 'drive',
+          speedRatio: driveRes.speedKmh / 45,
+          isControlling: true,
+        };
+        cameraDynSpeedRatio = driveRes.speedKmh / 50;
+        activeVehicleYaw = driveRes.driverYaw;
+        exploration.gliderGroup.visible = false;
+      }
+    } else {
+      vehicles.update(rawDt, simElapsed, activeZone, extCollision, {
+        throttle: 0,
+        steer: 0,
+        boostHeld: false,
+        handbrakeOrJump: false,
+        hornPressed: false,
+      });
+
+      const exp = exploration.update(
+        rawDt,
+        simElapsed,
+        activeActor.group.position,
+        activeActor.group.rotation.y,
+        activeActor.meta.radius,
+        activeActor.role,
+        activeZone,
+        activeCol,
+        {
+          moveVec,
+          sprintHeld,
+          jumpPressed: jumpPressedNow,
+          skillPressed: skillPressedNow,
+        }
+      );
+      const isControlling =
+        moveVec.lengthSq() > 0.0004 ||
+        exp.state !== 'idle' ||
+        Math.abs(exp.y - activeCol.getGroundHeight(exp.x, exp.z)) > 0.06;
+      if (isControlling) {
+        activeMotion = {
+          x: exp.x,
+          y: exp.y,
+          z: exp.z,
+          yaw: exp.yaw,
+          state: exp.state,
+          speedRatio: exp.speedRatio,
+          isControlling: true,
+        };
+        cameraDynSpeedRatio = exp.speedRatio;
+      }
+    }
+  }
+
   const ap = activeActor.group.position;
   const focusPos = activeMode === 'free' ? cameraCtrl.controls.target : ap;
   const lodScale = perfManager.getLodScale();
 
-  // Update environment, shaders, distance LOD, characters, Town NPCs & mini-games
-  skySystem.update(simDt, simElapsed);
+  // Update environment, shaders, distance LOD, landmarks, characters, Town NPCs & mini-games
+  skySystem.update(simDt, simElapsed, focusPos);
   mats.update(simElapsed);
   if (activeZone === 'exterior') {
     const distTown = Math.hypot(focusPos.x - 38, focusPos.z + 58);
     const distGarden = Math.hypot(focusPos.x, focusPos.z - 12);
 
-    if (distantKingdom.detailGroup.visible && distTown > 60 * lodScale) {
+    if (distantKingdom.detailGroup.visible && distTown > 76 * lodScale) {
       distantKingdom.detailGroup.visible = false;
-    } else if (!distantKingdom.detailGroup.visible && distTown <= 54 * lodScale) {
+    } else if (!distantKingdom.detailGroup.visible && distTown <= 68 * lodScale) {
       distantKingdom.detailGroup.visible = true;
     }
 
-    if (roseGarden.detailGroup.visible && distGarden > 63 * lodScale) {
+    if (roseGarden.detailGroup.visible && distGarden > 78 * lodScale) {
       roseGarden.detailGroup.visible = false;
-    } else if (!roseGarden.detailGroup.visible && distGarden <= 56 * lodScale) {
+    } else if (!roseGarden.detailGroup.visible && distGarden <= 70 * lodScale) {
       roseGarden.detailGroup.visible = true;
     }
 
-    const wantNearTown = distTown <= 46 * lodScale;
-    const wantFarTown = distTown > 51 * lodScale;
+    const wantNearTown = distTown <= 54 * lodScale;
+    const wantFarTown = distTown > 62 * lodScale;
     if (!nearTownLod && wantNearTown) {
       nearTownLod = true;
       townNpcs.setDistanceLod(true, labelsVisible);
@@ -631,7 +1030,7 @@ function animate(now: number): void {
     }
 
     terrain.update(simDt, simElapsed);
-    if (distGarden <= 66 * lodScale) {
+    if (distGarden <= 88 * lodScale) {
       princessTower.update(simDt, simElapsed);
       roseGarden.update(simElapsed);
       carriage.update(simDt, simElapsed, animateCarriage);
@@ -640,6 +1039,15 @@ function animate(now: number): void {
       });
     }
     distantKingdom.update(simElapsed);
+    landmarks.update(rawDt, simElapsed, ap, (rc) => {
+      questSystem.recordRoseculusCollected(rc.worldPos);
+      audio.playRoseculusPickup();
+      atmosphere.triggerRoseBurst(rc.worldPos, 0xff7cc8);
+      exploration.refillStamina(50);
+      hud.showToast(
+        `🌹 收集到玫瑰神瞳 (${questSystem.quests.roseculi}/${landmarks.roseculi.length})！+60 星钻 · 体力回复！`
+      );
+    });
     townNpcs.update(simDt, simElapsed, ap, activeZone);
     dancePlaza.update(ap);
     lighting.updateShadowFocus(focusPos.x, focusPos.z);
@@ -651,11 +1059,26 @@ function animate(now: number): void {
     interior.updateRoomCulling(lastRoomId, ap.x, ap.z);
   }
 
-  chars.update(simDt, simElapsed, moveVec, activeMode, animateDance, activeZone);
-  atmosphere.update(rawDt, simElapsed, showPetals);
+  chars.update(simDt, simElapsed, moveVec, activeMode, animateDance, activeZone, activeMotion);
+  atmosphere.update(rawDt, simElapsed, showPetals, focusPos);
+  celebration.update(rawDt, focusPos, activeZone === 'exterior');
   ambientDialogue.update(simDt, activeZone);
   miniGames.update(rawDt, simElapsed);
   hud.updateTimers(rawDt);
+
+  const groundAtPlayer = activeCol.getGroundHeight(ap.x, ap.z);
+  const expSnap = exploration.getSnapshot(ap, groundAtPlayer);
+  const vehTel = vehicles.getTelemetry(ap, activeZone);
+  hud.updateExplorationHud(expSnap, vehTel, celebration.getStars(), activeMode);
+
+  worldMap.update(rawDt, {
+    playerPos: ap,
+    playerYaw: activeActor.group.rotation.y,
+    cameraHeadingRad: cameraCtrl.getCameraHeadingRad(),
+    zone: activeZone,
+    vehicles: vehicles.getMapMarkers(),
+    stars: celebration.getStars(),
+  });
 
   perfUiTimer += rawDt;
   if (perfUiTimer >= 0.5) {
@@ -668,9 +1091,9 @@ function animate(now: number): void {
     );
   }
 
-  // Seamless Castle Gate <-> Hall Auto-Portal & Room Detection
-  if (activeMode === 'play' && portalCooldown === 0) {
-    if (activeZone === 'exterior' && Math.abs(ap.x) <= 2.3 && ap.z <= 9.2 && ap.z >= 7.8) {
+  // Seamless Castle Gate <-> Hall Auto-Portal & Region Discovery Detection
+  if (activeMode === 'play' && portalCooldown === 0 && !vehicles.isDriving()) {
+    if (activeZone === 'exterior' && Math.abs(ap.x) <= 2.3 && ap.z <= 9.2 && ap.z >= 7.8 && ap.y < 3.5) {
       setSceneZone('interior', { x: 0, z: 9.4, yaw: Math.PI });
       hud.showToast('🚪 步入玫瑰城堡金碧大厅！三个情侣套房走廊已全部打通');
     } else if (
@@ -691,12 +1114,32 @@ function animate(now: number): void {
     }
   }
 
+  if (activeZone === 'exterior') {
+    const reg = getRegionAt(ap.x, ap.z);
+    if (reg.id !== lastRegionId) {
+      lastRegionId = reg.id;
+      const isNew = questSystem.recordRegionDiscovered(reg.id);
+      hud.setRoomBadge(currentRoom, `${reg.emoji} ${reg.name}`);
+      worldMap.showRegionBanner(reg);
+      if (isNew) {
+        audio.playWaypointUnlock();
+        celebration.addHype(18, ap);
+        hud.showToast(`🗺 发现新区域「${reg.name}」！+80 星钻 · 幸福度 +20`);
+      }
+    }
+  }
+
   // Proximity interact prompt
-  const candidate = questSystem.getNearestInteractable();
+  const candidate = vehicles.isDriving() ? null : questSystem.getNearestInteractable();
   hud.updateInteractPrompt(candidate ? candidate.label : null);
 
-  // Camera follow & render
-  cameraCtrl.update(rawDt, activeMode, activeActor.group.position);
+  // Camera follow & render (with anti-clip, dynamic speed FOV & GTA vehicle chase cam!)
+  cameraCtrl.update(rawDt, activeMode, activeActor.group.position, {
+    speedRatio: cameraDynSpeedRatio,
+    isDriving: vehicles.isDriving(),
+    isGliding: expSnap.isGliding,
+    vehicleYaw: activeVehicleYaw,
+  });
   postProcessing.render();
 }
 
@@ -704,22 +1147,56 @@ requestAnimationFrame(animate);
 
 // Structured verification handle for automated testing & inspection
 (window as unknown as { __ROSE_KINGDOM__: unknown }).__ROSE_KINGDOM__ = {
-  getState: () => ({
-    zone: activeZone,
-    room: lastRoomId,
-    timeOfDay: currentTime,
-    activeRole: chars.getActiveRole(),
-    happiness: questSystem.happiness,
-    quests: { ...questSystem.quests },
-    townNpcCount: townNpcs.allNpcs.length,
-    actorPos: chars.getActiveActor().group.position.toArray(),
-    activeStyle: chars.getCustomStyle(chars.getActiveRole()),
-  }),
+  getState: () => {
+    const ap = chars.getActiveActor().group.position;
+    const reg = getRegionAt(ap.x, ap.z);
+    return {
+      zone: activeZone,
+      room: lastRoomId,
+      region: reg.id,
+      regionName: reg.name,
+      timeOfDay: currentTime,
+      weather: currentWeather,
+      activeRole: chars.getActiveRole(),
+      happiness: questSystem.happiness,
+      quests: { ...questSystem.quests },
+      townNpcCount: townNpcs.allNpcs.length,
+      actorPos: ap.toArray(),
+      activeStyle: chars.getCustomStyle(chars.getActiveRole()),
+      exploration: exploration.getSnapshot(ap, extCollision.getGroundHeight(ap.x, ap.z)),
+      vehicle: vehicles.getTelemetry(ap, activeZone),
+      hypeStars: celebration.getStars(),
+      hypeScore: celebration.getHype(),
+      waypointsTotal: landmarks.waypoints.length,
+      roseculiTotal: landmarks.roseculi.length,
+      chestsTotal: landmarks.chests.length,
+    };
+  },
   teleportToRoom,
+  teleportToCoords,
+  setWeather: (w: WeatherMode) => applyWeather(w),
+  setTimeOfDay: (t: TimeOfDay) => applyTimeOfDay(t),
+  openWorldMap: () => worldMap.openMap(),
+  closeWorldMap: () => worldMap.closeMap(),
+  openCharacterWheel: () => worldMap.openWheel(),
+  closeCharacterWheel: () => worldMap.closeWheel(),
+  togglePhotoMode: () => hud.setPhotoMode(!hud.isPhotoMode()),
+  setBeacon: (x: number, z: number) => landmarks.setBeacon(x, z),
+  boardVehicle: () => handleBoardVehicle(),
+  summonUnicorn: () => handleSummonUnicorn(),
+  triggerJump: () => {
+    pendingJumpPress = true;
+  },
+  triggerElementalSkill: () => {
+    pendingSkillPress = true;
+  },
+  triggerHorn: () => {
+    pendingHornPress = true;
+  },
   openWardrobe: (role?: PlayableRole) => customizer.open(role ?? chars.getActiveRole()),
   applyOutfitPreset: (presetId: string, role?: PlayableRole) =>
     customizer.applyPreset(presetId, role ?? chars.getActiveRole()),
-  setActiveRole: (role: PlayableRole) => selectPlayableRole(role),
+  setActiveRole: (role: PlayableRole) => selectPlayableRole(role, true),
   interact: () => questSystem.triggerInteract(),
   triggerBless: () => triggerRoseMagic(),
   triggerEmote: (expr: ExpressionType) =>
@@ -742,5 +1219,7 @@ requestAnimationFrame(animate);
     qualityMode: perfManager.getMode(),
     zone: activeZone,
     room: lastRoomId,
+    meshCount,
+    triCount: Math.round(triCount),
   }),
 };

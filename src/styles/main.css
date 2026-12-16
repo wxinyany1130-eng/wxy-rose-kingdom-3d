@@ -66,3 +66,33 @@
   background: rgba(255, 255, 255, 0.22);
   border-radius: 4px;
 }
+
+.hud-hidden-for-photo {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.25s ease;
+}
+
+.hype-star-lit {
+  color: #fde047;
+  text-shadow: 0 0 8px rgba(253, 224, 71, 0.85);
+}
+
+.squad-card.active {
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.45), rgba(251, 191, 36, 0.35));
+  border-color: rgba(255, 232, 190, 0.85);
+  box-shadow: 0 0 16px rgba(244, 114, 182, 0.45);
+}
+
+@keyframes regionReveal {
+  0% {
+    transform: translate(-50%, -10px) scale(0.96);
+  }
+  100% {
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.region-banner-anim {
+  animation: regionReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

@@ -1,17 +1,33 @@
 import type * as THREE from 'three';
 
 export type TimeOfDay = 'sunset' | 'day' | 'night';
+export type WeatherMode = 'clear' | 'petals' | 'aurora' | 'rain';
 export type RenderMode = 'color' | 'clay' | 'claywire' | 'wireframe';
 export type ControlMode = 'play' | 'free';
 export type QualityMode = 'auto' | 'ultra' | 'balanced' | 'smooth';
 export type SceneZone = 'exterior' | 'interior';
+export type RegionId =
+  | 'castle_garden'
+  | 'rose_town'
+  | 'vice_riviera'
+  | 'windwhisper_highlands'
+  | 'sakura_grove'
+  | 'frost_peak'
+  | 'sunfield_estates'
+  | 'emerald_ring';
+export type VehicleType = 'sportscar' | 'carriage' | 'boat' | 'unicorn';
 export type RoomId =
   | 'garden'
   | 'hall'
   | 'suite_queen'
   | 'suite_dandan'
   | 'suite_shanshan'
-  | 'town';
+  | 'town'
+  | 'riviera'
+  | 'highlands'
+  | 'sakura'
+  | 'frost_peak'
+  | 'sunfield';
 export type MiniGameId = 'treasure' | 'rhythm' | 'memory' | 'quiz';
 
 export type CameraPresetKey =
@@ -26,7 +42,13 @@ export type CameraPresetKey =
   | 'suite_queen'
   | 'suite_dandan'
   | 'suite_shanshan'
-  | 'town';
+  | 'town'
+  | 'riviera'
+  | 'highlands'
+  | 'sakura'
+  | 'frost_peak'
+  | 'sunfield'
+  | 'aerial';
 
 export type CharacterRole = 'queen' | 'shangze' | 'dandan' | 'wenxing' | 'shanshan' | 'jin';
 export type PlayableRole = CharacterRole | 'gardener' | 'messenger';
@@ -34,7 +56,19 @@ export type TownNpcRole = 'shopkeeper' | 'doctor' | 'teacher' | 'kid' | 'baker' 
 export type FaceRole = PlayableRole | TownNpcRole;
 export type AnyActorRole = FaceRole;
 
-export type AnimationState = 'idle' | 'walk' | 'bless' | 'waltz' | 'greet' | 'wave' | 'chat';
+export type AnimationState =
+  | 'idle'
+  | 'walk'
+  | 'sprint'
+  | 'jump'
+  | 'glide'
+  | 'swim'
+  | 'drive'
+  | 'bless'
+  | 'waltz'
+  | 'greet'
+  | 'wave'
+  | 'chat';
 export type ExpressionType = 'neutral' | 'happy' | 'love' | 'surprised' | 'shy' | 'proud';
 
 export type HairStyleId =
@@ -90,6 +124,11 @@ export interface QuestState {
   storiesRead: number;
   miniGameWins: number;
   celebrated: boolean;
+  waypointsLit: number;
+  roseculi: number;
+  chestsOpened: number;
+  regionsDiscovered: number;
+  starlightCoins: number;
 }
 
 export interface BlessingLantern {

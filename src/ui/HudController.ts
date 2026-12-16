@@ -10,7 +10,10 @@ import type {
   RoomId,
   SceneZone,
   TimeOfDay,
+  WeatherMode,
 } from '../types';
+import type { ExplorationSnapshot } from '../game/PlayerExplorationController';
+import type { VehicleTelemetry } from '../game/VehicleSystem';
 
 export interface HudCallbacks {
   onEnterKingdom: () => void;
@@ -24,6 +27,8 @@ export interface HudCallbacks {
   onResetCam: () => void;
   onRenderModeChange: (mode: RenderMode) => void;
   onTimeChange: (time: TimeOfDay) => void;
+  onWeatherChange: (weather: WeatherMode) => void;
+  onDayCycleToggle: (enabled: boolean) => void;
   onQualityModeChange: (mode: QualityMode) => void;
   onAutoStrollToggle: (enabled: boolean) => void;
   onAmbientChatToggle: (enabled: boolean) => void;
@@ -36,11 +41,18 @@ export interface HudCallbacks {
   onLabelsToggle: (enabled: boolean) => void;
   onSoundToggle: () => boolean;
   onSnapshot: () => void;
+  onTogglePhotoMode: () => void;
   onOpenWardrobe: () => void;
   onOpenGames: () => void;
   onRoseMagic: () => void;
   onEmoteCycle: () => void;
   onInteract: () => void;
+  onJumpOrGlide: () => void;
+  onSprintButtonToggle: (active: boolean) => void;
+  onElementalSkill: () => void;
+  onSummonMount: () => void;
+  onBoardVehicle: () => void;
+  onVehicleHorn: () => void;
   onZoom: (factor: number) => void;
   onRotate: (rad: number) => void;
   onLoadModelFile: (role: CharacterRole, file: File) => void;
@@ -81,13 +93,33 @@ export class HudController {
   private readonly modelStatusEl = document.getElementById('model-status')!;
   private readonly modelRoleSelect = document.getElementById('model-slot-role') as HTMLSelectElement;
   private readonly inputModelFile = document.getElementById('input-model-file') as HTMLInputElement;
+  private readonly hudChromeEl = document.getElementById('hud-chrome')!;
+  private readonly photoExitEl = document.getElementById('photo-mode-exit')!;
+  private readonly cameraQuickBarEl = document.getElementById('camera-quick-bar')!;
+  private readonly squadStripEl = document.getElementById('squad-strip')!;
+  private readonly hypeStarsEl = document.getElementById('hype-stars')!;
+  private readonly coinsBadgeEl = document.getElementById('coins-badge')!;
+  private readonly staminaRingWrapEl = document.getElementById('stamina-ring-wrap')!;
+  private readonly staminaArcEl = document.getElementById('stamina-arc')!;
+  private readonly staminaLabelEl = document.getElementById('stamina-label')!;
+  private readonly skillDockEl = document.getElementById('skill-dock')!;
+  private readonly skillCdBadgeEl = document.getElementById('skill-cd-badge')!;
+  private readonly vehicleHudEl = document.getElementById('vehicle-hud')!;
+  private readonly vehNameEl = document.getElementById('veh-name')!;
+  private readonly vehSpeedValEl = document.getElementById('veh-speed-val')!;
+  private readonly vehNitroBarEl = document.getElementById('veh-nitro-bar')!;
+  private readonly vehDriftBadgeEl = document.getElementById('veh-drift-badge')!;
+  private readonly vehiclePromptPillEl = document.getElementById('vehicle-prompt-pill')!;
+  private readonly vehiclePromptNameEl = document.getElementById('vehicle-prompt-name')!;
 
   private toastTimer = 0;
   private dialogueTimer = 0;
   private ambientTimer = 0;
   private lastAmbientSpeaker: AnyActorRole | null = null;
-  private panelCollapsed = window.innerWidth < 768;
-  private questsOpenMobile = false;
+  private panelCollapsed = true; // Clean cinematic 3A viewport by default; toggleable via ⚙
+  private questsVisible = false;
+  private sprintToggled = false;
+  private photoMode = false;
   private joyPointerId: number | null = null;
 
   constructor(callbacks: HudCallbacks) {
@@ -98,8 +130,9 @@ export class HudController {
 
   private applyPanelCollapsedState(): void {
     this.panelEl.classList.toggle('hidden', this.panelCollapsed);
+    this.squadStripEl.classList.toggle('md:hidden', !this.panelCollapsed);
     this.toggleIconEl.textContent = this.panelCollapsed ? '☰' : '⚙';
-    this.toggleLabelEl.textContent = this.panelCollapsed ? '展开面板' : '隐藏面板';
+    this.toggleLabelEl.textContent = this.panelCollapsed ? '控制面板' : '隐藏面板';
   }
 
   private bindEvents(): void {
@@ -132,16 +165,37 @@ export class HudController {
     });
 
     document.getElementById('btn-toggle-quests')!.addEventListener('click', () => {
-      if (window.innerWidth < 640) {
-        this.questsOpenMobile = !this.questsOpenMobile;
-        this.questCardEl.classList.toggle('hidden', !this.questsOpenMobile);
-        this.questCardEl.classList.toggle('flex', this.questsOpenMobile);
-      } else {
-        const currentlyHidden = this.questCardEl.classList.contains('sm:hidden');
-        this.questCardEl.classList.toggle('sm:hidden', !currentlyHidden);
-        this.questCardEl.classList.toggle('sm:flex', currentlyHidden);
-      }
+      this.questsVisible = !this.questsVisible;
+      this.questCardEl.classList.toggle('hidden', !this.questsVisible);
+      this.questCardEl.classList.toggle('flex', this.questsVisible);
     });
+
+    document.getElementById('btn-photo-mode')!.addEventListener('click', () => {
+      this.callbacks.onTogglePhotoMode();
+    });
+    this.photoExitEl.addEventListener('click', () => {
+      this.callbacks.onTogglePhotoMode();
+    });
+
+    document.querySelectorAll<HTMLElement>('#squad-strip button[data-squad-role]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.callbacks.onSelectCharacter(btn.dataset.squadRole as PlayableRole);
+      });
+    });
+
+    document.getElementById('btn-jump-glide')!.addEventListener('click', () => this.callbacks.onJumpOrGlide());
+    document.getElementById('btn-mobile-jump')?.addEventListener('click', () => this.callbacks.onJumpOrGlide());
+    document.getElementById('btn-sprint-toggle')!.addEventListener('click', (e) => {
+      this.sprintToggled = !this.sprintToggled;
+      (e.currentTarget as HTMLElement).classList.toggle('active', this.sprintToggled);
+      this.callbacks.onSprintButtonToggle(this.sprintToggled);
+    });
+    document.getElementById('btn-elem-skill')!.addEventListener('click', () => this.callbacks.onElementalSkill());
+    document.getElementById('btn-summon-mount')!.addEventListener('click', () => this.callbacks.onSummonMount());
+    document.getElementById('btn-board-vehicle')!.addEventListener('click', () => this.callbacks.onBoardVehicle());
+    this.vehiclePromptPillEl.addEventListener('click', () => this.callbacks.onBoardVehicle());
+    document.getElementById('btn-veh-exit')!.addEventListener('click', () => this.callbacks.onBoardVehicle());
+    document.getElementById('btn-veh-horn')!.addEventListener('click', () => this.callbacks.onVehicleHorn());
 
     document.getElementById('btn-gather-all')!.addEventListener('click', () => {
       this.callbacks.onGatherAll();
@@ -209,6 +263,18 @@ export class HudController {
         this.callbacks.onTimeChange(btn.dataset.time as TimeOfDay);
       });
     });
+
+    document.querySelectorAll<HTMLElement>('#weather-modes button[data-weather]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#weather-modes button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.callbacks.onWeatherChange(btn.dataset.weather as WeatherMode);
+      });
+    });
+
+    (document.getElementById('toggle-day-cycle') as HTMLInputElement).addEventListener('change', (e) =>
+      this.callbacks.onDayCycleToggle((e.target as HTMLInputElement).checked)
+    );
 
     document.querySelectorAll<HTMLElement>('#quality-modes button[data-quality]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -353,21 +419,95 @@ export class HudController {
     this.btnFreeMode.classList.toggle('active', mode === 'free');
     this.virtualJoystickEl.classList.toggle('hidden', mode === 'free');
     this.mobileActionsEl.classList.toggle('hidden', mode === 'free');
+    this.cameraQuickBarEl.classList.toggle('hidden', mode === 'play');
+    this.cameraQuickBarEl.classList.toggle('flex', mode === 'free');
+    this.skillDockEl.classList.toggle('sm:hidden', mode === 'free');
     if (mode === 'free') {
       this.resetJoystick();
-      this.modeHintEl.textContent = '自由视角模式 · WASD平移相机 · 拖动旋转 · 滚轮/双指缩放';
+      this.modeHintEl.textContent = '自由视角 · WASD平移 · 拖动旋转 · 滚轮缩放';
       this.currentFocusEl.textContent = '自由视角摄影';
     } else {
-      this.modeHintEl.textContent = `操控 ${activeShortTitle} · 左摇杆/WASD走动 · 右侧拖动丝滑转视角 · E键互动`;
+      this.modeHintEl.textContent = `操控 ${activeShortTitle} · Space跳/翼 · F驾车 · M地图`;
       this.currentFocusEl.textContent = activeShortTitle;
     }
   }
 
   public setActiveCharacterUI(role: PlayableRole, shortTitle: string, mode: ControlMode): void {
     this.activeCharSelect.value = role;
+    document.querySelectorAll<HTMLElement>('#squad-strip button[data-squad-role]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.squadRole === role);
+    });
     if (mode === 'play') {
       this.currentFocusEl.textContent = shortTitle;
-      this.modeHintEl.textContent = `操控 ${shortTitle} · 左摇杆/WASD走动 · 右侧拖动丝滑转视角 · E键互动`;
+      this.modeHintEl.textContent = `操控 ${shortTitle} · Space跳/翼 · F驾车 · M地图`;
+    }
+  }
+
+  public setPhotoMode(enabled: boolean): void {
+    this.photoMode = enabled;
+    this.hudChromeEl.classList.toggle('hud-hidden-for-photo', enabled);
+    this.photoExitEl.classList.toggle('hidden', !enabled);
+  }
+
+  public isPhotoMode(): boolean {
+    return this.photoMode;
+  }
+
+  public setTimeButtonActive(time: TimeOfDay): void {
+    document.querySelectorAll<HTMLElement>('#time-modes button[data-time]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.time === time);
+    });
+  }
+
+  public updateExplorationHud(
+    snap: ExplorationSnapshot,
+    veh: VehicleTelemetry,
+    stars: number,
+    mode: ControlMode
+  ): void {
+    // 1. GTA-style Festival Hype Stars (★☆☆☆☆ ~ ★★★★★)
+    let starHtml = '';
+    for (let i = 1; i <= 5; i++) {
+      starHtml += i <= stars ? '<span class="hype-star-lit">★</span>' : '<span>☆</span>';
+    }
+    this.hypeStarsEl.innerHTML = starHtml;
+
+    // 2. Genshin-style Circular Stamina Ring (only visible while stamina < 99% & on-foot!)
+    const showStamina = mode === 'play' && !veh.active && snap.stamina < snap.maxStamina - 0.5;
+    this.staminaRingWrapEl.classList.toggle('hidden', !showStamina);
+    if (showStamina) {
+      const pct = Math.max(0, Math.min(1, snap.stamina / snap.maxStamina));
+      const circum = 100.53;
+      this.staminaArcEl.setAttribute('stroke-dashoffset', (circum * (1 - pct)).toFixed(1));
+      this.staminaArcEl.setAttribute('stroke', pct < 0.25 ? '#fb7185' : snap.isGliding ? '#6ee7b7' : '#fde047');
+      this.staminaLabelEl.textContent = snap.isGliding ? '风翼' : snap.isSwimming ? '游泳' : '体力';
+    }
+
+    // 3. Elemental Skill Cooldown readout
+    if (snap.skillCooldown > 0.05) {
+      this.skillCdBadgeEl.textContent = `${snap.skillCooldown.toFixed(1)}s`;
+      this.skillCdBadgeEl.classList.remove('hidden');
+    } else {
+      this.skillCdBadgeEl.classList.add('hidden');
+    }
+
+    // 4. Vehicle Speedometer vs On-Foot Action Dock
+    const showVehicleHud = mode === 'play' && veh.active;
+    this.vehicleHudEl.classList.toggle('hidden', !showVehicleHud);
+    this.skillDockEl.classList.toggle('sm:flex', mode === 'play' && !veh.active);
+    this.skillDockEl.classList.toggle('sm:hidden', mode !== 'play' || veh.active);
+
+    if (showVehicleHud) {
+      this.vehNameEl.textContent = veh.vehicleName;
+      this.vehSpeedValEl.textContent = String(veh.speedKmh);
+      this.vehNitroBarEl.style.width = `${veh.nitroPct}%`;
+      this.vehDriftBadgeEl.classList.toggle('hidden', !veh.isDrifting);
+      this.vehiclePromptPillEl.classList.add('hidden');
+    } else if (mode === 'play' && veh.nearbyVehicle) {
+      this.vehiclePromptNameEl.textContent = veh.nearbyVehicle.name;
+      this.vehiclePromptPillEl.classList.remove('hidden');
+    } else {
+      this.vehiclePromptPillEl.classList.add('hidden');
     }
   }
 
@@ -441,11 +581,16 @@ export class HudController {
 
   public updateQuestUI(happiness: number, quests: QuestState): void {
     document.getElementById('happiness-badge')!.textContent = `幸福度 ${happiness}`;
-    const setItem = (id: string, done: boolean, label: string) => {
+    this.coinsBadgeEl.textContent = `💎 ${quests.starlightCoins}`;
+    const setItem = (id: string, done: boolean, label: string, icon?: string) => {
       const el = document.getElementById(id);
       if (!el) return;
-      el.innerHTML = `<span>${done ? '✅' : '⬜'}</span><span class="truncate">${label}</span>`;
+      el.innerHTML = `<span>${done ? '✅' : icon ?? '⬜'}</span><span class="truncate">${label}</span>`;
     };
+    setItem('quest-regions', quests.regionsDiscovered >= 8, `发现开放大区 (${quests.regionsDiscovered}/8)`, '🗺');
+    setItem('quest-waypoints', quests.waypointsLit >= 8, `激活传送锚点 (${quests.waypointsLit}/8)`, '🌀');
+    setItem('quest-roseculi', quests.roseculi >= 24, `收集玫瑰神瞳 (${quests.roseculi}/24)`, '🌹');
+    setItem('quest-chests', quests.chestsOpened >= 12, `开启奇珍宝箱 (${quests.chestsOpened}/12)`, '🎁');
     setItem('quest-castle', quests.castleVisit, '走入城堡大厅 & 套房');
     setItem('quest-town', quests.townVisit, '逛逛玫瑰谷小镇店铺');
     setItem('quest-dance', quests.dance, '听蛋蛋与潘文鑫故事');

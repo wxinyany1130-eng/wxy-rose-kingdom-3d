@@ -3,6 +3,7 @@ import type { PbrMaterialLibrary } from '../materials/PbrMaterialLibrary';
 import { minDistToCurves, type CollisionWorld } from './CollisionSystem';
 import { addMesh } from './GeometryFactories';
 import { batchStaticMeshes } from './StaticBatcher';
+import { getBaseTerrainHeight } from './WorldRegions';
 
 export interface RoseGardenHandle {
   gardenGroup: THREE.Group;
@@ -219,8 +220,10 @@ export function buildRoseGarden(
     type: 'cypress' | 'oak' | 'blossom',
     scale: number
   ): void {
+    const ty = getBaseTerrainHeight(tx, tz);
+    if (ty < 0.04) return; // Never spawn land trees inside river channels!
     const tg = new THREE.Group();
-    tg.position.set(tx, 0, tz);
+    tg.position.set(tx, ty, tz);
     tg.scale.setScalar(scale || 1.0);
     if (type === 'cypress') {
       addMesh(tg, new THREE.CylinderGeometry(0.22, 0.38, 1.8, 8), mats.woodDark, 0, 0.9, 0);

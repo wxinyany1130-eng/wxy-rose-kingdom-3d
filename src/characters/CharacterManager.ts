@@ -194,6 +194,16 @@ export interface ActorInstance {
   };
 }
 
+export interface ActivePlayerMotionOverride {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  state: 'idle' | 'walk' | 'sprint' | 'jump' | 'glide' | 'swim' | 'drive';
+  speedRatio: number;
+  isControlling: boolean;
+}
+
 export interface CharacterManagerHandle {
   actors: Record<PlayableRole, ActorInstance>;
   allActors: ActorInstance[];
@@ -230,7 +240,8 @@ export interface CharacterManagerHandle {
     moveVec: THREE.Vector3,
     mode: ControlMode,
     animateDance: boolean,
-    activeZone: SceneZone
+    activeZone: SceneZone,
+    activeMotion?: ActivePlayerMotionOverride
   ) => void;
   getActorRoom: (role: PlayableRole) => RoomId;
   dispose: () => void;
@@ -1268,14 +1279,16 @@ export function createCharacterManager(
     isBlessing: boolean,
     isWaltz: boolean,
     isChatting: boolean,
-    lookWorld: THREE.Vector3 | null
+    lookWorld: THREE.Vector3 | null,
+    motionOverride?: ActivePlayerMotionOverride
   ) => {
     const j = a.rig.joints;
     const col = a.zone === 'exterior' ? extCollision : intCollision;
-    const baseY = col.getGroundHeight(a.group.position.x, a.group.position.z);
-    const lerpK = Math.min(1, simDt * 7.0);
+    const baseY = motionOverride ? motionOverride.y : col.getGroundHeight(a.group.position.x, a.group.position.z);
+    const lerpK = Math.min(1, simDt * 8.5);
+    const mState = motionOverride?.state;
 
-    let bobY = Math.sin(simElapsed * 1.45 + a.animPhase) * 0.014;
+    let bobY = motionOverride ? 0 : Math.sin(simElapsed * 1.45 + a.animPhase) * 0.014;
     let targetSpinePitch = 0;
     let targetArmLX = -0.2;
     let targetArmRX = -0.2;
@@ -1289,6 +1302,40 @@ export function createCharacterManager(
       targetArmRX = -1.65;
       targetArmLZ = -0.32;
       targetArmRZ = 0.32;
+    } else if (mState === 'glide') {
+      bobY = Math.sin(simElapsed * 3.0) * 0.06;
+      targetSpinePitch = 0.22;
+      targetArmLX = -2.35;
+      targetArmRX = -2.35;
+      targetArmLZ = -0.45;
+      targetArmRZ = 0.45;
+      if (a.customJoints.leftLeg) a.customJoints.leftLeg.rotation.x = 0.28;
+      if (a.customJoints.rightLeg) a.customJoints.rightLeg.rotation.x = 0.12;
+    } else if (mState === 'jump') {
+      targetSpinePitch = 0.08;
+      targetArmLX = -0.95;
+      targetArmRX = -0.95;
+      targetArmLZ = -0.38;
+      targetArmRZ = 0.38;
+      if (a.customJoints.leftLeg) a.customJoints.leftLeg.rotation.x = -0.36;
+      if (a.customJoints.rightLeg) a.customJoints.rightLeg.rotation.x = 0.24;
+    } else if (mState === 'swim') {
+      const stroke = simElapsed * 4.4;
+      targetSpinePitch = 0.42;
+      targetArmLX = -1.45 + Math.sin(stroke) * 0.55;
+      targetArmRX = -1.45 + Math.sin(stroke + Math.PI) * 0.55;
+      targetArmLZ = -0.52;
+      targetArmRZ = 0.52;
+      if (a.customJoints.leftLeg) a.customJoints.leftLeg.rotation.x = Math.sin(stroke * 1.4) * 0.32;
+      if (a.customJoints.rightLeg) a.customJoints.rightLeg.rotation.x = -Math.sin(stroke * 1.4) * 0.32;
+    } else if (mState === 'drive') {
+      targetSpinePitch = 0.06;
+      targetArmLX = -1.15;
+      targetArmRX = -1.15;
+      targetArmLZ = -0.18;
+      targetArmRZ = 0.18;
+      if (a.customJoints.leftLeg) a.customJoints.leftLeg.rotation.x = -1.15;
+      if (a.customJoints.rightLeg) a.customJoints.rightLeg.rotation.x = -1.15;
     } else if (isWaltz) {
       bobY = Math.abs(Math.sin(simElapsed * 1.65 + a.animPhase)) * 0.04;
       const isLead = a.role === 'wenxing' || a.role === 'shangze' || a.role === 'jin';
@@ -1305,15 +1352,16 @@ export function createCharacterManager(
       }
       if (a.customJoints.leftLeg) a.customJoints.leftLeg.rotation.x = Math.sin(simElapsed * 1.65) * 0.14;
       if (a.customJoints.rightLeg) a.customJoints.rightLeg.rotation.x = -Math.sin(simElapsed * 1.65) * 0.14;
-    } else if (isMoving) {
-      const stride = simElapsed * 4.8 + a.animPhase;
-      bobY = Math.abs(Math.sin(stride)) * 0.048;
+    } else if (isMoving || mState === 'sprint' || mState === 'walk') {
+      const sprintMul = mState === 'sprint' ? 1.65 : 1.0;
+      const stride = simElapsed * 4.8 * sprintMul + a.animPhase;
+      bobY = Math.abs(Math.sin(stride)) * (mState === 'sprint' ? 0.09 : 0.048);
       const swing = Math.sin(stride);
-      targetSpinePitch = 0.045;
-      targetArmLX = -swing * 0.32;
-      targetArmRX = swing * 0.32;
-      if (a.customJoints.leftLeg) a.customJoints.leftLeg.rotation.x = swing * 0.34;
-      if (a.customJoints.rightLeg) a.customJoints.rightLeg.rotation.x = -swing * 0.34;
+      targetSpinePitch = mState === 'sprint' ? 0.16 : 0.045;
+      targetArmLX = -swing * (mState === 'sprint' ? 0.65 : 0.32);
+      targetArmRX = swing * (mState === 'sprint' ? 0.65 : 0.32);
+      if (a.customJoints.leftLeg) a.customJoints.leftLeg.rotation.x = swing * (mState === 'sprint' ? 0.62 : 0.34);
+      if (a.customJoints.rightLeg) a.customJoints.rightLeg.rotation.x = -swing * (mState === 'sprint' ? 0.62 : 0.34);
     } else {
       if (a.customJoints.leftLeg) a.customJoints.leftLeg.rotation.x *= 0.85;
       if (a.customJoints.rightLeg) a.customJoints.rightLeg.rotation.x *= 0.85;
@@ -1338,10 +1386,11 @@ export function createCharacterManager(
       j.spine.rotation.x = a.poseState.spinePitch;
       if (j.leftArm) j.leftArm.rotation.set(a.poseState.leftArmX, 0, a.poseState.leftArmZ);
       if (j.rightArm) j.rightArm.rotation.set(a.poseState.rightArmX, 0, a.poseState.rightArmZ);
-      if (j.leftForearm) j.leftForearm.rotation.x = isMoving ? -0.16 : -0.1;
-      if (j.rightForearm) j.rightForearm.rotation.x = isMoving ? -0.16 : -0.1;
-      if (j.cape) j.cape.rotation.x = 0.12 + (isMoving ? 0.18 : 0.04) + Math.sin(simElapsed * 1.8 + a.animPhase) * 0.045;
-      if (j.hairBack) j.hairBack.rotation.x = 0.07 + (isMoving ? 0.1 : 0.02) + Math.sin(simElapsed * 1.9 + a.animPhase) * 0.03;
+      if (j.leftForearm) j.leftForearm.rotation.x = isMoving || mState === 'sprint' ? -0.22 : -0.1;
+      if (j.rightForearm) j.rightForearm.rotation.x = isMoving || mState === 'sprint' ? -0.22 : -0.1;
+      const windFlutter = mState === 'glide' || mState === 'sprint' || mState === 'drive' ? 0.36 : isMoving ? 0.18 : 0.04;
+      if (j.cape) j.cape.rotation.x = 0.12 + windFlutter + Math.sin(simElapsed * (windFlutter > 0.25 ? 6.5 : 1.8) + a.animPhase) * 0.06;
+      if (j.hairBack) j.hairBack.rotation.x = 0.07 + windFlutter * 0.55 + Math.sin(simElapsed * 2.4 + a.animPhase) * 0.04;
     }
 
     a.rig.updateLookAt(simDt, lookWorld);
@@ -1455,7 +1504,8 @@ export function createCharacterManager(
       moveVec: THREE.Vector3,
       mode: ControlMode,
       animateDance: boolean,
-      activeZone: SceneZone
+      activeZone: SceneZone,
+      activeMotion?: ActivePlayerMotionOverride
     ) {
       if (magicSpinTimer > 0) {
         magicSpinTimer = Math.max(0, magicSpinTimer - simDt);
@@ -1467,7 +1517,8 @@ export function createCharacterManager(
       }
 
       const activeActor = actors[activeRole];
-      const hasManualInput = mode === 'play' && moveVec.lengthSq() > 0.0001;
+      const hasManualInput =
+        mode === 'play' && (moveVec.lengthSq() > 0.0001 || Boolean(activeMotion?.isControlling));
       if (hasManualInput) manualCooldown = 5.5;
       else if (manualCooldown > 0) manualCooldown = Math.max(0, manualCooldown - simDt);
 
@@ -1485,6 +1536,32 @@ export function createCharacterManager(
         if (a.chatTimer > 0) {
           a.chatTimer = Math.max(0, a.chatTimer - simDt);
           if (a.chatTimer === 0) a.chatTargetRole = null;
+        }
+
+        if (isActive && mode === 'play' && activeMotion && activeMotion.isControlling) {
+          a.chatTargetRole = null;
+          a.chatTimer = 0;
+          a.group.position.x = activeMotion.x;
+          a.group.position.y = activeMotion.y;
+          a.group.position.z = activeMotion.z;
+          a.group.rotation.y = activeMotion.yaw;
+          if (activeMotion.state === 'drive') {
+            col.removeDynamicActor(a.role);
+          } else {
+            col.setDynamicActor(a.role, a.group.position.x, a.group.position.z, a.meta.radius);
+          }
+          animateActorLimbs(
+            a,
+            simDt,
+            simElapsed,
+            activeMotion.state === 'walk' || activeMotion.state === 'sprint',
+            isBlessing,
+            false,
+            false,
+            null,
+            activeMotion
+          );
+          continue;
         }
 
         if (isActive && mode === 'play' && hasManualInput) {

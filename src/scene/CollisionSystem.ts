@@ -1,9 +1,16 @@
 import * as THREE from 'three';
+import {
+  getBaseTerrainHeight,
+  getLandmarkDeckHeight,
+  getWaterSurfaceHeight,
+  WORLD_PLAYABLE_RADIUS,
+} from './WorldRegions';
 
 export interface CircleObstacle {
   x: number;
   z: number;
   radius: number;
+  maxHeight?: number;
 }
 
 export interface BoxObstacle {
@@ -11,6 +18,7 @@ export interface BoxObstacle {
   maxX: number;
   minZ: number;
   maxZ: number;
+  maxHeight?: number;
 }
 
 export interface WalkableRect {
@@ -26,6 +34,7 @@ export interface SegmentObstacle {
   bx: number;
   bz: number;
   radius: number;
+  maxHeight?: number;
 }
 
 export interface DynamicActor {
@@ -77,32 +86,46 @@ export class CollisionWorld {
   private readonly dynamicActors = new Map<string, DynamicActor>();
   private drivewayPoints: THREE.Vector3[] = [];
   private townRoadPoints: THREE.Vector3[] = [];
+  private ringRoadPoints: THREE.Vector3[] = [];
 
   constructor(mode: 'exterior' | 'interior' = 'exterior') {
     this.mode = mode;
   }
 
-  public addCircle(x: number, z: number, radius: number): void {
-    this.circles.push({ x, z, radius });
+  public addCircle(x: number, z: number, radius: number, maxHeight = 3.6): void {
+    this.circles.push({ x, z, radius, maxHeight });
   }
 
-  public addBoxObstacle(minX: number, maxX: number, minZ: number, maxZ: number): void {
-    this.boxes.push({ minX, maxX, minZ, maxZ });
+  public addBoxObstacle(
+    minX: number,
+    maxX: number,
+    minZ: number,
+    maxZ: number,
+    maxHeight = 6.5
+  ): void {
+    this.boxes.push({ minX, maxX, minZ, maxZ, maxHeight });
   }
 
   public addWalkableRect(minX: number, maxX: number, minZ: number, maxZ: number): void {
     this.walkableRects.push({ minX, maxX, minZ, maxZ });
   }
 
-  public addSegment(ax: number, az: number, bx: number, bz: number, radius: number): void {
-    this.segments.push({ ax, az, bx, bz, radius });
+  public addSegment(
+    ax: number,
+    az: number,
+    bx: number,
+    bz: number,
+    radius: number,
+    maxHeight = 2.4
+  ): void {
+    this.segments.push({ ax, az, bx, bz, radius, maxHeight });
   }
 
-  public addPolyline(points: THREE.Vector3[], radius: number): void {
+  public addPolyline(points: THREE.Vector3[], radius: number, maxHeight = 2.4): void {
     for (let i = 0; i < points.length - 1; i++) {
       const a = points[i];
       const b = points[i + 1];
-      this.addSegment(a.x, a.z, b.x, b.z, radius);
+      this.addSegment(a.x, a.z, b.x, b.z, radius, maxHeight);
     }
   }
 
@@ -112,6 +135,17 @@ export class CollisionWorld {
 
   public setTownRoadCurve(curve: THREE.CatmullRomCurve3): void {
     this.townRoadPoints = curve.getPoints(72);
+  }
+
+  public setRingRoadCurve(curve: THREE.CatmullRomCurve3): void {
+    const pts = curve.getPoints(180);
+    // Close the loop explicitly
+    if (pts.length > 0) pts.push(pts[0].clone());
+    this.ringRoadPoints = pts;
+  }
+
+  public getRingRoadDistance(x: number, z: number): number {
+    return this.getCurveClosestInfo(this.ringRoadPoints, x, z).dist;
   }
 
   public setDynamicActor(id: string, x: number, z: number, radius: number): void {
@@ -159,35 +193,60 @@ export class CollisionWorld {
   public getGroundHeight(x: number, z: number): number {
     if (this.mode === 'interior') return 0.08;
 
+    let h = getBaseTerrainHeight(x, z);
+
+    // Dance Plaza stepped marble terrace
     const plazaDist = Math.hypot(x + 13.5, z - 25.5);
-    let h = 0.08;
     if (plazaDist <= 6.6) {
-      h = 0.52;
+      h = Math.max(h, 0.52);
     } else if (plazaDist < 7.7) {
       const t = 1 - (plazaDist - 6.6) / 1.1;
       const smooth = t * t * (3 - 2 * t);
-      h = 0.08 + smooth * (0.52 - 0.08);
+      h = Math.max(h, 0.08 + smooth * (0.52 - 0.08));
     }
 
+    // Castle carriage driveway bridge & gate threshold
     const dw = this.getCurveClosestInfo(this.drivewayPoints, x, z);
-    if (dw.dist <= 2.7) {
+    if (dw.dist <= 2.95) {
       h = Math.max(h, dw.y);
     }
-    if (Math.abs(x) <= 2.35 && z >= 8.2 && z <= 11.4) {
+    if (Math.abs(x) <= 2.45 && z >= 8.0 && z <= 11.6) {
       h = Math.max(h, 1.65);
     }
 
-    // Rose Valley Town plateau & approach bridge road
+    // Rose Valley Town plateau & approach stone bridge road
     const townDist = Math.hypot(x - 38, z + 58);
-    if (townDist <= 25.0) {
+    if (townDist <= 24.5) {
       h = Math.max(h, 1.0);
     }
     const tr = this.getCurveClosestInfo(this.townRoadPoints, x, z);
-    if (tr.dist <= 4.2) {
+    if (tr.dist <= 3.6) {
       h = Math.max(h, tr.y);
     }
 
+    // Grand Kingdom Ring Boulevard (includes smooth river bridges!)
+    const rr = this.getCurveClosestInfo(this.ringRoadPoints, x, z);
+    if (rr.dist <= 3.7) {
+      h = Math.max(h, rr.y);
+    }
+
+    // Elevated Landmark Decks (Ocean Pier, Starsnatch Ruins Dais, Frostcrystal Summit & Gliding Ramp)
+    const deckH = getLandmarkDeckHeight(x, z);
+    if (deckH !== null) {
+      h = Math.max(h, deckH);
+    }
+
     return h;
+  }
+
+  public getWaterDepth(x: number, z: number): number {
+    if (this.mode === 'interior') return 0;
+    const waterY = getWaterSurfaceHeight(x, z);
+    if (waterY === null) return 0;
+    const groundY = this.getGroundHeight(x, z);
+    // Dry if standing on a bridge, pier, or raised road above the water
+    if (groundY >= waterY - 0.02) return 0;
+    return waterY - groundY;
   }
 
   public isWalkablePoint(x: number, z: number, actorRadius: number): boolean {
@@ -199,34 +258,42 @@ export class CollisionWorld {
     x: number,
     z: number,
     actorRadius: number,
-    selfId?: string
-  ): { x: number; z: number; collided: boolean } {
+    selfId?: string,
+    actorY?: number
+  ): { x: number; z: number; collided: boolean; hitWorldRim: boolean } {
     let cx = x;
     let cz = z;
     let collided = false;
+    let hitWorldRim = false;
+
+    const baseGroundY = this.mode === 'exterior' ? this.getGroundHeight(cx, cz) : 0.08;
+    const altitude = actorY !== undefined ? actorY - Math.max(0.08, baseGroundY) : 0;
 
     for (let iter = 0; iter < 4; iter++) {
-      // 1. Dynamic actors
-      for (const actor of this.dynamicActors.values()) {
-        if (actor.id === selfId) continue;
-        const dx = cx - actor.x;
-        const dz = cz - actor.z;
-        const dist = Math.hypot(dx, dz);
-        const minDist = actor.radius + actorRadius;
-        if (dist < minDist) {
-          collided = true;
-          if (dist > 1e-5) {
-            const push = (minDist - dist) / dist;
-            cx += dx * push;
-            cz += dz * push;
-          } else {
-            cx += minDist;
+      // 1. Dynamic actors (skipped when soaring well above their heads)
+      if (altitude < 2.8) {
+        for (const actor of this.dynamicActors.values()) {
+          if (actor.id === selfId) continue;
+          const dx = cx - actor.x;
+          const dz = cz - actor.z;
+          const dist = Math.hypot(dx, dz);
+          const minDist = actor.radius + actorRadius;
+          if (dist < minDist) {
+            collided = true;
+            if (dist > 1e-5) {
+              const push = (minDist - dist) / dist;
+              cx += dx * push;
+              cz += dz * push;
+            } else {
+              cx += minDist;
+            }
           }
         }
       }
 
-      // 2. Static circle obstacles
+      // 2. Static circle obstacles (gliding/jumping cleanly clears obstacles below maxHeight!)
       for (const obs of this.circles) {
+        if (altitude > (obs.maxHeight ?? 3.6)) continue;
         const dx = cx - obs.x;
         const dz = cz - obs.z;
         const dist = Math.hypot(dx, dz);
@@ -245,6 +312,7 @@ export class CollisionWorld {
 
       // 3. Axis-aligned Box obstacles
       for (const box of this.boxes) {
+        if (altitude > (box.maxHeight ?? 6.5)) continue;
         const minX = box.minX - actorRadius;
         const maxX = box.maxX + actorRadius;
         const minZ = box.minZ - actorRadius;
@@ -265,6 +333,7 @@ export class CollisionWorld {
 
       // 4. Static segment obstacles
       for (const seg of this.segments) {
+        if (altitude > (seg.maxHeight ?? 2.4)) continue;
         const hit = closestPointOnSegment2D(cx, cz, seg.ax, seg.az, seg.bx, seg.bz);
         const minDist = seg.radius + actorRadius;
         if (hit.dist < minDist) {
@@ -284,73 +353,35 @@ export class CollisionWorld {
       }
 
       if (this.mode === 'exterior') {
-        // 5a. Castle Moat & Open Gate Archway boundary
-        const onRoad =
-          this.isOnDriveway(cx, cz, 2.55) || (Math.abs(cx) <= 2.35 && cz >= 8.2 && cz <= 11.4);
-        if (onRoad && cz < 8.4) {
+        // 5a. ONLY physical Castle Keep masonry solid core (NO moat air wall, NO garden/town air wall!)
+        const onGateThreshold = Math.abs(cx) <= 2.35 && cz >= 7.6 && cz <= 11.6;
+        if (onGateThreshold && cz < 8.1 && altitude < 6.0) {
           collided = true;
-          cz = 8.4;
+          cz = 8.1;
         }
         const distCenter = Math.hypot(cx, cz);
-        const moatMin = 22.8 + actorRadius;
-        if (!onRoad && distCenter < moatMin) {
+        const castleKeepMin = 12.6 + actorRadius;
+        if (!onGateThreshold && distCenter < castleKeepMin && altitude < 16.5) {
           collided = true;
           if (distCenter > 1e-5) {
-            const s = moatMin / distCenter;
+            const s = castleKeepMin / distCenter;
             cx *= s;
             cz *= s;
           } else {
-            cz = moatMin;
+            cz = castleKeepMin;
           }
         }
 
-        // Open-World Union: Castle Garden (r=44.5) ∪ Valley Road Corridor (w=3.6) ∪ Rose Valley Town (r=22.8)
-        const gardenR = 44.5;
-        const townR = 22.8;
-        const townCx = 38;
-        const townCz = -58;
-        const roadHalfW = 3.6;
-
-        const inGarden = distCenter <= gardenR;
-        const townDist = Math.hypot(cx - townCx, cz - townCz);
-        const inTown = townDist <= townR;
-        const roadHit = this.getCurveClosestInfo(this.townRoadPoints, cx, cz);
-        const inTownRoad = roadHit.dist <= roadHalfW;
-
-        if (!inGarden && !inTown && !inTownRoad) {
+        // 5b. Natural world horizon boundary (r = 295m, surrounded by scenic mountains & starlight sea)
+        if (distCenter > WORLD_PLAYABLE_RADIUS) {
           collided = true;
-          // Project to closest of the 3 connected regions
-          const gScale = gardenR / Math.max(1e-5, distCenter);
-          const gx = cx * gScale;
-          const gz = cz * gScale;
-          const gDistSq = (cx - gx) ** 2 + (cz - gz) ** 2;
-
-          const tScale = townR / Math.max(1e-5, townDist);
-          const tx = townCx + (cx - townCx) * tScale;
-          const tz = townCz + (cz - townCz) * tScale;
-          const tDistSq = (cx - tx) ** 2 + (cz - tz) ** 2;
-
-          let bestX = gDistSq <= tDistSq ? gx : tx;
-          let bestZ = gDistSq <= tDistSq ? gz : tz;
-          let bestSq = Math.min(gDistSq, tDistSq);
-
-          if (this.townRoadPoints.length >= 2) {
-            const rDx = cx - roadHit.cx;
-            const rDz = cz - roadHit.cz;
-            const rLen = Math.hypot(rDx, rDz) || 1;
-            const rx = roadHit.cx + (rDx / rLen) * roadHalfW;
-            const rz = roadHit.cz + (rDz / rLen) * roadHalfW;
-            const rSq = (cx - rx) ** 2 + (cz - rz) ** 2;
-            if (rSq < bestSq) {
-              bestX = rx;
-              bestZ = rz;
-            }
-          }
-          cx = bestX;
-          cz = bestZ;
+          hitWorldRim = true;
+          const s = WORLD_PLAYABLE_RADIUS / distCenter;
+          cx *= s;
+          cz *= s;
         }
       } else if (this.walkableRects.length > 0) {
-        // 5b. Interior walkable room union clamp
+        // 5c. Interior walkable room union clamp
         let insideAny = false;
         let bestX = cx;
         let bestZ = cz;
@@ -381,6 +412,6 @@ export class CollisionWorld {
       }
     }
 
-    return { x: cx, z: cz, collided };
+    return { x: cx, z: cz, collided, hitWorldRim };
   }
 }

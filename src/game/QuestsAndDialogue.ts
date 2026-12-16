@@ -2,6 +2,11 @@ import * as THREE from 'three';
 import type { CharacterManagerHandle } from '../characters/CharacterManager';
 import type { TownNPCsHandle } from '../characters/TownNPCs';
 import type {
+  ChestInstance,
+  OpenWorldLandmarksHandle,
+  WaypointInstance,
+} from '../scene/OpenWorldLandmarks';
+import type {
   BlessingLantern,
   MiniGameId,
   PlayableRole,
@@ -21,19 +26,24 @@ export interface InteractableCandidate {
     | 'actor'
     | 'town_npc'
     | 'lantern'
-    | 'wardrobe_shop';
+    | 'wardrobe_shop'
+    | 'waypoint'
+    | 'chest';
   label: string;
   dist: number;
   pos: THREE.Vector3;
   actorRole?: PlayableRole;
   townRole?: TownNpcRole;
   lantern?: BlessingLantern;
+  waypoint?: WaypointInstance;
+  chest?: ChestInstance;
 }
 
 export interface QuestDeps {
   chars: CharacterManagerHandle;
   townNpcs: TownNPCsHandle;
   stories: StorySystem;
+  landmarks: OpenWorldLandmarksHandle;
   getActiveZone: () => SceneZone;
   enterInterior: () => void;
   exitInterior: () => void;
@@ -44,6 +54,7 @@ export interface QuestDeps {
   lightLantern: (l: BlessingLantern) => void;
   audio: AudioSystem;
   triggerRoseBurst: (origin: THREE.Vector3, colorHex?: number) => void;
+  onHypeGain: (amount: number, origin?: THREE.Vector3) => void;
   openMiniGameHub: () => void;
   openWardrobeStudio: () => void;
   startMiniGame: (id: MiniGameId) => void;
@@ -65,13 +76,37 @@ export class QuestsAndDialogueSystem {
     storiesRead: 0,
     miniGameWins: 0,
     celebrated: false,
+    waypointsLit: 1,
+    roseculi: 0,
+    chestsOpened: 0,
+    regionsDiscovered: 1,
+    starlightCoins: 0,
   };
+  private readonly discoveredRegions = new Set<string>(['castle_garden']);
   private readonly deps: QuestDeps;
   private readonly gatePortalPos = new THREE.Vector3(0, 1.65, 8.8);
   private readonly boutiquePos = new THREE.Vector3(26.5, 1.0, -54.0);
 
   constructor(deps: QuestDeps) {
     this.deps = deps;
+  }
+
+  public recordRegionDiscovered(regionId: string): boolean {
+    if (this.discoveredRegions.has(regionId)) return false;
+    this.discoveredRegions.add(regionId);
+    this.quests.regionsDiscovered = this.discoveredRegions.size;
+    this.happiness += 20;
+    this.quests.starlightCoins += 80;
+    this.syncQuests();
+    return true;
+  }
+
+  public recordRoseculusCollected(origin: THREE.Vector3): void {
+    this.quests.roseculi++;
+    this.happiness += 15;
+    this.quests.starlightCoins += 60;
+    this.deps.onHypeGain(16, origin);
+    this.syncQuests();
   }
 
   public markCastleVisited(): void {
@@ -122,6 +157,34 @@ export class QuestsAndDialogueSystem {
           dist: shopDist,
           pos: this.boutiquePos,
         });
+      }
+      for (const wp of this.deps.landmarks.waypoints) {
+        if (!wp.lit) {
+          const wd = Math.hypot(ax - wp.def.x, az - wp.def.z);
+          if (wd < 6.0) {
+            candidates.push({
+              type: 'waypoint',
+              waypoint: wp,
+              label: `激活传送锚点「${wp.def.name}」`,
+              dist: wd,
+              pos: wp.worldPos,
+            });
+          }
+        }
+      }
+      for (const ch of this.deps.landmarks.chests) {
+        if (!ch.opened) {
+          const cd = Math.hypot(ax - ch.def.x, az - ch.def.z);
+          if (cd < 5.0) {
+            candidates.push({
+              type: 'chest',
+              chest: ch,
+              label: `开启「${ch.def.name}」(+${ch.def.rewardCoins}星钻)`,
+              dist: cd,
+              pos: ch.worldPos,
+            });
+          }
+        }
       }
       for (const l of this.deps.blessingLanterns) {
         if (!l.lit) {
@@ -295,6 +358,38 @@ export class QuestsAndDialogueSystem {
       }
       if (target.townRole === 'shopkeeper') {
         this.deps.showToast('👗 提示：点击顶部「👗 换装」或靠近商店即可打开魔法换装工作室~');
+      }
+      return;
+    }
+
+    if (target.type === 'waypoint' && target.waypoint) {
+      if (this.deps.landmarks.activateWaypoint(target.waypoint)) {
+        this.quests.waypointsLit++;
+        this.happiness += 25;
+        this.quests.starlightCoins += 100;
+        this.syncQuests();
+        this.deps.triggerRoseBurst(target.waypoint.worldPos, 0x62f2ff);
+        this.deps.audio.playWaypointUnlock();
+        this.deps.onHypeGain(22, target.waypoint.worldPos);
+        this.deps.showToast(
+          `🌀 已激活「${target.waypoint.def.name}」(${this.quests.waypointsLit}/${this.deps.landmarks.waypoints.length})！打开地图(M)可随时传送`
+        );
+      }
+      return;
+    }
+
+    if (target.type === 'chest' && target.chest) {
+      if (this.deps.landmarks.openChest(target.chest)) {
+        this.quests.chestsOpened++;
+        this.happiness += 20;
+        this.quests.starlightCoins += target.chest.def.rewardCoins;
+        this.syncQuests();
+        this.deps.triggerRoseBurst(target.chest.worldPos, 0xffe066);
+        this.deps.audio.playChestOpen();
+        this.deps.onHypeGain(24, target.chest.worldPos);
+        this.deps.showToast(
+          `🎁 开启「${target.chest.def.name}」！获得 +${target.chest.def.rewardCoins} 星钻 (${this.quests.chestsOpened}/${this.deps.landmarks.chests.length})`
+        );
       }
       return;
     }
