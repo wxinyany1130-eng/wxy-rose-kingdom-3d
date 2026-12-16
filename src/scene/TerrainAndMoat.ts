@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type { PbrMaterialLibrary } from '../materials/PbrMaterialLibrary';
+import { createTerrainDetailMap } from '../materials/PbrTextureGenerator';
+import { applyGenshinStylizedShading, applyGenshinTerrainShading } from '../materials/StylizedShading';
 import type { CollisionWorld } from './CollisionSystem';
 import { addMesh } from './GeometryFactories';
 import { batchStaticMeshes } from './StaticBatcher';
@@ -115,15 +117,15 @@ export function buildTerrainAndMoat(
   const tPos = terrainGeo.attributes.position;
   const colors = new Float32Array(tPos.count * 3);
   const cTmp = new THREE.Color();
-  const cGrass = new THREE.Color(0x98c97e);
-  const cMeadowHi = new THREE.Color(0xb8db8b);
-  const cSand = new THREE.Color(0xf6dfa8);
-  const cSeabed = new THREE.Color(0x63aab4);
-  const cSnow = new THREE.Color(0xf0f7ff);
-  const cAlpineRock = new THREE.Color(0x9aa6ba);
-  const cSakuraMoss = new THREE.Color(0xdcb4d0);
-  const cLavender = new THREE.Color(0xbfa0df);
-  const cSunGold = new THREE.Color(0xe6cf75);
+  const cGrass = new THREE.Color(0x6da856);
+  const cMeadowHi = new THREE.Color(0x96c86c);
+  const cSand = new THREE.Color(0xf4d89e);
+  const cSeabed = new THREE.Color(0x45a4b8);
+  const cSnow = new THREE.Color(0xf0f6ff);
+  const cAlpineRock = new THREE.Color(0x8e9eb5);
+  const cSakuraMoss = new THREE.Color(0xdca9cb);
+  const cLavender = new THREE.Color(0xa988d6);
+  const cSunGold = new THREE.Color(0xe6c864);
 
   for (let i = 0; i < tPos.count; i++) {
     const x = tPos.getX(i);
@@ -186,9 +188,12 @@ export function buildTerrainAndMoat(
   terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   terrainGeo.computeVertexNormals();
 
-  const terrainMat = mats.grass.clone();
+  const terrainMat = applyGenshinTerrainShading(mats.grass.clone(), mats.stylizedUniforms);
+  const grassImg = mats.grass.map?.image as { width?: number } | undefined;
+  terrainMat.map = createTerrainDetailMap((grassImg?.width ?? 1024) <= 512);
   terrainMat.color.setHex(0xffffff);
   terrainMat.vertexColors = true;
+  terrainMat.roughness = 0.88;
   const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
   terrainMesh.receiveShadow = true;
   worldGroup.add(terrainMesh);
@@ -343,14 +348,18 @@ export function buildTerrainAndMoat(
     });
   }
 
-  // Grand 1.1 km Kingdom Ring Boulevard (smooth paved highway with golden center dashes & river bridge piers)
-  const boulevardMat = new THREE.MeshStandardMaterial({
-    color: 0x3b3d4f,
-    normalMap: mats.cobble.normalMap,
-    normalScale: new THREE.Vector2(0.25, 0.25),
-    roughness: 0.72,
-    metalness: 0.08,
-  });
+  // Grand 1.1 km Kingdom Ring Boulevard (warm sunlit rose-slate highway with golden center dashes & viaduct piers)
+  const boulevardMat = applyGenshinStylizedShading(
+    new THREE.MeshStandardMaterial({
+      color: 0x5c5e74,
+      normalMap: mats.cobble.normalMap,
+      normalScale: new THREE.Vector2(0.32, 0.32),
+      roughness: 0.66,
+      metalness: 0.1,
+    }),
+    mats.stylizedUniforms,
+    { rimStrength: 0.16, rimPower: 3.8, shadowLift: 0.14, cacheTag: 'boulevard' }
+  );
   const { mesh: ringRoadMesh, points: ringPts } = buildRoadRibbonMesh(
     ringRoadCurve,
     220,

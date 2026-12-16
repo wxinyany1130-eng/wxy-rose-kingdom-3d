@@ -34,6 +34,7 @@ export interface HudCallbacks {
   onAmbientChatToggle: (enabled: boolean) => void;
   onAnimSpeedChange: (speed: number) => void;
   onBloomToggle: (enabled: boolean) => void;
+  onColorGradeToggle: (enabled: boolean) => void;
   onCarriageToggle: (enabled: boolean) => void;
   onAutoRotateToggle: (enabled: boolean) => void;
   onPetalsToggle: (enabled: boolean) => void;
@@ -185,6 +186,9 @@ export class HudController {
 
     document.getElementById('btn-jump-glide')!.addEventListener('click', () => this.callbacks.onJumpOrGlide());
     document.getElementById('btn-mobile-jump')?.addEventListener('click', () => this.callbacks.onJumpOrGlide());
+    document.getElementById('btn-mobile-skill')?.addEventListener('click', () => this.callbacks.onElementalSkill());
+    document.getElementById('btn-mobile-mount')?.addEventListener('click', () => this.callbacks.onSummonMount());
+    document.getElementById('btn-mobile-vehicle')?.addEventListener('click', () => this.callbacks.onBoardVehicle());
     document.getElementById('btn-sprint-toggle')!.addEventListener('click', (e) => {
       this.sprintToggled = !this.sprintToggled;
       (e.currentTarget as HTMLElement).classList.toggle('active', this.sprintToggled);
@@ -304,6 +308,10 @@ export class HudController {
     (document.getElementById('toggle-bloom') as HTMLInputElement).addEventListener('change', (e) =>
       this.callbacks.onBloomToggle((e.target as HTMLInputElement).checked)
     );
+    (document.getElementById('toggle-color-grade') as HTMLInputElement).addEventListener(
+      'change',
+      (e) => this.callbacks.onColorGradeToggle((e.target as HTMLInputElement).checked)
+    );
     (document.getElementById('toggle-carriage') as HTMLInputElement).addEventListener('change', (e) =>
       this.callbacks.onCarriageToggle((e.target as HTMLInputElement).checked)
     );
@@ -362,7 +370,7 @@ export class HudController {
     const cy = rect.top + rect.height * 0.5;
     const dx = clientX - cx;
     const dy = clientY - cy;
-    const maxRadius = 38;
+    const maxRadius = Math.max(28, rect.width * 0.34);
     const dist = Math.hypot(dx, dy);
     const clamped = Math.min(maxRadius, dist);
     const scale = dist > 0.001 ? clamped / dist : 0;

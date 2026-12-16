@@ -12,47 +12,49 @@ export class KingdomLighting {
   private sharedLanternLight: THREE.PointLight | null = null;
   private currentTime: TimeOfDay = 'sunset';
   private currentZone: SceneZone = 'exterior';
-  private readonly sunOffset = new THREE.Vector3(48, 44, 34);
+  private readonly sunOffset = new THREE.Vector3(52, 46, 36);
   private focusX = 0;
   private focusZ = 0;
 
   constructor(scene: THREE.Scene, isMobile = false) {
-    this.hemiLight = new THREE.HemisphereLight(0xffe1be, 0x456044, 0.95);
+    // Luminous Genshin-inspired sky/ground bounce (prevents dark muddy shadow undersides without whiteout!)
+    this.hemiLight = new THREE.HemisphereLight(0xffe8cf, 0x5c7262, 1.04);
     scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xffcb8e, 2.4);
+    this.sunLight = new THREE.DirectionalLight(0xffd49e, 2.15);
     this.sunLight.position.copy(this.sunOffset);
     this.sunLight.castShadow = true;
     const shadowSize = isMobile ? 1024 : 2048;
     this.sunLight.shadow.mapSize.width = shadowSize;
     this.sunLight.shadow.mapSize.height = shadowSize;
     this.sunLight.shadow.camera.near = 6;
-    this.sunLight.shadow.camera.far = 165;
-    const sd = isMobile ? 34 : 42;
+    this.sunLight.shadow.camera.far = 175;
+    const sd = isMobile ? 38 : 48;
     this.sunLight.shadow.camera.left = -sd;
     this.sunLight.shadow.camera.right = sd;
     this.sunLight.shadow.camera.top = sd;
     this.sunLight.shadow.camera.bottom = -sd;
-    this.sunLight.shadow.bias = -0.00035;
-    this.sunLight.shadow.normalBias = 0.04;
+    this.sunLight.shadow.bias = -0.00028;
+    this.sunLight.shadow.normalBias = 0.032;
     scene.add(this.sunLight);
     scene.add(this.sunLight.target);
 
-    this.rimLight = new THREE.DirectionalLight(0xaec4f5, 0.65);
-    this.rimLight.position.set(-45, 26, -32);
+    // Cool sky back-rim fill separating silhouettes crisply from backgrounds
+    this.rimLight = new THREE.DirectionalLight(0xc4d4ff, 0.72);
+    this.rimLight.position.set(-48, 28, -36);
     scene.add(this.rimLight);
 
-    // Warm chandelier light inside Princess OC's room (calibrated for Three.js 0.187 decay)
-    this.roomLight = new THREE.PointLight(0xffba63, 22, 26, 1.4);
+    // Warm chandelier light inside Princess OC's room
+    this.roomLight = new THREE.PointLight(0xffbe68, 24, 28, 1.4);
     this.roomLight.position.set(-7.8, 14.8, 9.6);
     scene.add(this.roomLight);
 
     // Gate lanterns
-    this.gateLightL = new THREE.PointLight(0xffa64a, 11, 18, 1.4);
+    this.gateLightL = new THREE.PointLight(0xffac52, 12, 20, 1.4);
     this.gateLightL.position.set(-2.6, 5.4, 11.2);
     scene.add(this.gateLightL);
 
-    this.gateLightR = new THREE.PointLight(0xffa64a, 11, 18, 1.4);
+    this.gateLightR = new THREE.PointLight(0xffac52, 12, 20, 1.4);
     this.gateLightR.position.set(2.6, 5.4, 11.2);
     scene.add(this.gateLightR);
   }
@@ -67,15 +69,16 @@ export class KingdomLighting {
     light.visible = this.currentZone === 'exterior';
   }
 
-  public updateShadowFocus(x: number, z: number): void {
-    const gx = Math.round(x * 2) * 0.5;
-    const gz = Math.round(z * 2) * 0.5;
-    if (gx === this.focusX && gz === this.focusZ) return;
+  public updateShadowFocus(x: number, z: number): boolean {
+    const gx = Math.round(x * 0.5) * 2.0; // Snap on 2m texel grid to prevent shadow swimming!
+    const gz = Math.round(z * 0.5) * 2.0;
+    if (gx === this.focusX && gz === this.focusZ) return false;
     this.focusX = gx;
     this.focusZ = gz;
     this.sunLight.target.position.set(gx, 0, gz);
     this.sunLight.target.updateMatrixWorld();
     this.sunLight.position.set(gx + this.sunOffset.x, this.sunOffset.y, gz + this.sunOffset.z);
+    return true;
   }
 
   public setZoneLighting(zone: SceneZone): void {
@@ -94,44 +97,47 @@ export class KingdomLighting {
     this.currentTime = time;
     const isInt = this.currentZone === 'interior';
     if (time === 'sunset') {
-      this.sunOffset.set(48, 44, 34);
-      this.sunLight.color.setHex(0xffcb8e);
-      this.sunLight.intensity = isInt ? 0.55 : 2.4;
-      this.hemiLight.color.setHex(0xffe1be);
-      this.hemiLight.groundColor.setHex(0x456044);
-      this.hemiLight.intensity = isInt ? 0.85 : 0.95;
-      this.rimLight.color.setHex(0xaec4f5);
-      this.rimLight.intensity = isInt ? 0.25 : 0.65;
-      this.roomLight.intensity = 22;
-      this.gateLightL.intensity = 11;
-      this.gateLightR.intensity = 11;
-      if (this.danceLight) this.danceLight.intensity = 8.5;
+      // Liyue Golden Hour: honey-peach sun + warm lavender-sage bounce (balanced, zero whiteout!)
+      this.sunOffset.set(52, 46, 36);
+      this.sunLight.color.setHex(0xffd49e);
+      this.sunLight.intensity = isInt ? 0.62 : 2.15;
+      this.hemiLight.color.setHex(0xffe8cf);
+      this.hemiLight.groundColor.setHex(0x5c7262);
+      this.hemiLight.intensity = isInt ? 0.92 : 1.04;
+      this.rimLight.color.setHex(0xc4d4ff);
+      this.rimLight.intensity = isInt ? 0.28 : 0.72;
+      this.roomLight.intensity = 24;
+      this.gateLightL.intensity = 12;
+      this.gateLightR.intensity = 12;
+      if (this.danceLight) this.danceLight.intensity = 9.5;
     } else if (time === 'day') {
-      this.sunOffset.set(34, 72, 32);
-      this.sunLight.color.setHex(0xfff9eb);
-      this.sunLight.intensity = isInt ? 0.72 : 2.8;
-      this.hemiLight.color.setHex(0xddf2ff);
-      this.hemiLight.groundColor.setHex(0x567d4a);
-      this.hemiLight.intensity = isInt ? 0.95 : 1.25;
-      this.rimLight.color.setHex(0xcae6ff);
-      this.rimLight.intensity = isInt ? 0.22 : 0.45;
-      this.roomLight.intensity = 8;
-      this.gateLightL.intensity = 3;
-      this.gateLightR.intensity = 3;
-      if (this.danceLight) this.danceLight.intensity = 4;
+      // Mondstadt Clear Sky: radiant warm-white sun + vibrant sky/meadow bounce
+      this.sunOffset.set(36, 74, 34);
+      this.sunLight.color.setHex(0xfffaf0);
+      this.sunLight.intensity = isInt ? 0.78 : 2.38;
+      this.hemiLight.color.setHex(0xe2f5ff);
+      this.hemiLight.groundColor.setHex(0x6d9662);
+      this.hemiLight.intensity = isInt ? 1.02 : 1.16;
+      this.rimLight.color.setHex(0xd4eeff);
+      this.rimLight.intensity = isInt ? 0.26 : 0.56;
+      this.roomLight.intensity = 10;
+      this.gateLightL.intensity = 3.5;
+      this.gateLightR.intensity = 3.5;
+      if (this.danceLight) this.danceLight.intensity = 4.5;
     } else {
-      this.sunOffset.set(-38, 56, 26);
-      this.sunLight.color.setHex(0x88a8ff);
-      this.sunLight.intensity = isInt ? 0.35 : 0.95;
-      this.hemiLight.color.setHex(0x495c99);
-      this.hemiLight.groundColor.setHex(0x182224);
-      this.hemiLight.intensity = isInt ? 0.68 : 0.52;
-      this.rimLight.color.setHex(0x80a6ff);
-      this.rimLight.intensity = isInt ? 0.2 : 0.42;
-      this.roomLight.intensity = 34;
-      this.gateLightL.intensity = 18;
-      this.gateLightR.intensity = 18;
-      if (this.danceLight) this.danceLight.intensity = 16;
+      // Luminous Fairy-Tale Starlight: bright sapphire moonlight so nighttime feels magical & crystal clear!
+      this.sunOffset.set(-40, 58, 28);
+      this.sunLight.color.setHex(0xa2c0ff);
+      this.sunLight.intensity = isInt ? 0.45 : 1.28;
+      this.hemiLight.color.setHex(0x5e75bc);
+      this.hemiLight.groundColor.setHex(0x28384d);
+      this.hemiLight.intensity = isInt ? 0.82 : 0.84;
+      this.rimLight.color.setHex(0x9ec0ff);
+      this.rimLight.intensity = isInt ? 0.28 : 0.62;
+      this.roomLight.intensity = 36;
+      this.gateLightL.intensity = 20;
+      this.gateLightR.intensity = 20;
+      if (this.danceLight) this.danceLight.intensity = 18;
     }
     this.sunLight.position.set(
       this.focusX + this.sunOffset.x,

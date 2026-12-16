@@ -399,41 +399,82 @@ export function createGrassPbrPack(
   const [cRgh, rtx] = makeCanvas(size, size);
   const rand = mulberry32(9901);
 
-  ctx.fillStyle = '#4e7e3e';
+  ctx.fillStyle = '#5f9249';
   ctx.fillRect(0, 0, size, size);
-  htx.fillStyle = '#707070';
+  htx.fillStyle = '#787878';
   htx.fillRect(0, 0, size, size);
-  rtx.fillStyle = '#e0e0e0';
+  rtx.fillStyle = '#dedede';
   rtx.fillRect(0, 0, size, size);
 
-  const count = isMobile ? 4800 : 12000;
+  // Soft painterly Genshin-style meadow strokes (organic layered brush ellipses instead of noisy dots)
+  const count = isMobile ? 3200 : 7600;
   for (let i = 0; i < count; i++) {
     const x = rand() * size;
     const y = rand() * size;
-    const r = (2 + rand() * 8) * scale;
-    const pick = i % 3;
+    const rx = (4 + rand() * 14) * scale;
+    const ry = (2.2 + rand() * 6.5) * scale;
+    const ang = (rand() - 0.5) * 0.8;
+    const pick = i % 4;
     ctx.fillStyle =
       pick === 0
-        ? 'rgba(116,162,74,0.24)'
+        ? 'rgba(138, 194, 88, 0.22)'
         : pick === 1
-          ? 'rgba(54,96,44,0.22)'
-          : 'rgba(155,186,92,0.16)';
+          ? 'rgba(72, 128, 58, 0.18)'
+          : pick === 2
+            ? 'rgba(174, 212, 108, 0.16)'
+            : 'rgba(104, 166, 86, 0.20)';
     ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.ellipse(x, y, rx, ry, ang, 0, Math.PI * 2);
     ctx.fill();
 
-    const hv = pick === 2 ? 170 : pick === 0 ? 140 : 95;
-    htx.fillStyle = `rgba(${hv},${hv},${hv},0.35)`;
+    const hv = pick === 2 ? 162 : pick === 0 ? 138 : 102;
+    htx.fillStyle = `rgba(${hv},${hv},${hv},0.26)`;
     htx.beginPath();
-    htx.arc(x, y, r * 0.75, 0, Math.PI * 2);
+    htx.ellipse(x, y, rx * 0.72, ry * 0.72, ang, 0, Math.PI * 2);
     htx.fill();
   }
 
   return {
-    map: wrapTexture(cCol, 16, 16, true),
-    normalMap: heightCanvasToNormalMap(cHgt, 1.8, 16, 16),
-    roughnessMap: wrapTexture(cRgh, 16, 16, false),
+    map: wrapTexture(cCol, 14, 14, true),
+    normalMap: heightCanvasToNormalMap(cHgt, 1.35, 14, 14),
+    roughnessMap: wrapTexture(cRgh, 14, 14, false),
   };
+}
+
+/**
+ * Neutral warm-ivory painterly terrain micro-detail map.
+ * Lets per-vertex biome colors render pure alpine snow, golden beach sand,
+ * sakura moss, lavender fields, and lush emerald grass without green tint bleed!
+ */
+export function createTerrainDetailMap(isMobile = false): THREE.CanvasTexture {
+  const scale = isMobile ? 0.5 : 1;
+  const size = Math.round(512 * scale);
+  const [cCol, ctx] = makeCanvas(size, size);
+  const rand = mulberry32(4419);
+
+  ctx.fillStyle = '#eaede6';
+  ctx.fillRect(0, 0, size, size);
+
+  const count = isMobile ? 1600 : 3400;
+  for (let i = 0; i < count; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const rx = (3.5 + rand() * 11) * scale;
+    const ry = (2.0 + rand() * 5.2) * scale;
+    const ang = (rand() - 0.5) * 0.9;
+    const pick = i % 3;
+    ctx.fillStyle =
+      pick === 0
+        ? 'rgba(255, 255, 250, 0.22)'
+        : pick === 1
+          ? 'rgba(202, 208, 198, 0.18)'
+          : 'rgba(240, 238, 228, 0.20)';
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, ang, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  return wrapTexture(cCol, 14, 14, true);
 }
 
 export function createRoyalRugTexture(): THREE.CanvasTexture {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { PbrMaterialLibrary } from '../materials/PbrMaterialLibrary';
+import { createVolumetricSunbeamMaterial } from '../materials/StylizedShading';
 import type { CollisionWorld } from './CollisionSystem';
 import { createNameplateSprite } from '../characters/FaceAndHeadBuilder';
 import { addMesh, createGothicArchWall } from './GeometryFactories';
@@ -109,14 +110,16 @@ export function buildOpenWorldLandmarks(
   );
   const iceCrystalMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0xc8f0ff,
-      emissive: 0x4db8ff,
-      emissiveIntensity: 0.45,
-      roughness: 0.12,
-      metalness: 0.1,
-      transmission: 0.45,
+      color: 0xd2f4ff,
+      emissive: 0x4cc4ff,
+      emissiveIntensity: 0.42,
+      roughness: 0.08,
+      metalness: 0.14,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+      envMapIntensity: 1.85,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.86,
     })
   );
   const snowCapMat = trackMat(
@@ -350,6 +353,7 @@ export function buildOpenWorldLandmarks(
       );
       blades.add(arm);
     }
+    batchStaticMeshes(blades);
     rotorHub.add(blades);
     dynamicGroup.add(rotorHub);
     windmillRotors.push({ group: blades, speed: 0.58 / Math.sqrt(scale) });
@@ -656,21 +660,23 @@ export function buildOpenWorldLandmarks(
     addMesh(bg, new THREE.CylinderGeometry(1.5, 1.1, 1.8, 12), mats.gold, 0, 1.5, 0);
     addMesh(bg, new THREE.BoxGeometry(2.2, 1.6, 2.2), mats.woodDark, 0, -1.6, 0);
     addMesh(bg, new THREE.SphereGeometry(0.48, 8, 8), mats.windowGlow, 0, 0.4, 0);
+    batchStaticMeshes(bg);
     dynamicGroup.add(bg);
     balloons.push({ group: bg, cx: cfg.cx, cz: cfg.cz, orbitR: cfg.orbitR, baseY: cfg.baseY, speed: cfg.speed, phase: cfg.phase });
   });
 
   // =========================================================================
-  // 6. GENSHIN-STYLE TELEPORT WAYPOINTS (8 Glowing Obelisk Pillars)
+  // 6. GENSHIN-STYLE TELEPORT WAYPOINTS (8 Glowing Obelisk Pillars — Bases Batched!)
   // =========================================================================
   const waypoints: WaypointInstance[] = [];
   WORLD_WAYPOINTS.forEach((def) => {
     const wy = collision.getGroundHeight(def.x, def.z);
+    // Static stone pedestal batched into staticGroup (saves 16 draw calls!)
+    addMesh(staticGroup, new THREE.CylinderGeometry(1.35, 1.65, 0.45, 8), mats.stoneTrim, def.x, wy + 0.22, def.z);
+    addMesh(staticGroup, new THREE.CylinderGeometry(0.32, 0.55, 2.4, 6), mats.marble, def.x, wy + 1.5, def.z);
+
     const wg = new THREE.Group();
     wg.position.set(def.x, wy, def.z);
-
-    addMesh(wg, new THREE.CylinderGeometry(1.35, 1.65, 0.45, 8), mats.stoneTrim, 0, 0.22, 0);
-    addMesh(wg, new THREE.CylinderGeometry(0.32, 0.55, 2.4, 6), mats.marble, 0, 1.5, 0);
 
     const lit = Boolean(def.defaultLit);
     const crystalMat = trackMat(
@@ -705,55 +711,51 @@ export function buildOpenWorldLandmarks(
   });
 
   // =========================================================================
-  // 7. GENSHIN / ZELDA RISING WIND CURRENTS (8 Animated Sky-Launch Vortices)
+  // 7. GENSHIN / ZELDA RISING WIND CURRENTS (GPU Instanced Rings = 2 Draw Calls Total!)
   // =========================================================================
   const windRingMat = trackMat(
     new THREE.MeshBasicMaterial({
       color: 0xaefce8,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.46,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
     })
   );
-  const windCylMat = trackMat(
-    new THREE.MeshBasicMaterial({
-      color: 0x8efae0,
-      transparent: true,
-      opacity: 0.11,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    })
-  );
-  const windVisuals: { rings: THREE.Mesh[]; height: number; baseY: number }[] = [];
-  WIND_CURRENTS.forEach((wc) => {
-    const wy = getBaseTerrainHeight(wc.x, wc.z);
-    const g = new THREE.Group();
-    g.position.set(wc.x, wy, wc.z);
-    const col = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(wc.radius * 0.9, wc.radius * 0.55, wc.height, 16, 1, true)),
-      windCylMat
-    );
-    col.position.y = wc.height * 0.5;
-    col.userData.__isEffect = true;
-    g.add(col);
+  const windCylMat = trackMat(createVolumetricSunbeamMaterial(0x8efae0, 0.16));
+  const windColGeo = trackGeo(new THREE.CylinderGeometry(0.9, 0.55, 1.0, 14, 1, true));
+  windColGeo.translate(0, 0.5, 0);
+  const windColInst = new THREE.InstancedMesh(windColGeo, windCylMat, WIND_CURRENTS.length);
+  windColInst.frustumCulled = false;
+  windColInst.userData.__isEffect = true;
 
-    const rings: THREE.Mesh[] = [];
-    for (let r = 0; r < 5; r++) {
-      const rm = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(wc.radius * 0.72, 0.08, 6, 20)), windRingMat);
-      rm.rotation.x = Math.PI / 2;
-      rm.userData.__isEffect = true;
-      g.add(rm);
-      rings.push(rm);
-    }
-    dynamicGroup.add(g);
-    windVisuals.push({ rings, height: wc.height, baseY: wy });
+  const RINGS_PER_CURRENT = 5;
+  const windRingGeo = trackGeo(new THREE.TorusGeometry(0.72, 0.024, 6, 18));
+  windRingGeo.rotateX(Math.PI / 2);
+  const windRingInst = new THREE.InstancedMesh(
+    windRingGeo,
+    windRingMat,
+    WIND_CURRENTS.length * RINGS_PER_CURRENT
+  );
+  windRingInst.frustumCulled = false;
+  windRingInst.userData.__isEffect = true;
+
+  const windMeta: { x: number; baseY: number; z: number; radius: number; height: number }[] = [];
+  WIND_CURRENTS.forEach((wc, idx) => {
+    const wy = getBaseTerrainHeight(wc.x, wc.z);
+    windMeta.push({ x: wc.x, baseY: wy, z: wc.z, radius: wc.radius, height: wc.height });
+    dummy.position.set(wc.x, wy, wc.z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(wc.radius, wc.height, wc.radius);
+    dummy.updateMatrix();
+    windColInst.setMatrixAt(idx, dummy.matrix);
   });
+  windColInst.instanceMatrix.needsUpdate = true;
+  dynamicGroup.add(windColInst, windRingInst);
 
   // =========================================================================
-  // 8. COLLECTIBLE ROSECULI (24 Hovering Sky/Landmark Rose Crystals)
+  // 8. COLLECTIBLE ROSECULI (GPU Instanced Cores & Orbits = 2 Draw Calls Total!)
   // =========================================================================
   const roseculusMat = trackMat(
     new THREE.MeshStandardMaterial({
@@ -764,23 +766,36 @@ export function buildOpenWorldLandmarks(
       metalness: 0.35,
     })
   );
+  const roseCoreInst = new THREE.InstancedMesh(sharedRoseGeo, roseculusMat, ROSECULI_SPOTS.length);
+  roseCoreInst.frustumCulled = false;
+  const roseOrbitGeo = trackGeo(new THREE.TorusGeometry(0.95, 0.055, 8, 18));
+  const roseOrbitInst = new THREE.InstancedMesh(roseOrbitGeo, mats.gold, ROSECULI_SPOTS.length);
+  roseOrbitInst.frustumCulled = false;
+  roseOrbitInst.userData.__isEffect = true;
+  dynamicGroup.add(roseCoreInst, roseOrbitInst);
+
   const roseculi: RoseculusInstance[] = [];
-  ROSECULI_SPOTS.forEach((def) => {
+  ROSECULI_SPOTS.forEach((def, idx) => {
     const gy = collision.getGroundHeight(def.x, def.z);
     const baseY = gy + def.yOffset;
     const g = new THREE.Group();
     g.position.set(def.x, baseY, def.z);
 
-    const core = addMesh(g, sharedRoseGeo, roseculusMat, 0, 0, 0);
-    core.scale.setScalar(1.35);
-    const orbit = addMesh(g, new THREE.TorusGeometry(0.95, 0.055, 8, 22), mats.gold, 0, 0, 0);
-    orbit.userData.__isEffect = true;
     const halo = new THREE.Sprite(mats.glowHaloPink);
     halo.scale.set(3.2, 3.2, 1);
     halo.userData.__isEffect = true;
     g.add(halo);
 
     dynamicGroup.add(g);
+    dummy.position.set(def.x, baseY, def.z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.setScalar(1.35);
+    dummy.updateMatrix();
+    roseCoreInst.setMatrixAt(idx, dummy.matrix);
+    dummy.scale.setScalar(1.0);
+    dummy.updateMatrix();
+    roseOrbitInst.setMatrixAt(idx, dummy.matrix);
+
     roseculi.push({
       def,
       group: g,
@@ -789,19 +804,22 @@ export function buildOpenWorldLandmarks(
       worldPos: new THREE.Vector3(def.x, baseY, def.z),
     });
   });
+  roseCoreInst.instanceMatrix.needsUpdate = true;
+  roseOrbitInst.instanceMatrix.needsUpdate = true;
 
   // =========================================================================
-  // 9. TREASURE CHESTS (12 Ornate Openable Chests Across All 8 Regions)
+  // 9. TREASURE CHESTS (Static Bases Batched! Only Lids Dynamic = Saves 48+ Draw Calls!)
   // =========================================================================
   const chests: ChestInstance[] = [];
   TREASURE_CHEST_SPOTS.forEach((def) => {
     const cy = collision.getGroundHeight(def.x, def.z);
+    // Static lower box & clasp batched into staticGroup
+    addMesh(staticGroup, new THREE.BoxGeometry(1.45, 0.68, 0.95), mats.carriageVelvet, def.x, cy + 0.34, def.z);
+    addMesh(staticGroup, new THREE.BoxGeometry(1.52, 0.1, 1.02), mats.imperialGold, def.x, cy + 0.68, def.z);
+    addMesh(staticGroup, new THREE.BoxGeometry(0.24, 0.28, 0.12), mats.gold, def.x, cy + 0.62, def.z + 0.5);
+
     const g = new THREE.Group();
     g.position.set(def.x, cy, def.z);
-
-    addMesh(g, new THREE.BoxGeometry(1.45, 0.68, 0.95), mats.carriageVelvet, 0, 0.34, 0);
-    addMesh(g, new THREE.BoxGeometry(1.52, 0.1, 1.02), mats.imperialGold, 0, 0.68, 0);
-    addMesh(g, new THREE.BoxGeometry(0.24, 0.28, 0.12), mats.gold, 0, 0.62, 0.5);
 
     const lidPivot = new THREE.Group();
     lidPivot.position.set(0, 0.68, -0.47);
@@ -830,6 +848,18 @@ export function buildOpenWorldLandmarks(
       worldPos: new THREE.Vector3(def.x, cy, def.z),
     });
   });
+
+  // Soft Fresnel-Feathered Tyndall Volumetric God-Rays over Mother Sakura & Frostcrystal Summit
+  const sunbeamMat = trackMat(createVolumetricSunbeamMaterial(0xffe8be, 0.16));
+  const sakuraBeam = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(2.8, 11.5, 36, 18, 1, true)), sunbeamMat);
+  sakuraBeam.position.set(142, SAKURA_POND_WATER_LEVEL + 17.5, 22);
+  sakuraBeam.rotation.z = 0.16;
+  sakuraBeam.userData.__isEffect = true;
+  const frostBeam = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(2.4, 10.5, 36, 18, 1, true)), sunbeamMat);
+  frostBeam.position.set(8, frostY + 17.5, -172);
+  frostBeam.rotation.z = -0.14;
+  frostBeam.userData.__isEffect = true;
+  dynamicGroup.add(sakuraBeam, frostBeam);
 
   // =========================================================================
   // 10. GTA / GENSHIN 3D MAP WAYPOINT BEACON (Sky-High Navigation Pillar!)
@@ -973,26 +1003,52 @@ export function buildOpenWorldLandmarks(
         wp.ring.rotation.z = elapsed * 0.9;
       }
 
-      // Animate Wind Current rings ascending
-      for (const wv of windVisuals) {
-        wv.rings.forEach((ring, ri) => {
-          const t = (elapsed * 0.65 + ri / wv.rings.length) % 1;
-          ring.position.y = t * wv.height;
-          const sc = 0.65 + t * 0.65;
-          ring.scale.set(sc, sc, 1);
-          ring.rotation.z = elapsed * 2.4 + ri;
-        });
+      // Animate Wind Current instanced rings (1 draw call for all 40 rings!)
+      let wrIdx = 0;
+      for (const wm of windMeta) {
+        for (let r = 0; r < RINGS_PER_CURRENT; r++) {
+          const t = (elapsed * 0.65 + r / RINGS_PER_CURRENT) % 1;
+          const sc = wm.radius * (0.65 + t * 0.65);
+          dummy.position.set(wm.x, wm.baseY + t * wm.height, wm.z);
+          dummy.rotation.set(0, elapsed * 2.4 + r, 0);
+          dummy.scale.set(sc, wm.radius, sc);
+          dummy.updateMatrix();
+          windRingInst.setMatrixAt(wrIdx++, dummy.matrix);
+        }
       }
+      windRingInst.instanceMatrix.needsUpdate = true;
 
-      // Animate & Auto-collect Roseculi when player walks/glides/drives through them!
-      for (const rc of roseculi) {
-        if (rc.collected) continue;
-        rc.group.rotation.y = elapsed * 1.9;
-        rc.group.position.y = rc.baseY + Math.sin(elapsed * 2.6 + rc.def.x) * 0.35;
+      // Animate & Auto-collect Roseculi via GPU InstancedMesh + Distance Halo Culling!
+      for (let i = 0; i < roseculi.length; i++) {
+        const rc = roseculi[i];
+        if (rc.collected) {
+          dummy.position.set(0, -500, 0);
+          dummy.scale.setScalar(0.0001);
+          dummy.updateMatrix();
+          roseCoreInst.setMatrixAt(i, dummy.matrix);
+          roseOrbitInst.setMatrixAt(i, dummy.matrix);
+          continue;
+        }
+        const yNow = rc.baseY + Math.sin(elapsed * 2.6 + rc.def.x) * 0.35;
+        rc.group.position.y = yNow;
+        const distHoriz = Math.hypot(playerPos.x - rc.def.x, playerPos.z - rc.def.z);
+        rc.group.visible = distHoriz < 145;
+
+        dummy.position.set(rc.def.x, yNow, rc.def.z);
+        dummy.rotation.set(0, elapsed * 1.9 + i, 0);
+        dummy.scale.setScalar(1.35);
+        dummy.updateMatrix();
+        roseCoreInst.setMatrixAt(i, dummy.matrix);
+
+        dummy.rotation.set(0.35, elapsed * 1.4 + i, elapsed * 0.8);
+        dummy.scale.setScalar(1.0);
+        dummy.updateMatrix();
+        roseOrbitInst.setMatrixAt(i, dummy.matrix);
+
         const d3 = Math.hypot(
-          playerPos.x - rc.group.position.x,
-          (playerPos.y + 1.5) - rc.group.position.y,
-          playerPos.z - rc.group.position.z
+          playerPos.x - rc.def.x,
+          (playerPos.y + 1.5) - yNow,
+          playerPos.z - rc.def.z
         );
         if (d3 < 3.1) {
           rc.collected = true;
@@ -1000,14 +1056,25 @@ export function buildOpenWorldLandmarks(
           if (onRoseculusPickup) onRoseculusPickup(rc);
         }
       }
+      roseCoreInst.instanceMatrix.needsUpdate = true;
+      roseOrbitInst.instanceMatrix.needsUpdate = true;
 
-      // Smoothly swing open chest lids
+      // Smoothly swing open chest lids + distance-cull distant tiny lids
       for (const ch of chests) {
+        const distCh = Math.hypot(playerPos.x - ch.def.x, playerPos.z - ch.def.z);
+        ch.group.visible = distCh < 150;
         if (ch.opened && ch.openAnim < 1) {
           ch.openAnim = Math.min(1, ch.openAnim + dt * 2.8);
           ch.lidPivot.rotation.x = -ch.openAnim * Math.PI * 0.62;
         }
       }
+
+      // Distance-cull distant non-hero floral instanced fields to keep Mobile GPU silky smooth
+      const distSunfield = Math.hypot(playerPos.x - 126, playerPos.z - 136);
+      const showSunFlowers = distSunfield < 235;
+      sfStemInst.visible = showSunFlowers;
+      sfHeadInst.visible = showSunFlowers;
+      lavInst.visible = showSunFlowers;
 
       // Beacon pulse & auto-clear on arrival
       if (activeBeaconPos && beaconGroup.visible) {

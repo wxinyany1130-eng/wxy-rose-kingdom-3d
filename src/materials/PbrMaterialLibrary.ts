@@ -16,6 +16,12 @@ import {
   createWindowGlassTexture,
 } from './PbrTextureGenerator';
 import { createWaterShader, type WaterShaderHandle } from './WaterShader';
+import {
+  applyGenshinStylizedShading,
+  createStylizedGlobalUniforms,
+  syncStylizedTimePreset,
+  type StylizedGlobalUniforms,
+} from './StylizedShading';
 
 interface TextureOverrideSlot {
   map?: string;
@@ -31,6 +37,7 @@ interface TextureManifest {
 
 export interface PbrMaterialLibrary {
   windUniform: { value: number };
+  stylizedUniforms: StylizedGlobalUniforms;
   waterShader: WaterShaderHandle;
 
   // Architecture & Terrain
@@ -151,6 +158,7 @@ export interface PbrMaterialLibrary {
 
 export function createPbrMaterialLibrary(isMobile = false): PbrMaterialLibrary {
   const windUniform = { value: 0 };
+  const stylizedUniforms = createStylizedGlobalUniforms();
   const disposableTextures: THREE.Texture[] = [];
   const disposableMaterials: THREE.Material[] = [];
 
@@ -338,14 +346,30 @@ export function createPbrMaterialLibrary(isMobile = false): PbrMaterialLibrary {
     })
   );
 
-  const hedge = trackMat(new THREE.MeshStandardMaterial({ color: 0x2c6430, roughness: 0.86 }));
-  const hedgeLight = trackMat(new THREE.MeshStandardMaterial({ color: 0x3b7a3d, roughness: 0.84 }));
+  const hedge = trackMat(
+    applyGenshinStylizedShading(
+      new THREE.MeshStandardMaterial({ color: 0x3b8644, roughness: 0.78 }),
+      stylizedUniforms,
+      { rimStrength: 0.28, shadowLift: 0.22, sssStrength: 0.24, sssColorHex: 0x9ef068, cacheTag: 'foliage' }
+    )
+  );
+  const hedgeLight = trackMat(
+    applyGenshinStylizedShading(
+      new THREE.MeshStandardMaterial({ color: 0x4ea052, roughness: 0.76 }),
+      stylizedUniforms,
+      { rimStrength: 0.3, shadowLift: 0.22, sssStrength: 0.26, sssColorHex: 0xb2f578, cacheTag: 'foliage_hi' }
+    )
+  );
   const hedgeSway = trackMat(
-    applyWindSway(
-      new THREE.MeshStandardMaterial({ color: 0x3b7a3d, roughness: 0.84 }),
-      windUniform,
-      0.045,
-      1.35
+    applyGenshinStylizedShading(
+      applyWindSway(
+        new THREE.MeshStandardMaterial({ color: 0x4ca050, roughness: 0.76 }),
+        windUniform,
+        0.045,
+        1.35
+      ),
+      stylizedUniforms,
+      { rimStrength: 0.3, shadowLift: 0.22, sssStrength: 0.28, sssColorHex: 0xaef474, cacheTag: 'foliage_sway' }
     )
   );
 
@@ -376,36 +400,52 @@ export function createPbrMaterialLibrary(isMobile = false): PbrMaterialLibrary {
   );
 
   const oakLeaf = trackMat(
-    applyWindSway(
-      new THREE.MeshStandardMaterial({ color: 0x3f7c3c, roughness: 0.82 }),
-      windUniform,
-      0.032,
-      1.25
+    applyGenshinStylizedShading(
+      applyWindSway(
+        new THREE.MeshStandardMaterial({ color: 0x4e9c4c, roughness: 0.76 }),
+        windUniform,
+        0.032,
+        1.25
+      ),
+      stylizedUniforms,
+      { rimStrength: 0.32, shadowLift: 0.24, sssStrength: 0.3, sssColorHex: 0xbef57a, cacheTag: 'oak' }
     )
   );
   const oakLeafLight = trackMat(
-    applyWindSway(
-      new THREE.MeshStandardMaterial({ color: 0x569648, roughness: 0.8 }),
-      windUniform,
-      0.036,
-      1.32
+    applyGenshinStylizedShading(
+      applyWindSway(
+        new THREE.MeshStandardMaterial({ color: 0x6cb85c, roughness: 0.74 }),
+        windUniform,
+        0.036,
+        1.32
+      ),
+      stylizedUniforms,
+      { rimStrength: 0.34, shadowLift: 0.24, sssStrength: 0.32, sssColorHex: 0xcff88a, cacheTag: 'oak_hi' }
     )
   );
   const blossom = trackMat(
-    applyWindSway(
-      new THREE.MeshStandardMaterial({ color: 0xf7b8cc, roughness: 0.72 }),
-      windUniform,
-      0.038,
-      1.38
+    applyGenshinStylizedShading(
+      applyWindSway(
+        new THREE.MeshStandardMaterial({ color: 0xffc4da, roughness: 0.64 }),
+        windUniform,
+        0.038,
+        1.38
+      ),
+      stylizedUniforms,
+      { rimStrength: 0.42, shadowLift: 0.28, sssStrength: 0.34, sssColorHex: 0xffd8ec, cacheTag: 'blossom' }
     )
   );
 
   const grassTuft = trackMat(
-    applyWindSway(
-      new THREE.MeshStandardMaterial({ color: 0x4f8c3f, roughness: 0.85 }),
-      windUniform,
-      0.16,
-      2.15
+    applyGenshinStylizedShading(
+      applyWindSway(
+        new THREE.MeshStandardMaterial({ color: 0x68ae4e, roughness: 0.78 }),
+        windUniform,
+        0.16,
+        2.15
+      ),
+      stylizedUniforms,
+      { rimStrength: 0.28, shadowLift: 0.2, sssStrength: 0.28, sssColorHex: 0xc8fa82, cacheTag: 'grass_tuft' }
     )
   );
 
@@ -811,8 +851,23 @@ export function createPbrMaterialLibrary(isMobile = false): PbrMaterialLibrary {
     grass,
   };
 
+  // Apply Genshin-style luminous sky rim & warm shadow lift to castle masonry and character silhouettes!
+  applyGenshinStylizedShading(stone, stylizedUniforms, { rimStrength: 0.22, shadowLift: 0.2, cacheTag: 'arch_stone' });
+  applyGenshinStylizedShading(stoneTrim, stylizedUniforms, { rimStrength: 0.24, shadowLift: 0.2, cacheTag: 'arch_trim' });
+  applyGenshinStylizedShading(roofTeal, stylizedUniforms, { rimStrength: 0.34, shadowLift: 0.22, cacheTag: 'arch_roof' });
+  applyGenshinStylizedShading(skin, stylizedUniforms, { rimStrength: 0.36, shadowLift: 0.28, sssStrength: 0.16, sssColorHex: 0xffcdb8, cacheTag: 'char_skin' });
+  [queenVelvet, dandanGown, shanshanGown, princessGown, shangzeCoat, wenxingCoat, jinCoat].forEach((m) => {
+    applyGenshinStylizedShading(m, stylizedUniforms, {
+      rimStrength: 0.44,
+      rimPower: 2.8,
+      shadowLift: 0.24,
+      cacheTag: 'char_cloth',
+    });
+  });
+
   return {
     windUniform,
+    stylizedUniforms,
     waterShader,
     stone,
     stoneTrim,
@@ -913,11 +968,13 @@ export function createPbrMaterialLibrary(isMobile = false): PbrMaterialLibrary {
 
     update(elapsed: number) {
       windUniform.value = elapsed;
+      stylizedUniforms.uTime.value = elapsed;
       waterShader.update(elapsed);
     },
 
     applyTimePreset(time: TimeOfDay) {
       waterShader.applyTimePreset(time);
+      syncStylizedTimePreset(stylizedUniforms, time);
       if (time === 'sunset') {
         windowGlow.emissiveIntensity = 1.05;
         crystalGlow.emissiveIntensity = 1.25;

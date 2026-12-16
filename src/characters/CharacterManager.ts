@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { PbrMaterialLibrary } from '../materials/PbrMaterialLibrary';
+import { applyGenshinStylizedShading } from '../materials/StylizedShading';
 import type { CollisionWorld } from '../scene/CollisionSystem';
 import type { StrollPathsBundle } from '../scene/StrollPaths';
 import { addMesh } from '../scene/GeometryFactories';
@@ -442,7 +443,12 @@ export function createCharacterManager(
     seed: number;
   }) => {
     const customMats: CustomizableMaterials = {
-      outfitMat: opts.gownMat.clone(),
+      outfitMat: applyGenshinStylizedShading(opts.gownMat.clone(), mats.stylizedUniforms, {
+        rimStrength: 0.44,
+        rimPower: 2.8,
+        shadowLift: 0.24,
+        cacheTag: 'char_cloth',
+      }),
       accentMat: opts.trimMat.clone(),
       capeMat: opts.capeMat.clone(),
       hairMat: opts.hairMat.clone(),
@@ -576,7 +582,12 @@ export function createCharacterManager(
     seed: number;
   }) => {
     const customMats: CustomizableMaterials = {
-      outfitMat: opts.coatMat.clone(),
+      outfitMat: applyGenshinStylizedShading(opts.coatMat.clone(), mats.stylizedUniforms, {
+        rimStrength: 0.44,
+        rimPower: 2.8,
+        shadowLift: 0.24,
+        cacheTag: 'char_cloth',
+      }),
       accentMat: opts.accentMat.clone(),
       capeMat: opts.capeMat.clone(),
       hairMat: opts.hairMat.clone(),

@@ -24,7 +24,8 @@ export function buildRoseGarden(
   sharedRoseGeo: THREE.BufferGeometry,
   collision: CollisionWorld,
   clearPaths: THREE.Vector3[][],
-  lanternLocations: [number, number][]
+  lanternLocations: [number, number][],
+  isMobile = false
 ): RoseGardenHandle {
   const gardenGroup = new THREE.Group();
   worldGroup.add(gardenGroup);
@@ -82,6 +83,7 @@ export function buildRoseGarden(
   buildMarbleFountain(26.5, 12.5);
 
   const dropInst = new THREE.InstancedMesh(dropGeo, dropMat, dropSpecs.length);
+  dropInst.frustumCulled = false;
   dropInst.userData.__isEffect = true;
   detailGroup.add(dropInst);
 
@@ -267,10 +269,10 @@ export function buildRoseGarden(
 
   batchStaticMeshes(staticGroup);
 
-  // 3D Wind-Swayed Instanced Grass Tufts
-  const grassBladeCount = 1600;
-  const bladeGeo = new THREE.ConeGeometry(0.14, 0.92, 4);
-  bladeGeo.translate(0, 0.46, 0);
+  // 3D Wind-Swayed Instanced Grass Tufts (mobile scales count smoothly with fuller blades)
+  const grassBladeCount = isMobile ? 960 : 1600;
+  const bladeGeo = new THREE.ConeGeometry(isMobile ? 0.17 : 0.14, 0.94, 4);
+  bladeGeo.translate(0, 0.47, 0);
   const grassTufts = new THREE.InstancedMesh(bladeGeo, mats.grassTuft, grassBladeCount);
   let gIdx = 0;
   for (let i = 0; i < grassBladeCount; i++) {
@@ -299,7 +301,7 @@ export function buildRoseGarden(
   flowerGeo.translate(0, 0.42, 0);
   const flowerMats = [mats.wildflowerPink, mats.wildflowerGold, mats.wildflowerBlue];
   for (const fMat of flowerMats) {
-    const fCount = 85;
+    const fCount = isMobile ? 56 : 85;
     const fInst = new THREE.InstancedMesh(flowerGeo, fMat, fCount);
     let fIdx = 0;
     for (let i = 0; i < fCount; i++) {

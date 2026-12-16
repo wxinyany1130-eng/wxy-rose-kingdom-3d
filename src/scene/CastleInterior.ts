@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { PbrMaterialLibrary } from '../materials/PbrMaterialLibrary';
+import { createVolumetricSunbeamMaterial } from '../materials/StylizedShading';
 import type { RoomId, SceneZone } from '../types';
 import { createContactShadowDisc, createNameplateSprite } from '../characters/FaceAndHeadBuilder';
 import { CollisionWorld } from './CollisionSystem';
@@ -479,6 +480,28 @@ export function buildCastleInterior(
   buildSofaLounge(5.8, 6.6, -2.55, mats.hallCarpet, mats.imperialGold, mats.roseRed, hallGroup);
   collision.addBoxObstacle(4.1, 7.6, 5.0, 8.2);
 
+  // Soft Fresnel-Feathered Volumetric Tyndall Sunbeams framing the Grand Rose Hall (1 InstancedMesh Draw Call!)
+  const hallBeamGeo = new THREE.CylinderGeometry(0.75, 2.35, 9.4, 16, 1, true);
+  const hallBeamMat = createVolumetricSunbeamMaterial(0xffe6ba, 0.13);
+  const hallSunbeams = new THREE.InstancedMesh(hallBeamGeo, hallBeamMat, 3);
+  hallSunbeams.frustumCulled = false;
+  hallSunbeams.userData.__isEffect = true;
+  hallSunbeams.userData.__noBatch = true;
+  const beamDummy = new THREE.Object3D();
+  [
+    [-5.1, 4.6, 2.4, 0.18, 0, -0.16],
+    [0.0, 5.1, -2.4, 0.16, 0, -0.12],
+    [5.1, 4.6, 2.4, 0.18, 0, -0.16],
+  ].forEach(([bx, by, bz, rx, ry, rz], idx) => {
+    beamDummy.position.set(bx, by, bz);
+    beamDummy.rotation.set(rx, ry, rz);
+    beamDummy.scale.set(1, 1, 1);
+    beamDummy.updateMatrix();
+    hallSunbeams.setMatrixAt(idx, beamDummy.matrix);
+  });
+  hallSunbeams.instanceMatrix.needsUpdate = true;
+  hallGroup.add(hallSunbeams);
+
   // =========================================================================
   // 2. 👑 WXY QUEEN & SHANGZE IMPERIAL PALACE SUITE (金碧辉煌威武霸气)
   // =========================================================================
@@ -739,9 +762,12 @@ export function buildCastleInterior(
         0.8
       );
       exitPortalVeil.position.y = 0.15 + Math.sin(elapsed * 2.2) * 0.04;
+      hallBeamMat.uniforms.uOpacity.value = 0.12 + Math.sin(elapsed * 0.85) * 0.022;
     },
 
     dispose() {
+      hallBeamGeo.dispose();
+      hallBeamMat.dispose();
       parent.remove(interiorGroup);
     },
   };

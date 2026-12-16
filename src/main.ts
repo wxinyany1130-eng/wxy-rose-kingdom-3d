@@ -68,13 +68,13 @@ const renderer = new THREE.WebGLRenderer({
   preserveDrawingBuffer: false,
 });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 1.75));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.2 : 1.65));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 container.appendChild(renderer.domElement);
 
@@ -98,7 +98,7 @@ scene.environment = envBundle.maps.sunset;
 const lighting = new KingdomLighting(scene, isMobile);
 const postProcessing = new PostProcessingPipeline(renderer, scene, camera, isMobile);
 const perfManager = new PerformanceManager(postProcessing, isMobile);
-const skySystem = createSkySystem(scene);
+const skySystem = createSkySystem(scene, isMobile);
 const mats = createPbrMaterialLibrary(isMobile);
 void mats.loadExternalOverrides();
 
@@ -143,7 +143,8 @@ const roseGarden = buildRoseGarden(
   sharedRoseGeo,
   extCollision,
   [...strollPaths.allSampled, terrain.townRoadCurve.getPoints(48)],
-  dancePlaza.lanternLocations
+  dancePlaza.lanternLocations,
+  isMobile
 );
 const carriage = buildCarriageRig(
   extSceneGroup,
@@ -553,12 +554,19 @@ void modelLoader.loadConfiguredSlots((role, handle) => {
   viewportModes.reapplyCurrentMode();
 });
 
+function syncWaterFogFromScene(): void {
+  if (scene.fog instanceof THREE.FogExp2) {
+    mats.waterShader.setFog(scene.fog.color.getHex(), scene.fog.density);
+  }
+}
+
 function applyTimeOfDay(time: TimeOfDay): void {
   currentTime = time;
   scene.environment = envBundle.maps[time];
   lighting.applyTimePreset(time);
   skySystem.applyTimePreset(time);
   mats.applyTimePreset(time);
+  syncWaterFogFromScene();
   postProcessing.setTimePreset(time);
   ambientDialogue.setTimeOfDay(time);
   hud.setTimeButtonActive(time);
@@ -567,6 +575,7 @@ function applyTimeOfDay(time: TimeOfDay): void {
 function applyWeather(weather: WeatherMode): void {
   currentWeather = weather;
   skySystem.setWeatherMode(weather);
+  syncWaterFogFromScene();
   atmosphere.setWeatherMode(weather);
   const labels: Record<WeatherMode, string> = {
     clear: '🌤 晴朗微风',
@@ -661,6 +670,7 @@ hud = new HudController({
     animSpeed = speed;
   },
   onBloomToggle: (enabled) => postProcessing.setUserBloomEnabled(enabled),
+  onColorGradeToggle: (enabled) => postProcessing.setUserColorGradeEnabled(enabled),
   onCarriageToggle: (enabled) => {
     animateCarriage = enabled;
   },
@@ -740,7 +750,7 @@ hud = new HudController({
   },
 });
 
-// Count scene meshes & triangles once built
+// Count scene meshes & triangles once built (and cull sub-0.45m tiny shadow casters on mobile!)
 let meshCount = 0;
 let triCount = 0;
 worldGroup.traverse((obj) => {
@@ -749,6 +759,12 @@ worldGroup.traverse((obj) => {
     meshCount++;
     const g = m.geometry;
     triCount += g.index ? g.index.count / 3 : (g.attributes.position?.count ?? 0) / 3;
+    if (isMobile && m.castShadow && !(m as THREE.InstancedMesh).isInstancedMesh) {
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      if ((g.boundingSphere?.radius ?? 1) < 0.45) {
+        m.castShadow = false;
+      }
+    }
   }
 });
 hud.setMeshStats(meshCount, Math.round(triCount));
@@ -1050,8 +1066,8 @@ function animate(now: number): void {
     });
     townNpcs.update(simDt, simElapsed, ap, activeZone);
     dancePlaza.update(ap);
-    lighting.updateShadowFocus(focusPos.x, focusPos.z);
-    if (perfManager.shouldUpdateShadowThisFrame(frameIndex)) {
+    const shadowFocusMoved = lighting.updateShadowFocus(focusPos.x, focusPos.z);
+    if (shadowFocusMoved || perfManager.shouldUpdateShadowThisFrame(frameIndex)) {
       renderer.shadowMap.needsUpdate = true;
     }
   } else {
@@ -1217,6 +1233,8 @@ requestAnimationFrame(animate);
     drawCalls: lastSceneDrawCalls,
     dpr: perfManager.getCurrentDpr(),
     qualityMode: perfManager.getMode(),
+    bloomActive: postProcessing.isBloomActive(),
+    colorGradeActive: postProcessing.isColorGradeActive(),
     zone: activeZone,
     room: lastRoomId,
     meshCount,
