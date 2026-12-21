@@ -795,7 +795,30 @@ input[type="range"]{accent-color:#5bb8ff}
       <input id="mp-name-input" type="text" maxlength="12" value="wxy女王" style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid rgba(126,242,255,.35);background:rgba(12,24,38,.85);color:#fff;font-size:13px">
       <span id="mp-cap-badge" style="font-size:12px;padding:4px 9px;border-radius:999px;background:rgba(92,225,230,.16);color:#7ef2ff;border:1px solid rgba(92,225,230,.35)">单人模式 · 1/4</span>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+    <div style="padding:10px;border-radius:10px;background:rgba(43,182,115,.08);border:1px solid rgba(126,240,166,.38);margin-bottom:10px">
+      <div class="row" style="justify-content:space-between;margin:0 0 6px;align-items:center">
+        <span style="font-size:13px;font-weight:700;color:#7ef0a6">国内免翻墙直连（零海外服务器 · 微信/QQ 传口令）</span>
+        <span style="font-size:11px;padding:2px 7px;border-radius:999px;background:rgba(43,182,115,.22);color:#9ff7c0">推荐</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div style="padding:8px;border-radius:8px;background:rgba(0,0,0,.22)">
+          <div style="font-size:12px;font-weight:700;color:#ffd452;margin-bottom:5px">我是房主（可拉 1–3 位好友）</div>
+          <button class="btn" id="btn-mp-cn-offer" style="width:100%;padding:6px 8px;font-size:12px;margin-bottom:5px">1. 生成邀请口令（自动复制）</button>
+          <textarea id="mp-cn-offer-out" readonly rows="2" placeholder="点击上方按钮生成邀请口令，发给微信/QQ好友" style="width:100%;box-sizing:border-box;padding:4px 6px;border-radius:6px;border:1px solid rgba(255,212,82,.3);background:rgba(8,16,28,.85);color:#ffd452;font-size:11px;resize:none;margin-bottom:5px"></textarea>
+          <textarea id="mp-cn-answer-in" rows="2" placeholder="2. 粘贴好友发回的【回执口令】(PL2:...)" style="width:100%;box-sizing:border-box;padding:4px 6px;border-radius:6px;border:1px solid rgba(126,242,255,.3);background:rgba(8,16,28,.85);color:#fff;font-size:11px;resize:none;margin-bottom:5px"></textarea>
+          <button class="btn sec" id="btn-mp-cn-accept" style="width:100%;padding:5px 8px;font-size:12px;border-color:#ffd452;color:#ffd452">3. 确认接入好友</button>
+        </div>
+        <div style="padding:8px;border-radius:8px;background:rgba(0,0,0,.22)">
+          <div style="font-size:12px;font-weight:700;color:#7ef2ff;margin-bottom:5px">我是好友（加入房主世界）</div>
+          <textarea id="mp-cn-offer-in" rows="2" placeholder="1. 粘贴房主发来的【邀请口令】(PL1:...)" style="width:100%;box-sizing:border-box;padding:4px 6px;border-radius:6px;border:1px solid rgba(126,240,166,.35);background:rgba(8,16,28,.85);color:#fff;font-size:11px;resize:none;margin-bottom:5px"></textarea>
+          <button class="btn" id="btn-mp-cn-join" style="width:100%;padding:6px 8px;font-size:12px;margin-bottom:5px;background:linear-gradient(135deg,#2bb673,#1e8e5a)">2. 生成回执口令（自动复制）</button>
+          <textarea id="mp-cn-answer-out" readonly rows="3" placeholder="把这里生成的【回执口令】(PL2:...) 发回给房主，等房主点确认接入即可秒进！" style="width:100%;box-sizing:border-box;padding:4px 6px;border-radius:6px;border:1px solid rgba(126,242,255,.3);background:rgba(8,16,28,.85);color:#7ef2ff;font-size:11px;resize:none"></textarea>
+        </div>
+      </div>
+    </div>
+    <details style="margin-bottom:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:6px 10px;background:rgba(255,255,255,.02)">
+      <summary style="cursor:pointer;font-size:12px;color:#9fc2da;user-select:none">备选：6 位房间码自动连接（PeerJS 公共信令，海外网络适用）</summary>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
       <div style="padding:10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(126,242,255,.22)">
         <div style="font-size:13px;font-weight:700;color:#ffd452;margin-bottom:6px">房主开房（同步当前世界）</div>
         <button class="btn" id="btn-mp-host" style="width:100%;margin-bottom:6px">创建 4 人联机房间</button>
@@ -810,6 +833,7 @@ input[type="range"]{accent-color:#5bb8ff}
         <button class="btn" id="btn-mp-join" style="width:100%;background:linear-gradient(135deg,#2bb673,#1e8e5a)">加入好友房间</button>
       </div>
     </div>
+    </details>
     <div id="mp-leave-wrap" style="display:none;margin-bottom:10px">
       <button class="btn sec" id="btn-mp-leave" style="width:100%;border-color:#ff7575;color:#ffb4b4">断开当前联机房间</button>
     </div>
@@ -7694,6 +7718,8 @@ function mpDisconnect(notify=true){
   for(const c of MP.guestConns.values()){try{c.close();}catch(_){}}
   MP.guestConns.clear();
   if(MP.peer){try{MP.peer.destroy();}catch(_){}MP.peer=null;}
+  if(typeof _cnPendingOffer!=="undefined"&&_cnPendingOffer){try{_cnPendingOffer.pc.close();}catch(_){}_cnPendingOffer=null;}
+  if(typeof _cnGuestPc!=="undefined"&&_cnGuestPc){try{_cnGuestPc.close();}catch(_){}_cnGuestPc=null;}
   mpClearRemotes();
   MP.mode="offline";MP.roomCode="";MP.myId="";
   mpUpdateUI();
@@ -7848,6 +7874,161 @@ if($id("btn-mp-copy"))$id("btn-mp-copy").addEventListener("click",()=>{
     navigator.clipboard.writeText(MP.roomCode).then(()=>toast(`已复制房间码：${MP.roomCode}`)).catch(()=>toast(`房间码：${MP.roomCode}`));
   }else toast(`房间码：${MP.roomCode}`);
 });
+/* ---- PURE WEBRTC DIRECT CONNECT (ZERO OVERSEAS SIGNALING SERVER) ---- */
+let _cnPendingOffer=null;
+let _cnGuestPc=null;
+function mpB64Enc(bytes){
+  let bin="";
+  for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function mpB64Dec(str){
+  let b64=str.replace(/-/g,"+").replace(/_/g,"/");
+  while(b64.length%4)b64+="=";
+  const bin=atob(b64);
+  const arr=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+  return arr;
+}
+async function mpEncodeSignal(prefix,sdpObj){
+  const raw=new TextEncoder().encode(JSON.stringify({t:sdpObj.type,s:sdpObj.sdp}));
+  if(typeof CompressionStream!=="undefined"){
+    try{
+      const cs=new CompressionStream("deflate-raw");
+      const w=cs.writable.getWriter();w.write(raw);w.close();
+      const buf=await new Response(cs.readable).arrayBuffer();
+      return prefix+"Z:"+mpB64Enc(new Uint8Array(buf));
+    }catch(_){}
+  }
+  return prefix+"R:"+mpB64Enc(raw);
+}
+async function mpDecodeSignal(input,expectedPrefix){
+  const cleaned=String(input||"").replace(/\s+/g,"").trim();
+  const idx=cleaned.indexOf(expectedPrefix);
+  if(idx<0)throw new Error("口令格式不正确，请确认完整复制了 "+expectedPrefix+" 开头的口令");
+  const body=cleaned.slice(idx+expectedPrefix.length);
+  const mode=body[0];
+  if(body[1]!==":"||(mode!=="Z"&&mode!=="R"))throw new Error("口令已损坏或不完整");
+  const bytes=mpB64Dec(body.slice(2));
+  let jsonStr="";
+  if(mode==="Z"){
+    if(typeof DecompressionStream==="undefined")throw new Error("当前浏览器不支持解压口令，请升级浏览器");
+    const ds=new DecompressionStream("deflate-raw");
+    const w=ds.writable.getWriter();w.write(bytes);w.close();
+    jsonStr=await new Response(ds.readable).text();
+  }else{
+    jsonStr=new TextDecoder().decode(bytes);
+  }
+  const obj=JSON.parse(jsonStr);
+  return {type:obj.t,sdp:obj.s};
+}
+function mpWaitIceGather(pc,timeoutMs=2200){
+  return new Promise(resolve=>{
+    if(pc.iceGatheringState==="complete"){resolve();return;}
+    let done=false;
+    const fin=()=>{if(!done){done=true;pc.removeEventListener("icegatheringstatechange",onCh);resolve();}};
+    const onCh=()=>{if(pc.iceGatheringState==="complete")fin();};
+    pc.addEventListener("icegatheringstatechange",onCh);
+    setTimeout(fin,timeoutMs);
+  });
+}
+function mpWrapDirectChannel(pc,dc,peerId){
+  const wrap={
+    peer:peerId,open:dc.readyState==="open",_pc:pc,_dc:dc,
+    send(msg){if(dc.readyState==="open"){try{dc.send(JSON.stringify(msg));}catch(_){}}},
+    close(){wrap.open=false;try{dc.close();}catch(_){}try{pc.close();}catch(_){}}
+  };
+  return wrap;
+}
+function mpCopyText(txt,okMsg){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>toast(okMsg)).catch(()=>toast("口令已生成，请手动全选复制"));
+  }else{toast("口令已生成，请手动全选复制");}
+}
+async function mpCnCreateOffer(){
+  if(typeof RTCPeerConnection==="undefined"){toast("当前浏览器不支持 WebRTC 直连");return;}
+  if(MP.mode==="guest"){toast("你当前是成员身份，请先断开再当房主");return;}
+  if(MP.guestConns.size>=MP_MAX_PLAYERS-1){toast("房间已满（最多 4 人）");return;}
+  const nm=($id("mp-name-input")&&$id("mp-name-input").value.trim())||"wxy女王";
+  MP.myName=nm;safeSetLS("pelican_mp_name",nm);
+  if(MP.mode==="offline"){
+    MP.mode="host";MP.myId="cn_host_"+Math.random().toString(36).slice(2,8);MP.roomCode="直连房";mpUpdateUI();
+  }
+  if(_cnPendingOffer){try{_cnPendingOffer.pc.close();}catch(_){}_cnPendingOffer=null;}
+  toast("正在收集国内直连节点（约 1–2 秒）…");
+  const pc=new RTCPeerConnection(mpPeerConfig().config);
+  const dc=pc.createDataChannel("pelican_coop",{ordered:true});
+  const guestId="cn_guest_"+Math.random().toString(36).slice(2,8);
+  const wrap=mpWrapDirectChannel(pc,dc,guestId);
+  dc.onopen=()=>{
+    wrap.open=true;MP.guestConns.set(guestId,wrap);
+    mpAppendChat("系统","国内直连通道已打通，正在同步世界给好友…",true);mpUpdateUI();
+  };
+  dc.onmessage=ev=>{try{mpHandleMessage(guestId,JSON.parse(ev.data));}catch(_){}};
+  const onDrop=()=>{
+    if(!MP.guestConns.has(guestId))return;
+    wrap.open=false;MP.guestConns.delete(guestId);
+    const rp=MP.remotes.get(guestId);
+    if(rp){mpAppendChat("系统",`好友【${rp.name}】断开了直连。`,true);toast(`好友【${rp.name}】离开了房间`);}
+    mpRemoveRemote(guestId);mpSendToAll({t:"peer_leave",id:guestId});mpUpdateUI();
+  };
+  dc.onclose=onDrop;
+  pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==="failed"||pc.iceConnectionState==="closed")onDrop();};
+  const offer=await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await mpWaitIceGather(pc,2200);
+  const token=await mpEncodeSignal("PL1",pc.localDescription);
+  _cnPendingOffer={pc,dc,guestId};
+  const out=$id("mp-cn-offer-out");if(out){out.value=token;out.select();}
+  mpCopyText(token,"邀请口令已生成并复制！发给微信/QQ好友即可");
+  mpAppendChat("系统","已生成国内直连邀请口令，发给好友并等待对方发回 PL2 回执口令。",true);
+}
+async function mpCnAcceptAnswer(){
+  if(!_cnPendingOffer){toast("请先点「1. 生成邀请口令」");return;}
+  const inp=$id("mp-cn-answer-in");const raw=inp?inp.value.trim():"";
+  if(!raw){toast("请先粘贴好友发回的 PL2 回执口令");return;}
+  try{
+    const ans=await mpDecodeSignal(raw,"PL2");
+    await _cnPendingOffer.pc.setRemoteDescription(new RTCSessionDescription(ans));
+    _cnPendingOffer=null;if(inp)inp.value="";
+    toast("已确认接入，正在建立国内点对点直连…");
+  }catch(err){toast("接入失败："+(err&&err.message?err.message:"回执口令无效"));}
+}
+async function mpCnJoinWithOffer(){
+  if(typeof RTCPeerConnection==="undefined"){toast("当前浏览器不支持 WebRTC 直连");return;}
+  const inp=$id("mp-cn-offer-in");const raw=inp?inp.value.trim():"";
+  if(!raw){toast("请先粘贴房主发来的 PL1 邀请口令");return;}
+  try{
+    const offer=await mpDecodeSignal(raw,"PL1");
+    mpDisconnect(false);
+    if(_cnGuestPc){try{_cnGuestPc.close();}catch(_){}_cnGuestPc=null;}
+    const nm=($id("mp-name-input")&&$id("mp-name-input").value.trim())||("旅人"+Math.floor(100+Math.random()*900));
+    MP.myName=nm;safeSetLS("pelican_mp_name",nm);
+    MP.myId="cn_guest_"+Math.random().toString(36).slice(2,8);MP.roomCode="直连房";
+    toast("正在生成回执口令（约 1–2 秒）…");
+    const pc=new RTCPeerConnection(mpPeerConfig().config);
+    _cnGuestPc=pc;
+    pc.ondatachannel=ev=>{
+      const dc=ev.channel;
+      const wrap=mpWrapDirectChannel(pc,dc,"cn_host");
+      MP.hostConn=wrap;
+      dc.onopen=()=>{wrap.open=true;MP.mode="guest";wrap.send({t:"hello",name:MP.myName});mpUpdateUI();};
+      dc.onmessage=mev=>{try{mpHandleMessage("cn_host",JSON.parse(mev.data));}catch(_){}};
+      dc.onclose=()=>{if(MP.mode==="guest"){toast("房主已关闭直连房间或连接断开");mpDisconnect(false);}};
+    };
+    await pc.setRemoteDescription(new RTCSessionDescription(offer));
+    const ans=await pc.createAnswer();
+    await pc.setLocalDescription(ans);
+    await mpWaitIceGather(pc,2200);
+    const token=await mpEncodeSignal("PL2",pc.localDescription);
+    const out=$id("mp-cn-answer-out");if(out){out.value=token;out.select();}
+    mpCopyText(token,"回执口令已生成并复制！发回给房主确认即可秒进");
+    mpAppendChat("系统","回执口令已生成！发回给房主点「确认接入好友」后即刻同步进入世界。",true);
+  }catch(err){toast("解析邀请口令失败："+(err&&err.message?err.message:"请确认完整复制 PL1 口令"));}
+}
+if($id("btn-mp-cn-offer"))$id("btn-mp-cn-offer").addEventListener("click",mpCnCreateOffer);
+if($id("btn-mp-cn-accept"))$id("btn-mp-cn-accept").addEventListener("click",mpCnAcceptAnswer);
+if($id("btn-mp-cn-join"))$id("btn-mp-cn-join").addEventListener("click",mpCnJoinWithOffer);
 setInterval(()=>{
   if(document.hidden&&MP.mode!=="offline"){
     mpTick(0.25,performance.now());
