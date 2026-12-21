@@ -788,51 +788,71 @@ input[type="range"]{accent-color:#5bb8ff}
       <button class="btn sec" id="btn-close-mp" aria-label="关闭联机大厅">关闭</button>
     </div>
     <p class="sub" id="mp-status-text" style="margin:6px 0 10px;color:#b8d6ea">
-      基于 WebRTC 点对点直连，无需自建服务器。房主建房生成 6 位房间码，最多支持 3 位好友（共 4 人）同步建造、探索与共赏玫瑰王国烟花。
+      国内免翻墙一键云中继联机，无需复制长口令，自动穿透运营商大内网与手机热点。房主点一下复制邀请链接发微信，好友点开即可直接进房（最多 4 人同玩）。
     </p>
     <div class="row" style="gap:8px;margin-bottom:10px;align-items:center">
       <label for="mp-name-input" style="font-size:12px;color:#9fc2da;white-space:nowrap">我的昵称</label>
       <input id="mp-name-input" type="text" maxlength="12" value="wxy女王" style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid rgba(126,242,255,.35);background:rgba(12,24,38,.85);color:#fff;font-size:13px">
       <span id="mp-cap-badge" style="font-size:12px;padding:4px 9px;border-radius:999px;background:rgba(92,225,230,.16);color:#7ef2ff;border:1px solid rgba(92,225,230,.35)">单人模式 · 1/4</span>
     </div>
-    <div style="padding:10px;border-radius:10px;background:rgba(43,182,115,.08);border:1px solid rgba(126,240,166,.38);margin-bottom:10px">
-      <div class="row" style="justify-content:space-between;margin:0 0 6px;align-items:center">
-        <span style="font-size:13px;font-weight:700;color:#7ef0a6">国内免翻墙直连（零海外服务器 · 微信/QQ 传口令）</span>
-        <span style="font-size:11px;padding:2px 7px;border-radius:999px;background:rgba(43,182,115,.22);color:#9ff7c0">推荐</span>
+    <div style="padding:11px;border-radius:10px;background:rgba(43,182,115,.09);border:1px solid rgba(126,240,166,.42);margin-bottom:10px">
+      <div class="row" style="justify-content:space-between;margin:0 0 8px;align-items:center">
+        <span style="font-size:13px;font-weight:700;color:#7ef0a6">一键云中继联机（国内免翻墙 · 穿透大内网）</span>
+        <span id="mp-relay-node-badge" style="font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(43,182,115,.22);color:#9ff7c0">推荐 · 4位房号</span>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <div style="padding:8px;border-radius:8px;background:rgba(0,0,0,.22)">
-          <div style="font-size:12px;font-weight:700;color:#ffd452;margin-bottom:5px">我是房主（可拉 1–3 位好友）</div>
-          <button class="btn" id="btn-mp-cn-offer" style="width:100%;padding:6px 8px;font-size:12px;margin-bottom:5px">1. 生成邀请口令（自动复制）</button>
-          <textarea id="mp-cn-offer-out" readonly rows="2" placeholder="点击上方按钮生成邀请口令，发给微信/QQ好友" style="width:100%;box-sizing:border-box;padding:4px 6px;border-radius:6px;border:1px solid rgba(255,212,82,.3);background:rgba(8,16,28,.85);color:#ffd452;font-size:11px;resize:none;margin-bottom:5px"></textarea>
-          <textarea id="mp-cn-answer-in" rows="2" placeholder="2. 粘贴好友发回的【回执口令】(PL2:...)" style="width:100%;box-sizing:border-box;padding:4px 6px;border-radius:6px;border:1px solid rgba(126,242,255,.3);background:rgba(8,16,28,.85);color:#fff;font-size:11px;resize:none;margin-bottom:5px"></textarea>
-          <button class="btn sec" id="btn-mp-cn-accept" style="width:100%;padding:5px 8px;font-size:12px;border-color:#ffd452;color:#ffd452">3. 确认接入好友</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div style="padding:9px;border-radius:8px;background:rgba(0,0,0,.24)">
+          <div style="font-size:12px;font-weight:700;color:#ffd452;margin-bottom:6px">我是房主（一键开房）</div>
+          <button class="btn" id="btn-mp-relay-host" style="width:100%;padding:7px 8px;font-size:13px;margin-bottom:6px">一键创建联机房间</button>
+          <div id="mp-relay-room-box" style="display:none">
+            <div class="row" style="gap:6px;margin:0 0 6px;align-items:center">
+              <code id="mp-relay-code" style="flex:1;text-align:center;font-size:20px;font-weight:800;letter-spacing:4px;padding:4px 6px;border-radius:6px;background:rgba(0,0,0,.48);color:#ffd452;border:1px dashed #ffd452">----</code>
+              <button class="btn sec" id="btn-mp-relay-copy-code" style="padding:5px 8px;font-size:11px">复制房号</button>
+            </div>
+            <button class="btn" id="btn-mp-relay-copy-link" style="width:100%;padding:6px 8px;font-size:12px;background:linear-gradient(135deg,#2bb673,#1e8e5a)">复制一键邀请链接（发微信）</button>
+          </div>
         </div>
-        <div style="padding:8px;border-radius:8px;background:rgba(0,0,0,.22)">
-          <div style="font-size:12px;font-weight:700;color:#7ef2ff;margin-bottom:5px">我是好友（加入房主世界）</div>
-          <textarea id="mp-cn-offer-in" rows="2" placeholder="1. 粘贴房主发来的【邀请口令】(PL1:...)" style="width:100%;box-sizing:border-box;padding:4px 6px;border-radius:6px;border:1px solid rgba(126,240,166,.35);background:rgba(8,16,28,.85);color:#fff;font-size:11px;resize:none;margin-bottom:5px"></textarea>
-          <button class="btn" id="btn-mp-cn-join" style="width:100%;padding:6px 8px;font-size:12px;margin-bottom:5px;background:linear-gradient(135deg,#2bb673,#1e8e5a)">2. 生成回执口令（自动复制）</button>
-          <textarea id="mp-cn-answer-out" readonly rows="3" placeholder="把这里生成的【回执口令】(PL2:...) 发回给房主，等房主点确认接入即可秒进！" style="width:100%;box-sizing:border-box;padding:4px 6px;border-radius:6px;border:1px solid rgba(126,242,255,.3);background:rgba(8,16,28,.85);color:#7ef2ff;font-size:11px;resize:none"></textarea>
+        <div style="padding:9px;border-radius:8px;background:rgba(0,0,0,.24)">
+          <div style="font-size:12px;font-weight:700;color:#7ef2ff;margin-bottom:6px">我是好友（一键加入）</div>
+          <input id="mp-relay-join-input" type="text" maxlength="8" placeholder="输入 4 位房间号（如 4829）" style="width:100%;box-sizing:border-box;padding:7px 9px;margin-bottom:6px;border-radius:8px;border:1px solid rgba(126,240,166,.38);background:rgba(8,16,28,.88);color:#fff;font-size:14px;text-align:center;letter-spacing:2px">
+          <button class="btn" id="btn-mp-relay-join" style="width:100%;padding:7px 8px;font-size:13px;background:linear-gradient(135deg,#2bb673,#1e8e5a);margin-bottom:5px">一键加入房间</button>
+          <div style="font-size:11px;color:#9fc2da;line-height:1.4">直接点房主发来的微信邀请链接，打开页面即自动进房，不用手输。</div>
         </div>
       </div>
     </div>
     <details style="margin-bottom:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:6px 10px;background:rgba(255,255,255,.02)">
-      <summary style="cursor:pointer;font-size:12px;color:#9fc2da;user-select:none">备选：6 位房间码自动连接（PeerJS 公共信令，海外网络适用）</summary>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
-      <div style="padding:10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(126,242,255,.22)">
-        <div style="font-size:13px;font-weight:700;color:#ffd452;margin-bottom:6px">房主开房（同步当前世界）</div>
-        <button class="btn" id="btn-mp-host" style="width:100%;margin-bottom:6px">创建 4 人联机房间</button>
-        <div class="row" id="mp-room-box" style="display:none;gap:6px;margin-top:4px;align-items:center">
-          <code id="mp-room-code" style="flex:1;text-align:center;font-size:16px;font-weight:800;letter-spacing:2px;padding:5px 8px;border-radius:6px;background:rgba(0,0,0,.45);color:#7ef2ff;border:1px dashed #5ce1e6">------</code>
-          <button class="btn sec" id="btn-mp-copy" style="padding:5px 9px;font-size:12px">复制</button>
+      <summary style="cursor:pointer;font-size:12px;color:#9fc2da;user-select:none">备用联机方式（纯 P2P 口令直连 / 海外 PeerJS）</summary>
+      <div style="margin-top:8px;padding:8px;border-radius:8px;background:rgba(0,0,0,.2);margin-bottom:8px">
+        <div style="font-size:12px;font-weight:700;color:#9ff7c0;margin-bottom:5px">备用 A：零服务器口令直连（同局域网/公网 IP 可用）</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div>
+            <button class="btn" id="btn-mp-cn-offer" style="width:100%;padding:5px 6px;font-size:11px;margin-bottom:4px">1. 生成邀请口令</button>
+            <textarea id="mp-cn-offer-out" readonly rows="2" placeholder="PL1 邀请口令" style="width:100%;box-sizing:border-box;padding:4px;border-radius:6px;border:1px solid rgba(255,212,82,.3);background:rgba(8,16,28,.85);color:#ffd452;font-size:10px;resize:none;margin-bottom:4px"></textarea>
+            <textarea id="mp-cn-answer-in" rows="2" placeholder="2. 粘贴 PL2 回执口令" style="width:100%;box-sizing:border-box;padding:4px;border-radius:6px;border:1px solid rgba(126,242,255,.3);background:rgba(8,16,28,.85);color:#fff;font-size:10px;resize:none;margin-bottom:4px"></textarea>
+            <button class="btn sec" id="btn-mp-cn-accept" style="width:100%;padding:4px 6px;font-size:11px;border-color:#ffd452;color:#ffd452">3. 确认接入</button>
+          </div>
+          <div>
+            <textarea id="mp-cn-offer-in" rows="2" placeholder="1. 粘贴 PL1 邀请口令" style="width:100%;box-sizing:border-box;padding:4px;border-radius:6px;border:1px solid rgba(126,240,166,.35);background:rgba(8,16,28,.85);color:#fff;font-size:10px;resize:none;margin-bottom:4px"></textarea>
+            <button class="btn" id="btn-mp-cn-join" style="width:100%;padding:5px 6px;font-size:11px;margin-bottom:4px;background:linear-gradient(135deg,#2bb673,#1e8e5a)">2. 生成回执口令</button>
+            <textarea id="mp-cn-answer-out" readonly rows="3" placeholder="生成的 PL2 回执口令发给房主" style="width:100%;box-sizing:border-box;padding:4px;border-radius:6px;border:1px solid rgba(126,242,255,.3);background:rgba(8,16,28,.85);color:#7ef2ff;font-size:10px;resize:none"></textarea>
+          </div>
         </div>
       </div>
-      <div style="padding:10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(126,242,255,.22)">
-        <div style="font-size:13px;font-weight:700;color:#7ef0a6;margin-bottom:6px">好友加入（输入房间码）</div>
-        <input id="mp-join-input" type="text" maxlength="10" placeholder="输入 6 位房间码" style="width:100%;box-sizing:border-box;padding:6px 9px;margin-bottom:6px;border-radius:8px;border:1px solid rgba(126,240,166,.35);background:rgba(12,24,38,.85);color:#fff;font-size:13px;text-transform:uppercase;letter-spacing:1px">
-        <button class="btn" id="btn-mp-join" style="width:100%;background:linear-gradient(135deg,#2bb673,#1e8e5a)">加入好友房间</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div style="padding:8px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(126,242,255,.2)">
+          <div style="font-size:12px;font-weight:700;color:#ffd452;margin-bottom:5px">备用 B：PeerJS 房主（海外）</div>
+          <button class="btn" id="btn-mp-host" style="width:100%;padding:5px;font-size:11px;margin-bottom:5px">创建 PeerJS 房间</button>
+          <div class="row" id="mp-room-box" style="display:none;gap:5px;margin-top:4px;align-items:center">
+            <code id="mp-room-code" style="flex:1;text-align:center;font-size:14px;font-weight:800;letter-spacing:2px;padding:4px;border-radius:6px;background:rgba(0,0,0,.45);color:#7ef2ff;border:1px dashed #5ce1e6">------</code>
+            <button class="btn sec" id="btn-mp-copy" style="padding:4px 7px;font-size:11px">复制</button>
+          </div>
+        </div>
+        <div style="padding:8px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(126,242,255,.2)">
+          <div style="font-size:12px;font-weight:700;color:#7ef0a6;margin-bottom:5px">备用 B：PeerJS 加入</div>
+          <input id="mp-join-input" type="text" maxlength="10" placeholder="6 位房间码" style="width:100%;box-sizing:border-box;padding:5px 7px;margin-bottom:5px;border-radius:6px;border:1px solid rgba(126,240,166,.35);background:rgba(12,24,38,.85);color:#fff;font-size:12px;text-transform:uppercase">
+          <button class="btn" id="btn-mp-join" style="width:100%;padding:5px;font-size:11px;background:linear-gradient(135deg,#2bb673,#1e8e5a)">加入 PeerJS 房间</button>
+        </div>
       </div>
-    </div>
     </details>
     <div id="mp-leave-wrap" style="display:none;margin-bottom:10px">
       <button class="btn sec" id="btn-mp-leave" style="width:100%;border-color:#ff7575;color:#ffb4b4">断开当前联机房间</button>
@@ -4883,6 +4903,13 @@ function capturePhotoPNG(){
   const hudIds=["hud-top","hud-top-right","minimap-wrap","hud-bottom","crosshair","mob-hud","ctx-prompt","ow-compass","royal-skills","desktop-hints","boss-bar","siege-bar","combo-badge","touch-ui","lock-banner","dmg-pop","dmg-pop-layer"];
   const prev=hudIds.map(id=>{const el=$id(id);return[el,el?el.style.display:""];});
   hudIds.forEach(id=>{const el=$id(id);if(el)el.style.display="none";});
+  if(S.gfxHigh&&renderer.shadowMap.enabled){
+    _shadowAcc+=dt;
+    if(_shadowDirty||Math.hypot(S.pos.x-_lastShadowPx,S.pos.z-_lastShadowPz)>0.45||_shadowAcc>=0.085){
+      renderer.shadowMap.needsUpdate=true;
+      _shadowDirty=false;_shadowAcc=0;_lastShadowPx=S.pos.x;_lastShadowPz=S.pos.z;
+    }
+  }
   renderer.render(scene,camera);
   try{
     const a=document.createElement("a");
@@ -6854,6 +6881,7 @@ function animate(now){
   if(fpsAcc>=0.5){
     const curFps=Math.round(fpsFrames/fpsAcc);
     document.getElementById("hud-fps").textContent=curFps;
+    // Adaptive Dynamic Resolution Scaling (keeps all high-quality lighting/shadows ON while keeping FPS smooth)
     if(!S.paused&&gfxTier>=1){
       if(!animate._drsScale)animate._drsScale=Math.min(window.devicePixelRatio||1,2);
       const maxDpr=Math.min(window.devicePixelRatio||1,2);
@@ -7226,13 +7254,6 @@ function animate(now){
   if(typeof mpTick==="function")mpTick(dt,now);
   drawMinimap();
 
-  if(S.gfxHigh&&renderer.shadowMap.enabled){
-    _shadowAcc+=dt;
-    if(_shadowDirty||Math.hypot(S.pos.x-_lastShadowPx,S.pos.z-_lastShadowPz)>0.45||_shadowAcc>=0.085){
-      renderer.shadowMap.needsUpdate=true;
-      _shadowDirty=false;_shadowAcc=0;_lastShadowPx=S.pos.x;_lastShadowPz=S.pos.z;
-    }
-  }
   renderer.render(scene,camera);
 }
 
@@ -7498,7 +7519,7 @@ function mpUpdateUI(){
   if(st){
     if(MP.mode==="host")st.textContent=`房间已开启（房间码：${MP.roomCode}）！将房间码发给最多 3 位好友，他们输入后即可同步进入你的世界。`;
     else if(MP.mode==="guest")st.textContent=`已连接至房主房间（${MP.roomCode}），方块建造、打怪、烟花与聊天已实时同步！`;
-    else st.textContent="基于 WebRTC 点对点直连，无需自建服务器。房主建房生成 6 位房间码，最多支持 3 位好友（共 4 人）同步建造、探索与共赏玫瑰王国烟花。";
+    else st.textContent="国内免翻墙一键云中继联机，自动穿透运营商大内网。房主点一下复制邀请链接发微信，好友点开即可直接进房（最多 4 人同玩）。";
   }
   const list=$id("mp-player-list");
   if(list){
@@ -7720,6 +7741,7 @@ function mpDisconnect(notify=true){
   if(MP.peer){try{MP.peer.destroy();}catch(_){}MP.peer=null;}
   if(typeof _cnPendingOffer!=="undefined"&&_cnPendingOffer){try{_cnPendingOffer.pc.close();}catch(_){}_cnPendingOffer=null;}
   if(typeof _cnGuestPc!=="undefined"&&_cnGuestPc){try{_cnGuestPc.close();}catch(_){}_cnGuestPc=null;}
+  if(typeof mpRelayClose==="function")mpRelayClose();
   mpClearRemotes();
   MP.mode="offline";MP.roomCode="";MP.myId="";
   mpUpdateUI();
@@ -7875,8 +7897,9 @@ if($id("btn-mp-copy"))$id("btn-mp-copy").addEventListener("click",()=>{
   }else toast(`房间码：${MP.roomCode}`);
 });
 /* ---- PURE WEBRTC DIRECT CONNECT (ZERO OVERSEAS SIGNALING SERVER) ---- */
-let _cnPendingOffer=null;
+let _cnPendingOffer=null; // { pc, dc, guestId }
 let _cnGuestPc=null;
+
 function mpB64Enc(bytes){
   let bin="";
   for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
@@ -7934,16 +7957,29 @@ function mpWaitIceGather(pc,timeoutMs=2200){
 }
 function mpWrapDirectChannel(pc,dc,peerId){
   const wrap={
-    peer:peerId,open:dc.readyState==="open",_pc:pc,_dc:dc,
-    send(msg){if(dc.readyState==="open"){try{dc.send(JSON.stringify(msg));}catch(_){}}},
-    close(){wrap.open=false;try{dc.close();}catch(_){}try{pc.close();}catch(_){}}
+    peer:peerId,
+    open:dc.readyState==="open",
+    _pc:pc,
+    _dc:dc,
+    send(msg){
+      if(dc.readyState==="open"){
+        try{dc.send(JSON.stringify(msg));}catch(_){}
+      }
+    },
+    close(){
+      wrap.open=false;
+      try{dc.close();}catch(_){}
+      try{pc.close();}catch(_){}
+    }
   };
   return wrap;
 }
 function mpCopyText(txt,okMsg){
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(txt).then(()=>toast(okMsg)).catch(()=>toast("口令已生成，请手动全选复制"));
-  }else{toast("口令已生成，请手动全选复制");}
+  }else{
+    toast("口令已生成，请手动全选复制");
+  }
 }
 async function mpCnCreateOffer(){
   if(typeof RTCPeerConnection==="undefined"){toast("当前浏览器不支持 WebRTC 直连");return;}
@@ -7952,7 +7988,10 @@ async function mpCnCreateOffer(){
   const nm=($id("mp-name-input")&&$id("mp-name-input").value.trim())||"wxy女王";
   MP.myName=nm;safeSetLS("pelican_mp_name",nm);
   if(MP.mode==="offline"){
-    MP.mode="host";MP.myId="cn_host_"+Math.random().toString(36).slice(2,8);MP.roomCode="直连房";mpUpdateUI();
+    MP.mode="host";
+    MP.myId="cn_host_"+Math.random().toString(36).slice(2,8);
+    MP.roomCode="直连房";
+    mpUpdateUI();
   }
   if(_cnPendingOffer){try{_cnPendingOffer.pc.close();}catch(_){}_cnPendingOffer=null;}
   toast("正在收集国内直连节点（约 1–2 秒）…");
@@ -7961,16 +8000,23 @@ async function mpCnCreateOffer(){
   const guestId="cn_guest_"+Math.random().toString(36).slice(2,8);
   const wrap=mpWrapDirectChannel(pc,dc,guestId);
   dc.onopen=()=>{
-    wrap.open=true;MP.guestConns.set(guestId,wrap);
-    mpAppendChat("系统","国内直连通道已打通，正在同步世界给好友…",true);mpUpdateUI();
+    wrap.open=true;
+    MP.guestConns.set(guestId,wrap);
+    mpAppendChat("系统","国内直连通道已打通，正在同步世界给好友…",true);
+    mpUpdateUI();
   };
-  dc.onmessage=ev=>{try{mpHandleMessage(guestId,JSON.parse(ev.data));}catch(_){}};
+  dc.onmessage=ev=>{
+    try{mpHandleMessage(guestId,JSON.parse(ev.data));}catch(_){}
+  };
   const onDrop=()=>{
     if(!MP.guestConns.has(guestId))return;
-    wrap.open=false;MP.guestConns.delete(guestId);
+    wrap.open=false;
+    MP.guestConns.delete(guestId);
     const rp=MP.remotes.get(guestId);
     if(rp){mpAppendChat("系统",`好友【${rp.name}】断开了直连。`,true);toast(`好友【${rp.name}】离开了房间`);}
-    mpRemoveRemote(guestId);mpSendToAll({t:"peer_leave",id:guestId});mpUpdateUI();
+    mpRemoveRemote(guestId);
+    mpSendToAll({t:"peer_leave",id:guestId});
+    mpUpdateUI();
   };
   dc.onclose=onDrop;
   pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==="failed"||pc.iceConnectionState==="closed")onDrop();};
@@ -7979,24 +8025,30 @@ async function mpCnCreateOffer(){
   await mpWaitIceGather(pc,2200);
   const token=await mpEncodeSignal("PL1",pc.localDescription);
   _cnPendingOffer={pc,dc,guestId};
-  const out=$id("mp-cn-offer-out");if(out){out.value=token;out.select();}
+  const out=$id("mp-cn-offer-out");
+  if(out){out.value=token;out.select();}
   mpCopyText(token,"邀请口令已生成并复制！发给微信/QQ好友即可");
   mpAppendChat("系统","已生成国内直连邀请口令，发给好友并等待对方发回 PL2 回执口令。",true);
 }
 async function mpCnAcceptAnswer(){
   if(!_cnPendingOffer){toast("请先点「1. 生成邀请口令」");return;}
-  const inp=$id("mp-cn-answer-in");const raw=inp?inp.value.trim():"";
+  const inp=$id("mp-cn-answer-in");
+  const raw=inp?inp.value.trim():"";
   if(!raw){toast("请先粘贴好友发回的 PL2 回执口令");return;}
   try{
     const ans=await mpDecodeSignal(raw,"PL2");
     await _cnPendingOffer.pc.setRemoteDescription(new RTCSessionDescription(ans));
-    _cnPendingOffer=null;if(inp)inp.value="";
+    _cnPendingOffer=null;
+    if(inp)inp.value="";
     toast("已确认接入，正在建立国内点对点直连…");
-  }catch(err){toast("接入失败："+(err&&err.message?err.message:"回执口令无效"));}
+  }catch(err){
+    toast("接入失败："+(err&&err.message?err.message:"回执口令无效"));
+  }
 }
 async function mpCnJoinWithOffer(){
   if(typeof RTCPeerConnection==="undefined"){toast("当前浏览器不支持 WebRTC 直连");return;}
-  const inp=$id("mp-cn-offer-in");const raw=inp?inp.value.trim():"";
+  const inp=$id("mp-cn-offer-in");
+  const raw=inp?inp.value.trim():"";
   if(!raw){toast("请先粘贴房主发来的 PL1 邀请口令");return;}
   try{
     const offer=await mpDecodeSignal(raw,"PL1");
@@ -8004,7 +8056,8 @@ async function mpCnJoinWithOffer(){
     if(_cnGuestPc){try{_cnGuestPc.close();}catch(_){}_cnGuestPc=null;}
     const nm=($id("mp-name-input")&&$id("mp-name-input").value.trim())||("旅人"+Math.floor(100+Math.random()*900));
     MP.myName=nm;safeSetLS("pelican_mp_name",nm);
-    MP.myId="cn_guest_"+Math.random().toString(36).slice(2,8);MP.roomCode="直连房";
+    MP.myId="cn_guest_"+Math.random().toString(36).slice(2,8);
+    MP.roomCode="直连房";
     toast("正在生成回执口令（约 1–2 秒）…");
     const pc=new RTCPeerConnection(mpPeerConfig().config);
     _cnGuestPc=pc;
@@ -8012,31 +8065,430 @@ async function mpCnJoinWithOffer(){
       const dc=ev.channel;
       const wrap=mpWrapDirectChannel(pc,dc,"cn_host");
       MP.hostConn=wrap;
-      dc.onopen=()=>{wrap.open=true;MP.mode="guest";wrap.send({t:"hello",name:MP.myName});mpUpdateUI();};
-      dc.onmessage=mev=>{try{mpHandleMessage("cn_host",JSON.parse(mev.data));}catch(_){}};
-      dc.onclose=()=>{if(MP.mode==="guest"){toast("房主已关闭直连房间或连接断开");mpDisconnect(false);}};
+      dc.onopen=()=>{
+        wrap.open=true;
+        MP.mode="guest";
+        wrap.send({t:"hello",name:MP.myName});
+        mpUpdateUI();
+      };
+      dc.onmessage=mev=>{
+        try{mpHandleMessage("cn_host",JSON.parse(mev.data));}catch(_){}
+      };
+      dc.onclose=()=>{
+        if(MP.mode==="guest"){toast("房主已关闭直连房间或连接断开");mpDisconnect(false);}
+      };
     };
     await pc.setRemoteDescription(new RTCSessionDescription(offer));
     const ans=await pc.createAnswer();
     await pc.setLocalDescription(ans);
     await mpWaitIceGather(pc,2200);
     const token=await mpEncodeSignal("PL2",pc.localDescription);
-    const out=$id("mp-cn-answer-out");if(out){out.value=token;out.select();}
+    const out=$id("mp-cn-answer-out");
+    if(out){out.value=token;out.select();}
     mpCopyText(token,"回执口令已生成并复制！发回给房主确认即可秒进");
     mpAppendChat("系统","回执口令已生成！发回给房主点「确认接入好友」后即刻同步进入世界。",true);
-  }catch(err){toast("解析邀请口令失败："+(err&&err.message?err.message:"请确认完整复制 PL1 口令"));}
+  }catch(err){
+    toast("解析邀请口令失败："+(err&&err.message?err.message:"请确认完整复制 PL1 口令"));
+  }
 }
 if($id("btn-mp-cn-offer"))$id("btn-mp-cn-offer").addEventListener("click",mpCnCreateOffer);
 if($id("btn-mp-cn-accept"))$id("btn-mp-cn-accept").addEventListener("click",mpCnAcceptAnswer);
 if($id("btn-mp-cn-join"))$id("btn-mp-cn-join").addEventListener("click",mpCnJoinWithOffer);
+
 setInterval(()=>{
   if(document.hidden&&MP.mode!=="offline"){
     mpTick(0.25,performance.now());
   }
 },250);
+/* ---- V15: MAINLAND CHINA 1-CLICK CLOUD RELAY (ZERO-DEPENDENCY MQTT 3.1.1 OVER WSS) ---- */
+const MP_RELAY_BROKERS=[
+  {name:"国内高速节点(EMQX-CN)",url:"wss://broker-cn.emqx.io:8084/mqtt"},
+  {name:"公共中继节点(EMQX)",url:"wss://broker.emqx.io:8084/mqtt"},
+  {name:"备用中继节点(Eclipse)",url:"wss://mqtt.eclipseprojects.io:443/mqtt"}
+];
+const MP_RELAY_PREFIX="pelican_wxy_v15/";
+let _relayClient=null;
+let _relaySrvIdx=0;
+let _relayInviteUrl="";
+let _relayHelloTimer=null;
+let _relayTimeoutTimer=null;
+let _relayPruneTimer=null;
+let _relayLastSeen=new Map();
+
+class MiniMqttClient{
+  constructor(url,clientId){
+    this.url=url;
+    this.clientId=clientId;
+    this.ws=null;
+    this.buf=new Uint8Array(0);
+    this.pid=1;
+    this.pingTimer=null;
+    this.closed=false;
+    this.onMessage=null;
+    this.onClose=null;
+    this._enc=new TextEncoder();
+    this._dec=new TextDecoder();
+  }
+  _encodeLen(n){
+    const out=[];
+    do{
+      let b=n&127;n>>=7;
+      if(n>0)b|=128;
+      out.push(b);
+    }while(n>0);
+    return out;
+  }
+  _utf8Str(s){
+    const b=this._enc.encode(s);
+    const out=new Uint8Array(2+b.length);
+    out[0]=(b.length>>8)&255;out[1]=b.length&255;
+    out.set(b,2);
+    return out;
+  }
+  _concat(arrs){
+    let total=0;for(const a of arrs)total+=a.length;
+    const out=new Uint8Array(total);
+    let off=0;for(const a of arrs){out.set(a,off);off+=a.length;}
+    return out;
+  }
+  _sendPacket(headerByte,payload){
+    if(!this.ws||this.ws.readyState!==1)return;
+    const lenBytes=new Uint8Array(this._encodeLen(payload.length));
+    const pkt=this._concat([new Uint8Array([headerByte]),lenBytes,payload]);
+    try{this.ws.send(pkt);}catch(_){}
+  }
+  connect(timeoutMs=3600){
+    return new Promise((resolve,reject)=>{
+      let settled=false;
+      const fail=err=>{
+        if(settled)return;settled=true;
+        clearTimeout(t);this.close();reject(err);
+      };
+      const t=setTimeout(()=>fail(new Error("连接节点超时")),timeoutMs);
+      try{
+        this.ws=new WebSocket(this.url,"mqtt");
+        this.ws.binaryType="arraybuffer";
+      }catch(e){fail(e);return;}
+      this.ws.onopen=()=>{
+        const proto=this._utf8Str("MQTT");
+        const cid=this._utf8Str(this.clientId);
+        // level 4 (MQTT 3.1.1), flags 0x02 (clean session), keepalive 30s
+        const varHdr=new Uint8Array([4,2,0,30]);
+        this._sendPacket(0x10,this._concat([proto,varHdr,cid]));
+      };
+      this.ws.onmessage=ev=>{
+        const chunk=new Uint8Array(ev.data);
+        this.buf=this._concat([this.buf,chunk]);
+        this._drain(settled?null:()=>{
+          if(settled)return;settled=true;clearTimeout(t);
+          this.pingTimer=setInterval(()=>{
+            if(this.ws&&this.ws.readyState===1){try{this.ws.send(new Uint8Array([0xC0,0x00]));}catch(_){}}
+          },20000);
+          resolve();
+        },fail);
+      };
+      this.ws.onerror=()=>fail(new Error("无法连接到该中继节点"));
+      this.ws.onclose=()=>{
+        if(!settled){fail(new Error("连接被关闭"));return;}
+        this._cleanup();
+        if(!this.closed&&this.onClose)this.onClose();
+      };
+    });
+  }
+  _drain(onConnAck,onConnFail){
+    while(this.buf.length>=2){
+      const type=this.buf[0]>>4;
+      const flags=this.buf[0]&0x0f;
+      let mul=1,remLen=0,pos=1,hasMore=true;
+      while(pos<this.buf.length){
+        const b=this.buf[pos++];
+        remLen+=(b&127)*mul;
+        if((b&128)===0){hasMore=false;break;}
+        mul*=128;
+        if(pos>5){this.buf=new Uint8Array(0);return;}
+      }
+      if(hasMore||this.buf.length<pos+remLen)return;
+      const body=this.buf.subarray(pos,pos+remLen);
+      this.buf=this.buf.subarray(pos+remLen);
+      if(type===2){ // CONNACK
+        if(body.length>=2&&body[1]===0){if(onConnAck)onConnAck();}
+        else{if(onConnFail)onConnFail(new Error("中继拒绝连接("+((body[1])||"err")+")"));}
+      }else if(type===3){ // PUBLISH
+        if(body.length<2)continue;
+        const tLen=(body[0]<<8)|body[1];
+        let pOff=2+tLen;
+        if(pOff>body.length)continue;
+        const topic=this._dec.decode(body.subarray(2,pOff));
+        const qos=(flags>>1)&3;
+        if(qos>0)pOff+=2;
+        if(pOff>body.length)continue;
+        const text=this._dec.decode(body.subarray(pOff));
+        if(this.onMessage)this.onMessage(topic,text);
+      }
+    }
+  }
+  subscribe(topic){
+    const id=(this.pid++&0xffff)||1;
+    const idBytes=new Uint8Array([(id>>8)&255,id&255]);
+    const tBytes=this._utf8Str(topic);
+    this._sendPacket(0x82,this._concat([idBytes,tBytes,new Uint8Array([0])]));
+  }
+  publish(topic,str){
+    const tBytes=this._utf8Str(topic);
+    const pBytes=this._enc.encode(str);
+    this._sendPacket(0x30,this._concat([tBytes,pBytes]));
+  }
+  _cleanup(){
+    if(this.pingTimer){clearInterval(this.pingTimer);this.pingTimer=null;}
+  }
+  close(){
+    this.closed=true;
+    this._cleanup();
+    if(this.ws){
+      try{if(this.ws.readyState===1)this.ws.send(new Uint8Array([0xE0,0x00]));}catch(_){}
+      try{this.ws.close();}catch(_){}
+      this.ws=null;
+    }
+  }
+}
+
+function mpRelayClose(){
+  if(_relayHelloTimer){clearInterval(_relayHelloTimer);_relayHelloTimer=null;}
+  if(_relayTimeoutTimer){clearTimeout(_relayTimeoutTimer);_relayTimeoutTimer=null;}
+  if(_relayPruneTimer){clearInterval(_relayPruneTimer);_relayPruneTimer=null;}
+  if(_relayClient){
+    if(MP.mode==="guest"&&MP.roomCode&&MP.myId){
+      try{_relayClient.publish(MP_RELAY_PREFIX+MP.roomCode+"/to_host",JSON.stringify({from:MP.myId,msg:{t:"bye"}}));}catch(_){}
+    }
+    _relayClient.close();
+    _relayClient=null;
+  }
+  _relayLastSeen.clear();
+  const rb=$id("mp-relay-room-box");if(rb)rb.style.display="none";
+}
+
+async function mpRelayConnectBroker(preferredIdx=null){
+  const customUrl=new URLSearchParams(location.search).get("broker");
+  if(customUrl){
+    const cid="pl_"+Math.random().toString(36).slice(2,10);
+    const c=new MiniMqttClient(customUrl,cid);
+    await c.connect(4000);
+    return {client:c,srvIdx:0,name:"自定义中继节点"};
+  }
+  const order=[];
+  if(preferredIdx!==null&&preferredIdx>=0&&preferredIdx<MP_RELAY_BROKERS.length){
+    order.push(preferredIdx);
+    for(let i=0;i<MP_RELAY_BROKERS.length;i++)if(i!==preferredIdx)order.push(i);
+  }else{
+    for(let i=0;i<MP_RELAY_BROKERS.length;i++)order.push(i);
+  }
+  let lastErr=null;
+  for(const idx of order){
+    const b=MP_RELAY_BROKERS[idx];
+    try{
+      const cid="pl_"+Math.random().toString(36).slice(2,10);
+      const c=new MiniMqttClient(b.url,cid);
+      await c.connect(3800);
+      return {client:c,srvIdx:idx,name:b.name};
+    }catch(e){
+      lastErr=e;
+    }
+  }
+  throw lastErr||new Error("所有中继节点暂时无法连接");
+}
+
+function mpRelayMakeInviteUrl(code,srvIdx){
+  let base="https://wxinyany1130-eng.github.io/wxy-rose-kingdom-3d/pelican.html";
+  if(location.protocol==="http:"||location.protocol==="https:"){
+    base=location.origin+location.pathname;
+  }
+  const customUrl=new URLSearchParams(location.search).get("broker");
+  let u=`${base}?room=${encodeURIComponent(code)}&srv=${srvIdx}`;
+  if(customUrl)u+=`&broker=${encodeURIComponent(customUrl)}`;
+  return u;
+}
+
+function mpRelayWrapGuestConn(roomCode,guestId){
+  const topic=MP_RELAY_PREFIX+roomCode+"/to_guest/"+guestId;
+  return {
+    peer:guestId,
+    open:true,
+    send(msg){
+      if(_relayClient&&this.open){
+        _relayClient.publish(topic,JSON.stringify(msg));
+      }
+    },
+    close(){
+      this.open=false;
+    }
+  };
+}
+
+async function mpRelayStartHost(){
+  mpDisconnect(false);
+  const nm=($id("mp-name-input")&&$id("mp-name-input").value.trim())||"wxy女王";
+  MP.myName=nm;safeSetLS("pelican_mp_name",nm);
+  const code=String(Math.floor(1000+Math.random()*9000));
+  toast("正在连接国内免翻墙云中继节点…");
+  try{
+    const {client,srvIdx,name}=await mpRelayConnectBroker(0);
+    _relayClient=client;
+    _relaySrvIdx=srvIdx;
+    MP.mode="host";
+    MP.roomCode=code;
+    MP.myId="rh_"+Math.random().toString(36).slice(2,8);
+    _relayInviteUrl=mpRelayMakeInviteUrl(code,srvIdx);
+    const badge=$id("mp-relay-node-badge");if(badge)badge.textContent=name;
+    const rb=$id("mp-relay-room-box");if(rb)rb.style.display="block";
+    const rc=$id("mp-relay-code");if(rc)rc.textContent=code;
+    client.subscribe(MP_RELAY_PREFIX+code+"/to_host");
+    client.onMessage=(topic,text)=>{
+      let env=null;try{env=JSON.parse(text);}catch(_){return;}
+      if(!env||!env.from||!env.msg)return;
+      const fromId=String(env.from);
+      const msg=env.msg;
+      _relayLastSeen.set(fromId,Date.now());
+      if(msg.t==="bye"){
+        const c=MP.guestConns.get(fromId);
+        if(c){c.open=false;MP.guestConns.delete(fromId);}
+        const rp=MP.remotes.get(fromId);
+        if(rp){mpAppendChat("系统",`好友【${rp.name}】离开了房间。`,true);toast(`好友【${rp.name}】离开了房间`);}
+        mpRemoveRemote(fromId);
+        mpSendToAll({t:"peer_leave",id:fromId});
+        mpUpdateUI();
+        return;
+      }
+      if(msg.t==="hello"){
+        if(!MP.guestConns.has(fromId)){
+          if(MP.guestConns.size>=MP_MAX_PLAYERS-1){
+            const tmp=mpRelayWrapGuestConn(code,fromId);
+            tmp.send({t:"full"});
+            return;
+          }
+          MP.guestConns.set(fromId,mpRelayWrapGuestConn(code,fromId));
+        }
+      }
+      mpHandleMessage(fromId,msg);
+    };
+    client.onClose=()=>{
+      if(MP.mode==="host"){
+        toast("云中继连接意外断开，请重新创建房间");
+        mpDisconnect(false);
+      }
+    };
+    _relayPruneTimer=setInterval(()=>{
+      const now=Date.now();
+      for(const [gid,ts] of Array.from(_relayLastSeen.entries())){
+        if(now-ts>12000){
+          _relayLastSeen.delete(gid);
+          const c=MP.guestConns.get(gid);
+          if(c){c.open=false;MP.guestConns.delete(gid);}
+          const rp=MP.remotes.get(gid);
+          if(rp){mpAppendChat("系统",`好友【${rp.name}】连接超时已离开。`,true);toast(`好友【${rp.name}】离开了房间`);}
+          mpRemoveRemote(gid);
+          mpSendToAll({t:"peer_leave",id:gid});
+          mpUpdateUI();
+        }
+      }
+    },4000);
+    mpAppendChat("系统",`国内免翻墙房间已创建！房间号：${code}（节点：${name}）`,true);
+    mpCopyText(_relayInviteUrl,`房间 ${code} 已建好，一键邀请链接已复制！发微信给好友点开即进`);
+    sfxAch();mpUpdateUI();
+  }catch(err){
+    toast("连接中继失败："+(err&&err.message?err.message:"请检查网络后重试"));
+    mpDisconnect(false);
+  }
+}
+
+async function mpRelayJoinRoom(codeInput,srvHint=null){
+  const code=String(codeInput||"").trim().replace(/[^0-9A-Za-z]/g,"").toUpperCase();
+  if(code.length<4){toast("请输入有效的 4 位房间号");return;}
+  mpDisconnect(false);
+  const nm=($id("mp-name-input")&&$id("mp-name-input").value.trim())||("旅人"+Math.floor(100+Math.random()*900));
+  MP.myName=nm;safeSetLS("pelican_mp_name",nm);
+  toast(`正在加入国内免翻墙房间 ${code}…`);
+  try{
+    const pref=(srvHint!==null&&srvHint!==undefined&&!isNaN(Number(srvHint)))?Number(srvHint):0;
+    const {client,srvIdx,name}=await mpRelayConnectBroker(pref);
+    _relayClient=client;
+    _relaySrvIdx=srvIdx;
+    MP.mode="guest";
+    MP.roomCode=code;
+    MP.myId="rg_"+Math.random().toString(36).slice(2,8);
+    const badge=$id("mp-relay-node-badge");if(badge)badge.textContent=name;
+    const hostTopic=MP_RELAY_PREFIX+code+"/to_host";
+    const myTopic=MP_RELAY_PREFIX+code+"/to_guest/"+MP.myId;
+    let gotWelcome=false;
+    MP.hostConn={
+      peer:"relay_host",
+      open:true,
+      send(msg){
+        if(_relayClient&&this.open){
+          _relayClient.publish(hostTopic,JSON.stringify({from:MP.myId,msg}));
+        }
+      },
+      close(){this.open=false;}
+    };
+    client.subscribe(myTopic);
+    client.onMessage=(topic,text)=>{
+      let msg=null;try{msg=JSON.parse(text);}catch(_){return;}
+      if(!msg||typeof msg!=="object")return;
+      if(msg.t==="welcome"){
+        gotWelcome=true;
+        if(_relayHelloTimer){clearInterval(_relayHelloTimer);_relayHelloTimer=null;}
+        if(_relayTimeoutTimer){clearTimeout(_relayTimeoutTimer);_relayTimeoutTimer=null;}
+      }
+      mpHandleMessage("relay_host",msg);
+    };
+    client.onClose=()=>{
+      if(MP.mode==="guest"){toast("与房间的云中继连接已断开");mpDisconnect(false);}
+    };
+    const sendHello=()=>{
+      if(!gotWelcome&&MP.hostConn&&MP.hostConn.open){
+        MP.hostConn.send({t:"hello",name:MP.myName});
+      }
+    };
+    setTimeout(sendHello,120);
+    _relayHelloTimer=setInterval(sendHello,1500);
+    _relayTimeoutTimer=setTimeout(()=>{
+      if(!gotWelcome&&MP.mode==="guest"){
+        toast(`未找到房间 ${code} 或房主尚未开房，请确认房间号`);
+        mpDisconnect(false);
+      }
+    },9000);
+    mpUpdateUI();
+  }catch(err){
+    toast("加入房间失败："+(err&&err.message?err.message:"请检查网络后重试"));
+    mpDisconnect(false);
+  }
+}
+
+if($id("btn-mp-relay-host"))$id("btn-mp-relay-host").addEventListener("click",mpRelayStartHost);
+if($id("btn-mp-relay-join"))$id("btn-mp-relay-join").addEventListener("click",()=>mpRelayJoinRoom($id("mp-relay-join-input").value));
+if($id("mp-relay-join-input"))$id("mp-relay-join-input").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();mpRelayJoinRoom($id("mp-relay-join-input").value);}});
+if($id("btn-mp-relay-copy-code"))$id("btn-mp-relay-copy-code").addEventListener("click",()=>{
+  if(!MP.roomCode)return;
+  mpCopyText(MP.roomCode,`已复制 4 位房间号：${MP.roomCode}`);
+});
+if($id("btn-mp-relay-copy-link"))$id("btn-mp-relay-copy-link").addEventListener("click",()=>{
+  if(!_relayInviteUrl)return;
+  mpCopyText(_relayInviteUrl,"已复制一键邀请链接！直接发微信/QQ 给好友，点开自动进房");
+});
+window.addEventListener("pagehide",()=>{if(_relayClient)mpRelayClose();});
+
 try{
-  const roomQ=new URLSearchParams(location.search).get("room");
-  if(roomQ&&$id("mp-join-input"))$id("mp-join-input").value=roomQ.toUpperCase();
+  const _qs=new URLSearchParams(location.search);
+  const roomQ=_qs.get("room");
+  const srvQ=_qs.get("srv");
+  if(roomQ){
+    const cleanRoom=roomQ.trim().toUpperCase();
+    if($id("mp-relay-join-input"))$id("mp-relay-join-input").value=cleanRoom;
+    if($id("mp-join-input"))$id("mp-join-input").value=cleanRoom;
+    setTimeout(()=>{
+      toast(`检测到邀请链接，正在自动加入房间 ${cleanRoom}…`);
+      mpRelayJoinRoom(cleanRoom,srvQ!==null?srvQ:0);
+    },650);
+  }
 }catch(_){}
 
 /* ========== BOOTSTRAP ========== */
