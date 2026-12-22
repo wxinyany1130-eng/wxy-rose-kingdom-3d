@@ -398,6 +398,14 @@ body.on-start-screen #buff-bar,body.photo-mode #buff-bar,body.on-start-screen #g
 .ench-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:8px}
 .ench-card{background:#121e33;border:1px solid rgba(180,150,255,.35);border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1}
 .ench-card b{color:#e0c3ff;font-size:12px}
+
+/* === V22 STYLES === */
+.v22-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px;margin-top:8px}
+.v22-card{background:#121e33;border:1px solid rgba(255,216,130,.32);border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:5px;font-size:11px;color:#cbd5e1}
+.v22-card.on{border-color:#ffd452;background:rgba(68,52,18,.78);box-shadow:0 0 12px rgba(255,212,82,.25)}
+.v22-card b{color:#ffe699;font-size:12.5px}
+#v22-legion-pill{position:fixed;bottom:148px;left:12px;z-index:17;display:none;background:rgba(16,26,44,.82);border:1px solid rgba(255,216,130,.5);color:#ffeec2;border-radius:999px;padding:3px 10px;font-size:10.5px;font-weight:700;pointer-events:none;backdrop-filter:blur(4px)}
+body.on-start-screen #v22-legion-pill,body.photo-mode #v22-legion-pill{display:none!important}
 </style>
 </head>
 <body class="on-start-screen">
@@ -461,6 +469,7 @@ body.on-start-screen #buff-bar,body.photo-mode #buff-bar,body.on-start-screen #g
   <button class="mini-btn" id="btn-glider" style="border-color:#c6b3ff;color:#f0ebff;background:rgba(48,34,88,.84)" aria-label="切换滑翔翼模式">🪂 滑翔翼 Z</button>
   <button class="mini-btn" id="btn-bgm" style="border-color:#f9a8d4;color:#ffe6f2;background:rgba(70,26,56,.84)" aria-label="开启或关闭动态背景音乐">🎵 音乐:关</button>
   <button class="mini-btn" id="btn-siege-start" style="border-color:#ff8a80;color:#ffe0dc;background:rgba(78,24,24,.84)" aria-label="发起暗影攻城战演练">🛡️ 攻城战</button>
+  <button class="mini-btn" id="btn-legion-v22" style="border-color:#ffd452;color:#fff0bf;background:rgba(62,42,16,.86)" aria-label="打开军团阵型与城防箭塔">🚩 阵型与城防</button>
   <button class="mini-btn" id="btn-gov" aria-label="打开王国政务与营建">🏛️ 政务 L</button>
   <button class="mini-btn" id="btn-army" aria-label="打开王座觐见与战士军团">⚔️ 军团 U</button>
   <button class="mini-btn" id="btn-diplo" aria-label="打开附属国外交与朝贡">🤝 外交 O</button>
@@ -595,6 +604,38 @@ body.on-start-screen #buff-bar,body.photo-mode #buff-bar,body.on-start-screen #g
 
 <div id="buff-bar"></div>
 <div id="glide-pill">🪂 滑翔翼展开中 · 按 Z 收起</div>
+
+
+<div id="v22-legion-pill">🚩 锋矢阵 · 士气 85</div>
+
+<div class="overlay" id="legion-v22-overlay">
+  <div class="panel" style="max-width:620px">
+    <div class="row" style="justify-content:space-between;margin-top:0">
+      <h2 style="margin:0;color:#ffe699">🚩 军团阵型 · 城防箭塔 · 盟邦援军</h2>
+      <button class="btn sec" id="btn-close-legion-v22">关闭</button>
+    </div>
+    <p style="font-size:12px;color:#b8cfe6;margin:6px 0 8px">切换阵型后，<b>3 名 3D 亲卫士兵</b>会立刻列队跟随你并自动迎敌；部署箭塔后可自动锁定 20m 内敌军齐射。</p>
+    <div class="v22-cards" id="v22-form-cards"></div>
+    <div class="setting-row" style="margin-top:10px;background:rgba(16,28,48,.75);padding:9px 11px;border-radius:9px">
+      <span id="v22-morale-lbl">⚔️ 军团士气：<b>85</b>/100</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn sec" style="padding:4px 10px;font-size:11px" id="btn-v22-rally">🎺 鼓舞士气 (5💎)</button>
+        <button class="btn" style="padding:4px 10px;font-size:11px" id="btn-v22-toggle-guards">收起/展开亲卫</button>
+      </div>
+    </div>
+    <div class="setting-row" style="margin-top:8px;background:rgba(16,28,48,.75);padding:9px 11px;border-radius:9px">
+      <span id="v22-tower-lbl">🏹 已部署城防自动箭塔：<b>0</b>/4（射程 20m）</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn" style="padding:4px 10px;font-size:11px" id="btn-v22-build-tower">部署箭塔 (12💎)</button>
+        <button class="btn sec" style="padding:4px 10px;font-size:11px" id="btn-v22-clear-towers">回收全部</button>
+      </div>
+    </div>
+    <div class="setting-row" style="margin-top:8px;background:rgba(28,36,64,.8);padding:9px 11px;border-radius:9px;border:1px solid rgba(110,210,255,.35)">
+      <span id="v22-ally-lbl">📣 盟邦援军：待命（根据藩属忠诚度召唤 2–5 名骑士）</span>
+      <button class="btn" style="padding:4px 12px;font-size:11px" id="btn-v22-summon-main">召唤援军参战</button>
+    </div>
+  </div>
+</div>
 
 <div class="overlay" id="workshop-overlay">
   <div class="panel" style="max-width:640px">
@@ -894,6 +935,7 @@ body.on-start-screen #buff-bar,body.photo-mode #buff-bar,body.on-start-screen #g
       <button class="btn sec" id="btn-close-diplo" aria-label="关闭附属国外交">关闭 (O)</button>
     </div>
     <p class="sub" style="margin-bottom:8px">安抚藩属提高忠诚、领取每日贡品；忠诚满 85 可缔结深度盟邦（贡品翻倍并解锁援军召唤）。</p>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;background:rgba(20,38,62,.7);padding:7px 10px;border-radius:8px;border:1px solid rgba(110,220,255,.3)"><span style="font-size:11.5px;color:#dbeafe" id="v22-ally-summary">外交盟邦援军待命（忠诚度越高，召唤人数越多）</span><button class="btn" style="padding:4px 10px;font-size:11px;white-space:nowrap" id="btn-v22-summon-diplo">📣 召唤援军</button></div>
     <div id="diplo-list" class="gov-list" style="max-height:300px"></div>
   </div>
 </div>
@@ -7967,6 +8009,7 @@ function animate(now){
   if(typeof v19Tick==="function")v19Tick(dt,now);
   if(typeof v20Tick==="function")v20Tick(dt,now);
   if(typeof v21Tick==="function")v21Tick(dt,now);
+  if(typeof v22Tick==="function")v22Tick(dt,now);
   drawMinimap();
 
   renderer.render(scene,camera);
@@ -10934,6 +10977,308 @@ requestAnimationFrame(animate);
       chargeT=Math.min(1, chargeT+dt*0.95);
       updateArc(chargeT);
     }
+  };
+})();
+</script>
+
+<script>
+/* === V22: 3D Legion Formations & Marching Guards, Auto-Defense Watchtowers, Diplomatic Allied Reinforcements === */
+(function(){
+  const V22_LS = "pelican_v22_legion_v1";
+  const FORMATIONS = [
+    {id:"wedge", name:"⚔️ 锋矢冲锋阵", desc:"亲卫前置突击，攻击伤害 +25%", dmgMult:1.25, range:3.4, cd:1.05, offsets:[[-1.8,-2.4],[1.8,-2.4],[0,-3.6]]},
+    {id:"shield",name:"🛡️ 龟甲护卫阵", desc:"贴身环绕护主，守卫更耐打并击退敌军", dmgMult:1.0,  range:3.0, cd:1.15, offsets:[[-2.2,0.2],[2.2,0.2],[0,2.2]]},
+    {id:"wing",  name:"🏹 鹤翼齐射阵", desc:"拉开扇形射界，远距齐射 16m 内敌军", dmgMult:0.9,  range:16.0,cd:1.55, offsets:[[-3.2,-1.0],[3.2,-1.0],[0,-2.0]]}
+  ];
+
+  let st = {
+    formId: "wedge",
+    morale: 85,
+    guardsOut: true
+  };
+  try{ const r=localStorage.getItem(V22_LS); if(r) st=Object.assign(st, JSON.parse(r)); }catch(_){}
+  function saveV22(){ try{ localStorage.setItem(V22_LS, JSON.stringify(st)); }catch(_){} }
+
+  const guardMeshes = [];   // 3D royal guards marching in formation
+  const towers = [];        // Deployed auto-defense watchtowers
+  const allies = [];        // Temporary diplomatic allied knights
+  const bolts = [];         // Visual golden arrow/laser tracer lines
+  let allyCd = 0;
+
+  function makeSoldierMesh(bodyColor, capeColor, trimColor){
+    const g = new THREE.Group();
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.72, 0.34), new THREE.MeshLambertMaterial({color:bodyColor}));
+    torso.position.y = 0.86;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), new THREE.MeshLambertMaterial({color:0xfce0c4}));
+    head.position.y = 1.46;
+    const helm = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.18, 0.46), new THREE.MeshLambertMaterial({color:trimColor}));
+    helm.position.y = 1.68;
+    const cape = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.68, 0.08), new THREE.MeshLambertMaterial({color:capeColor}));
+    cape.position.set(0, 0.82, 0.22);
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.5, 0.24), new THREE.MeshLambertMaterial({color:0x334155}));
+    legL.position.set(-0.15, 0.25, 0);
+    const legR = legL.clone(); legR.position.x = 0.15;
+    const spear = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.35, 0.08), new THREE.MeshBasicMaterial({color:trimColor}));
+    spear.position.set(0.36, 1.15, -0.18);
+    g.add(torso, head, helm, cape, legL, legR, spear);
+    return g;
+  }
+
+  function makeTowerMesh(){
+    const g = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.4, 3.6, 1.4), new THREE.MeshLambertMaterial({color:0x64748b}));
+    base.position.y = 1.8;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.55, 1.8), new THREE.MeshLambertMaterial({color:0x94a3b8}));
+    top.position.y = 3.85;
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.48, 0), new THREE.MeshBasicMaterial({color:0xffd452}));
+    crystal.position.y = 4.65;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.18, 20), new THREE.MeshBasicMaterial({color:0x38bdf8, side:THREE.DoubleSide, transparent:true, opacity:0.55}));
+    ring.rotation.x = -Math.PI/2;
+    ring.position.y = 0.08;
+    g.add(base, top, crystal, ring);
+    g.userData.crystal = crystal;
+    return g;
+  }
+
+  function spawnTracer(from, to, colorHex){
+    if(typeof THREE==="undefined" || typeof scene==="undefined") return;
+    const geo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(from.x, from.y, from.z),
+      new THREE.Vector3(to.x, to.y, to.z)
+    ]);
+    const line = new THREE.Line(geo, new THREE.LineBasicMaterial({color:colorHex, transparent:true, opacity:0.9}));
+    scene.add(line);
+    bolts.push({line, life:0.22, maxLife:0.22});
+  }
+
+  function ensureGuards(){
+    if(typeof THREE==="undefined" || typeof scene==="undefined" || typeof S==="undefined") return;
+    while(guardMeshes.length < 3){
+      const m = makeSoldierMesh(0x3b82f6, 0xe11d48, 0xffd452);
+      m.position.set(S.pos.x, S.pos.y, S.pos.z);
+      scene.add(m);
+      guardMeshes.push({mesh:m, cd:0});
+    }
+    guardMeshes.forEach(gd => { gd.mesh.visible = !!st.guardsOut; });
+  }
+
+  function findNearestHostile(x, z, maxDist){
+    if(typeof mobs==="undefined" || !mobs.length) return null;
+    let best = null, bestIdx = -1, bestD = maxDist;
+    for(let i=0;i<mobs.length;i++){
+      const mb = mobs[i];
+      if(!mb || mb.hp<=0 || !mb.m) continue;
+      if(!(mb.hostile || (typeof HOSTILE_TYPES!=="undefined" && HOSTILE_TYPES.has(mb.type)))) continue;
+      const d = Math.hypot(mb.m.position.x - x, mb.m.position.z - z);
+      if(d < bestD){ bestD = d; best = mb; bestIdx = i; }
+    }
+    return best ? {mb:best, idx:bestIdx, dist:bestD} : null;
+  }
+
+  function getAllyPowerCount(){
+    if(typeof S==="undefined" || !Array.isArray(S.vassals) || S.vassals.length===0) return 2;
+    let sum = 0;
+    S.vassals.forEach(v => { sum += (v && typeof v.loyalty==="number") ? v.loyalty : 50; });
+    const avg = sum / S.vassals.length;
+    if(avg >= 85) return 5;
+    if(avg >= 70) return 4;
+    if(avg >= 55) return 3;
+    return 2;
+  }
+
+  function summonAllies(){
+    if(typeof S==="undefined" || typeof scene==="undefined") return;
+    if(allyCd > 0){
+      toast(`盟邦援军集结冷却中（剩余 ${Math.ceil(allyCd)}s）`);
+      return;
+    }
+    const count = getAllyPowerCount();
+    allyCd = 45;
+    for(let i=0;i<count;i++){
+      const ang = (Math.PI * 2 / count) * i;
+      const m = makeSoldierMesh(0x10b981, 0xf43f5e, 0xfde047);
+      m.position.set(S.pos.x + Math.cos(ang)*3.0, S.pos.y, S.pos.z + Math.sin(ang)*3.0);
+      scene.add(m);
+      allies.push({mesh:m, ang, life:45, cd:0.4});
+    }
+    if(typeof triggerCamShake==="function") triggerCamShake(0.2);
+    if(typeof sfxAch==="function") sfxAch();
+    if(typeof addChronicle==="function") addChronicle(`📣 鸣响外交号角，召唤 ${count} 名盟邦援军骑士驰援战场！`);
+    toast(`📣 盟邦援军已抵达！${count} 名圣光骑士将协助作战 45 秒`);
+    syncV22UI();
+  }
+
+  function deployWatchtower(){
+    if(typeof S==="undefined" || typeof scene==="undefined") return;
+    if(towers.length >= 4){ toast("最多同时部署 4 座城防自动箭塔（可先点击回收）"); return; }
+    if(!S.creative && (S.emeralds||0) < 12){ toast("绿宝石不足（部署箭塔需要 12 💎）"); return; }
+    if(!S.creative) S.emeralds -= 12;
+    const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
+    const tx = S.pos.x + fx * 3.8, tz = S.pos.z + fz * 3.8;
+    const ty = S.pos.y;
+    const m = makeTowerMesh();
+    m.position.set(tx, ty, tz);
+    scene.add(m);
+    towers.push({mesh:m, x:tx, y:ty, z:tz, cd:0.3});
+    if(typeof sfxPlace==="function") sfxPlace();
+    if(typeof updateHud==="function") updateHud();
+    toast(`🏹 城防自动箭塔已部署（${towers.length}/4），自动锁定 20m 内敌军！`);
+    syncV22UI();
+  }
+
+  function clearWatchtowers(){
+    while(towers.length){
+      const t = towers.pop();
+      if(typeof scene!=="undefined") scene.remove(t.mesh);
+    }
+    toast("已回收全部城防自动箭塔");
+    syncV22UI();
+  }
+
+  function syncV22UI(){
+    const form = FORMATIONS.find(x=>x.id===st.formId) || FORMATIONS[0];
+    const pill = document.getElementById("v22-legion-pill");
+    if(pill){
+      const tTxt = towers.length>0 ? ` · 箭塔${towers.length}` : "";
+      const aTxt = allies.length>0 ? ` · 援军${allies.length}` : "";
+      pill.style.display = st.guardsOut || towers.length>0 || allies.length>0 ? "block" : "none";
+      pill.textContent = `${form.name.split(" ")[0]} ${form.name.split(" ")[1]} · 士气${st.morale}${tTxt}${aTxt}`;
+    }
+    const ml = document.getElementById("v22-morale-lbl");
+    if(ml) ml.innerHTML = `⚔️ 军团士气：<b>${st.morale}</b>/100（${st.guardsOut?"亲卫已出列":"亲卫已收起"}）`;
+    const tl = document.getElementById("v22-tower-lbl");
+    if(tl) tl.innerHTML = `🏹 已部署城防自动箭塔：<b>${towers.length}</b>/4（射程 20m）`;
+    const alText = allyCd>0 ? `📣 盟邦援军冷却中（${Math.ceil(allyCd)}s）· 场上 ${allies.length} 名` : `📣 盟邦援军：待命（可召唤 ${getAllyPowerCount()} 名骑士）`;
+    const a1 = document.getElementById("v22-ally-lbl"); if(a1) a1.textContent = alText;
+    const a2 = document.getElementById("v22-ally-summary"); if(a2) a2.textContent = alText;
+    const cards = document.getElementById("v22-form-cards");
+    if(cards){
+      cards.innerHTML = "";
+      FORMATIONS.forEach(f => {
+        const div = document.createElement("div");
+        div.className = "v22-card" + (f.id===st.formId ? " on" : "");
+        div.innerHTML = `<b>${f.name}</b><div>${f.desc}</div><button class="btn ${f.id===st.formId?"sec":""}" style="padding:3px 8px;font-size:11px;margin-top:auto">${f.id===st.formId?"当前阵型":"切换阵型"}</button>`;
+        div.querySelector("button").onclick = () => {
+          st.formId = f.id; st.guardsOut = true; saveV22(); ensureGuards(); syncV22UI();
+          toast(`🚩 军团已变阵为【${f.name}】！`);
+        };
+        cards.appendChild(div);
+      });
+    }
+  }
+
+  const bind = (id, fn) => { const el=document.getElementById(id); if(el) el.addEventListener("click", fn); };
+  bind("btn-legion-v22", ()=>{ if(typeof exitPointer==="function")exitPointer(); ensureGuards(); syncV22UI(); document.getElementById("legion-v22-overlay").style.display="flex"; });
+  bind("btn-close-legion-v22", ()=>{ document.getElementById("legion-v22-overlay").style.display="none"; });
+  bind("btn-v22-rally", ()=>{
+    if(typeof S!=="undefined"&&!S.creative&&(S.emeralds||0)<5){ toast("需要 5 💎 鼓舞士气"); return; }
+    if(typeof S!=="undefined"&&!S.creative) S.emeralds -= 5;
+    st.morale = 100; saveV22();
+    if(typeof sfxAch==="function") sfxAch();
+    if(typeof updateHud==="function") updateHud();
+    toast("🎺 全军高呼万岁！军团士气已达 100（全军伤害提升）");
+    syncV22UI();
+  });
+  bind("btn-v22-toggle-guards", ()=>{ st.guardsOut=!st.guardsOut; saveV22(); ensureGuards(); syncV22UI(); toast(st.guardsOut?"3D 亲卫军团已出列！":"亲卫已暂回驻地"); });
+  bind("btn-v22-build-tower", deployWatchtower);
+  bind("btn-v22-clear-towers", clearWatchtowers);
+  bind("btn-v22-summon-main", summonAllies);
+  bind("btn-v22-summon-diplo", summonAllies);
+
+  let uiAcc = 0;
+  window.v22Tick = function(dt, now){
+    if(typeof S==="undefined" || S.paused) return;
+    if(allyCd > 0) allyCd = Math.max(0, allyCd - dt);
+    const form = FORMATIONS.find(x=>x.id===st.formId) || FORMATIONS[0];
+    const moraleMult = 0.8 + (st.morale / 100) * 0.4;
+    const cosY = Math.cos(S.yaw), sinY = Math.sin(S.yaw);
+
+    // 1. Update 3D marching royal guards in formation
+    if(st.guardsOut){
+      ensureGuards();
+      guardMeshes.forEach((gd, i) => {
+        const off = form.offsets[i] || [0, -2.5];
+        const tx = S.pos.x + off[0]*cosY + off[1]*sinY;
+        const tz = S.pos.z - off[0]*sinY + off[1]*cosY;
+        gd.mesh.position.x += (tx - gd.mesh.position.x) * Math.min(1, dt*4.5);
+        gd.mesh.position.z += (tz - gd.mesh.position.z) * Math.min(1, dt*4.5);
+        gd.mesh.position.y += (S.pos.y - gd.mesh.position.y) * Math.min(1, dt*5.0);
+        gd.mesh.rotation.y = S.yaw;
+        gd.cd = Math.max(0, gd.cd - dt);
+        if(gd.cd <= 0){
+          const hit = findNearestHostile(gd.mesh.position.x, gd.mesh.position.z, form.range);
+          if(hit && typeof applyMobHit==="function"){
+            gd.cd = form.cd;
+            const dmg = Math.round(6 * form.dmgMult * moraleMult);
+            applyMobHit(hit.mb, hit.idx, dmg, false, gd.mesh.position.x, gd.mesh.position.z);
+            spawnTracer(
+              {x:gd.mesh.position.x, y:gd.mesh.position.y+1.2, z:gd.mesh.position.z},
+              {x:hit.mb.m.position.x, y:hit.mb.m.position.y+0.9, z:hit.mb.m.position.z},
+              form.id==="wing" ? 0xffe670 : 0x60a5fa
+            );
+            if(hit.mb.hp<=0 && typeof recordKillCombo==="function") recordKillCombo();
+          }
+        }
+      });
+    }
+
+    // 2. Auto-defense watchtowers
+    for(const t of towers){
+      if(t.mesh.userData.crystal) t.mesh.userData.crystal.rotation.y += dt * 1.8;
+      t.cd -= dt;
+      if(t.cd <= 0){
+        const hit = findNearestHostile(t.x, t.z, 20);
+        if(hit && typeof applyMobHit==="function"){
+          t.cd = 1.35;
+          applyMobHit(hit.mb, hit.idx, 10, true, t.x, t.z);
+          spawnTracer(
+            {x:t.x, y:t.y+4.65, z:t.z},
+            {x:hit.mb.m.position.x, y:hit.mb.m.position.y+0.9, z:hit.mb.m.position.z},
+            0xffd452
+          );
+          if(hit.mb.hp<=0 && typeof recordKillCombo==="function") recordKillCombo();
+        }
+      }
+    }
+
+    // 3. Diplomatic allied reinforcements
+    for(let i=allies.length-1;i>=0;i--){
+      const a = allies[i];
+      a.life -= dt;
+      if(a.life <= 0){ scene.remove(a.mesh); allies.splice(i,1); continue; }
+      a.ang += dt * 0.45;
+      const tx = S.pos.x + Math.cos(a.ang) * 3.8;
+      const tz = S.pos.z + Math.sin(a.ang) * 3.8;
+      a.mesh.position.x += (tx - a.mesh.position.x) * Math.min(1, dt*3.5);
+      a.mesh.position.z += (tz - a.mesh.position.z) * Math.min(1, dt*3.5);
+      a.mesh.position.y += (S.pos.y - a.mesh.position.y) * Math.min(1, dt*4.5);
+      a.mesh.rotation.y = -a.ang;
+      a.cd -= dt;
+      if(a.cd <= 0){
+        const hit = findNearestHostile(a.mesh.position.x, a.mesh.position.z, 12);
+        if(hit && typeof applyMobHit==="function"){
+          a.cd = 1.15;
+          applyMobHit(hit.mb, hit.idx, 9, true, a.mesh.position.x, a.mesh.position.z);
+          spawnTracer(
+            {x:a.mesh.position.x, y:a.mesh.position.y+1.2, z:a.mesh.position.z},
+            {x:hit.mb.m.position.x, y:hit.mb.m.position.y+0.9, z:hit.mb.m.position.z},
+            0x34d399
+          );
+          if(hit.mb.hp<=0 && typeof recordKillCombo==="function") recordKillCombo();
+        }
+      }
+    }
+
+    // 4. Decay tracer lines
+    for(let i=bolts.length-1;i>=0;i--){
+      const b = bolts[i];
+      b.life -= dt;
+      b.line.material.opacity = Math.max(0, b.life / b.maxLife);
+      if(b.life <= 0){ scene.remove(b.line); b.line.geometry.dispose(); b.line.material.dispose(); bolts.splice(i,1); }
+    }
+
+    uiAcc += dt;
+    if(uiAcc >= 1){ uiAcc = 0; syncV22UI(); }
   };
 })();
 </script>
