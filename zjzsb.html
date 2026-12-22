@@ -1060,6 +1060,179 @@ body.recite-mode .pcard:not(.recite-revealed) .recite-tap-hint{display:block}
 .today-item-sub{font-size:11px;color:var(--sub);margin-top:2px}
 .seg button.disabled-sub{opacity:.48;font-size:11.5px}
 
+
+/* === v11 P1 Learning-Loop & UX Polish === */
+body.drawer-open #mobileTabbar,
+body.drawer-open #fabTop,
+body.map-active #fabTop {
+  display: none !important;
+}
+.status-dot {
+  min-width: 44px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.rj-btn.fuzzy {
+  background: #fef3c7;
+  color: #b45309;
+  border-color: #fcd34d;
+}
+[data-theme="dark"] .rj-btn.fuzzy {
+  background: rgba(245,158,11,.18);
+  color: #fbbf24;
+  border-color: rgba(251,191,36,.35);
+}
+.tag.wrong-tag {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  font-weight: 600;
+}
+[data-theme="dark"] .tag.wrong-tag {
+  background: rgba(239,68,68,.18);
+  color: #fca5a5;
+  border-color: rgba(239,68,68,.35);
+}
+.tag.match-tag {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+[data-theme="dark"] .tag.match-tag {
+  background: rgba(14,165,233,.18);
+  color: #7dd3fc;
+  border-color: rgba(56,189,248,.35);
+}
+.filter-active-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  margin: 0 0 10px;
+  border-radius: 10px;
+  background: var(--accent-soft, #eef2ff);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.filter-active-banner button {
+  border: none;
+  background: var(--accent, #4f46e5);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ex-collapse {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.ex-collapse summary {
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent, #4f46e5);
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+}
+.ex-collapse summary::-webkit-details-marker { display: none; }
+.ex-collapse[open] summary {
+  border-bottom: 1px dashed var(--border);
+  background: var(--bg);
+}
+.ex-collapse .example-box {
+  margin: 0;
+  border: none;
+  border-radius: 0;
+}
+.next-rec-card {
+  margin: 14px 0 6px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--accent, #4f46e5);
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.next-rec-info { min-width: 0; }
+.next-rec-label { font-size: 11.5px; color: var(--accent, #4f46e5); font-weight: 700; margin-bottom: 2px; }
+.next-rec-title { font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quiz-size-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.quiz-size-pills { display: flex; gap: 4px; }
+.quiz-size-pills button {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.quiz-size-pills button.on {
+  background: var(--accent, #4f46e5);
+  color: #fff;
+  border-color: transparent;
+}
+.quiz-wrong-list {
+  text-align: left;
+  margin: 10px 0 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  max-height: 160px;
+  overflow-y: auto;
+  font-size: 12.5px;
+}
+.quiz-wrong-list li { margin: 4px 0; color: var(--ink); }
+.req-star { color: #ef4444; font-weight: 700; margin-left: 2px; }
+.resume-last-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--accent, #4f46e5);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tts-btn.speaking {
+  background: var(--accent, #4f46e5);
+  color: #fff;
+  border-color: transparent;
+}
+
 </style>
 </head>
 <body data-subject="math" data-theme="light">
@@ -1104,7 +1277,7 @@ setTimeout(function(){
         <div class="menu-wrap">
           <button id="moreBtn" class="icon-btn" aria-label="更多操作">⋯</button>
           <div class="dropdown" id="moreMenu">
-            <button id="reciteToggleBtn">👁 开启背诵遮罩模式</button>
+            <button id="openWrongMenuBtn">⚠ 查看我的易错本</button>
             <button id="openTrackMenuBtn">🎓 切换报考类别与覆盖范围</button>
             <hr>
             <button id="openBackupBtn">💾 备份 / 恢复进度（微信 & JSON）</button>
@@ -1142,6 +1315,7 @@ setTimeout(function(){
         <button class="chip" data-filter="todo">未学</button>
         <button class="chip" data-filter="reviewing">复习中</button>
         <button class="chip" data-filter="high">高频★★★</button>
+        <button class="chip" data-filter="wrong">⚠ 易错</button>
         <button class="chip" data-filter="noted">有笔记</button>
       </div>
     </div>
@@ -1220,9 +1394,9 @@ setTimeout(function(){
 <div class="modal" id="editorModal">
   <div class="dialog">
     <h3 id="editorModalTitle">编辑节点</h3>
-    <label for="editTitle">考点 / 分支名称</label>
+    <label for="editTitle">考点 / 分支名称 <span class="req-star">*</span></label>
     <input id="editTitle" type="text" placeholder="例如：洛必达法则常见陷阱">
-    <label for="editBrief">一句话速记口诀</label>
+    <label for="editBrief">一句话速记口诀 <span class="req-star">*</span></label>
     <input id="editBrief" type="text" placeholder="例如：先验证 0/0 或 ∞/∞ 再求导">
     <label for="editFreq">考频重要度</label>
     <select id="editFreq">
@@ -3800,6 +3974,102 @@ function updateProgress() {
   $('#progressFill').style.width = s.pct + '%';
 }
 
+
+/* === v11: Wrong-Point Notebook, SpeechSynthesis TTS & Resume Anchor === */
+function getWrongCount(key) {
+  if (!state.wrongCounts || typeof state.wrongCounts !== 'object') return 0;
+  return Number(state.wrongCounts[key] || 0);
+}
+function recordWrongPoint(key, delta = 1) {
+  if (!key) return;
+  if (!state.wrongCounts || typeof state.wrongCounts !== 'object') state.wrongCounts = {};
+  const next = Math.max(0, Number(state.wrongCounts[key] || 0) + delta);
+  if (next > 0) state.wrongCounts[key] = next;
+  else delete state.wrongCounts[key];
+  saveState();
+}
+function countWrongInSubject(sub) {
+  const pts = collectSubjectPoints(sub);
+  return pts.filter(it => getWrongCount(it.key) > 0).length;
+}
+function getSearchMatchField(x, kw) {
+  if (!kw || !x) return '';
+  const k = kw.toLowerCase();
+  const has = s => String(s || '').replace(/<[^>]+>/g, ' ').toLowerCase().includes(k);
+  if (has(x.title)) return '名称';
+  if (has(x.brief)) return '口诀';
+  if (has(x.note)) return '笔记';
+  if (has(x.pitfall)) return '避坑';
+  if (has(x.body) || has(x.example)) return '解析';
+  return '相关';
+}
+let ttsSpeaking = false;
+function stopSpeakMnemonic() {
+  try {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+  } catch (e) {}
+  ttsSpeaking = false;
+  const b = $('#drawerTtsBtn');
+  if (b) { b.classList.remove('speaking'); b.textContent = '🔊 朗读口诀'; }
+}
+function toggleSpeakMnemonic(text) {
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+    toast('当前浏览器（如部分微信内置内核）不支持语音朗读，可在系统浏览器打开使用');
+    return;
+  }
+  if (ttsSpeaking) {
+    stopSpeakMnemonic();
+    return;
+  }
+  const clean = String(text || '').replace(/<[^>]+>/g, ' ').replace(/\$[^$]*\$/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!clean) { toast('本考点暂无可朗读口诀'); return; }
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(clean);
+    u.lang = 'zh-CN';
+    u.rate = 0.96;
+    u.onend = () => stopSpeakMnemonic();
+    u.onerror = () => stopSpeakMnemonic();
+    ttsSpeaking = true;
+    const b = $('#drawerTtsBtn');
+    if (b) { b.classList.add('speaking'); b.textContent = '⏹ 停止朗读'; }
+    window.speechSynthesis.speak(u);
+  } catch (e) {
+    stopSpeakMnemonic();
+    toast('语音引擎启动失败，请重试');
+  }
+}
+function saveLastVisited(sub, path, title) {
+  try {
+    localStorage.setItem('zjzsb_last_visited_v11', JSON.stringify({ sub, path, title, ts: Date.now() }));
+  } catch (e) {}
+}
+function loadLastVisited() {
+  try {
+    const raw = localStorage.getItem('zjzsb_last_visited_v11');
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+function findNextRecommendedPoint(currentPath) {
+  const allPts = collectSubjectPoints(subject);
+  const curNode = getNode(currentPath);
+  const curKey = curNode ? nodeKey(curNode, currentPath) : '';
+  const curChap = (currentPath || '').split('.').slice(0, 2).join('.');
+  // 1. Same chapter high-freq unmastered
+  const sameChapHigh = allPts.find(it => it.key !== curKey && it.path.startsWith(curChap + '.') && getMastery(it.node, it.path) !== 'mastered' && Number((info(it.node) || {}).freq) === 3);
+  if (sameChapHigh) return { item: sameChapHigh, reason: '同章高频未学，趁热顺手拿下' };
+  // 2. Any wrong / reviewing point
+  const wrongPt = allPts.find(it => it.key !== curKey && getWrongCount(it.key) > 0 && getMastery(it.node, it.path) !== 'mastered');
+  if (wrongPt) return { item: wrongPt, reason: `历史易错（错 ${getWrongCount(wrongPt.key)} 次），建议优先消灭` };
+  // 3. Any high-freq unmastered
+  const anyHigh = allPts.find(it => it.key !== curKey && getMastery(it.node, it.path) !== 'mastered' && Number((info(it.node) || {}).freq) === 3);
+  if (anyHigh) return { item: anyHigh, reason: '全科高频必考未掌握，提分性价比最高' };
+  // 4. Any unmastered
+  const anyTodo = allPts.find(it => it.key !== curKey && getMastery(it.node, it.path) !== 'mastered');
+  if (anyTodo) return { item: anyTodo, reason: '顺路推进下一个未掌握考点' };
+  return null;
+}
+
 function matchesFilterAndSearch(node, path) {
   const x = info(node);
   if (!x) return false;
@@ -3807,6 +4077,7 @@ function matchesFilterAndSearch(node, path) {
   if (filterMode === 'todo' && st !== 'todo') return false;
   if (filterMode === 'reviewing' && st !== 'reviewing') return false;
   if (filterMode === 'high' && Number(x.freq || 2) !== 3) return false;
+  if (filterMode === 'wrong' && getWrongCount(nodeKey(node, path)) <= 0) return false;
   if (filterMode === 'noted' && !(x.note && x.note.trim())) return false;
   if (searchKw) {
     const plain = [x.title, x.brief, x.chapter, x.body, x.pitfall, x.example, x.note]
@@ -4116,7 +4387,7 @@ function applyThemeAndPrefs() {
   document.body.dataset.theme = theme;
   document.body.classList.toggle('recite-mode', reciteMode);
   $('#themeBtn').textContent = theme === 'dark' ? '☀️' : '🌙';
-  $('#reciteToggleBtn').textContent = reciteMode ? '👁 关闭背诵遮罩模式' : '👁 开启背诵遮罩模式';
+  if ($('#reciteToggleBtn')) $('#reciteToggleBtn').textContent = reciteMode ? '👁 关闭背诵遮罩模式' : '👁 开启背诵遮罩模式';
   $('#brandIcon').textContent = subject === 'math' ? '数' : '英';
   const curTr = getCurrentTrack();
   $('#subMath').textContent = curTr.full ? '高数' : '语文(筹备)';
@@ -4154,6 +4425,7 @@ function render() {
   visiblePointPaths = collectCurrentVisiblePoints();
   updateHeaderHeightVar();
 
+  document.body.classList.toggle('map-active', viewMode === 'map');
   $('#listSection').classList.toggle('hidden', viewMode !== 'list');
   $('#mapSection').classList.toggle('hidden', viewMode !== 'map');
   $('#statsSection').classList.toggle('hidden', viewMode !== 'stats');
@@ -4376,6 +4648,7 @@ function renderListView() {
       <button class="chip ${filterMode==='todo'?'on':''}" data-mfilter="todo">未学 (${stats.todo})</button>
       <button class="chip ${filterMode==='reviewing'?'on':''}" data-mfilter="reviewing">复习中 (${stats.reviewing})</button>
       <button class="chip ${filterMode==='high'?'on':''}" data-mfilter="high">高频★★★ (${stats.highTotal})</button>
+      <button class="chip ${filterMode==='wrong'?'on':''}" data-mfilter="wrong">⚠ 易错 (${countWrongInSubject(subject)})</button>
       <button class="chip ${filterMode==='noted'?'on':''}" data-mfilter="noted">有笔记 (${stats.noted})</button>
       <button class="chip ${reciteMode?'on':''}" id="listReciteQuick">${reciteMode ? '退出背诵' : '👁 背诵自测'}</button>
     </div>
@@ -4383,10 +4656,18 @@ function renderListView() {
 
   // Slim 1-strip Mission Hero (saves ~140px vertical space so 3+ full cards show on first screen!)
   const highRemain = Math.max(0, stats.highTotal - stats.highMastered);
+  const filterLabels = { todo: '未学', reviewing: '复习中', high: '高频★★★', wrong: '我的易错', noted: '有笔记' };
+  const activeFilterBannerHtml = (!searchKw && filterMode !== 'all') ? `
+    <div class="filter-active-banner">
+      <span>当前已筛选：<b>${filterLabels[filterMode] || filterMode}</b></span>
+      <button id="clearActiveFilterBannerBtn">✕ 清除筛选</button>
+    </div>
+  ` : '';
   const quickHeroHtml = (!searchKw && filterMode === 'all') ? `
     <div class="slim-hero">
       <div class="slim-hero-info">
         <div class="slim-hero-title">⚡ 今日任务 ${todayDone}/${todayPlan.items.length} · 🔥 ${esc(streakInfo.streakLabel)}</div>
+        ${(() => { const lv = loadLastVisited(); return (lv && lv.sub === subject && getNode(lv.path)) ? `<button class="resume-last-btn" id="resumeLastBtn" data-rpath="${lv.path}">↩ 续学上次：${esc(lv.title)}</button>` : ''; })()}
         <div class="slim-hero-sub">${subject==='math'?'高数':'英语'}已掌握 ${stats.mastered}/${stats.total} · 高频剩余 ${highRemain} 个</div>
       </div>
       <div class="slim-hero-btns">
@@ -4459,7 +4740,7 @@ function renderListView() {
     jumpBar.classList.add('hidden');
   }
 
-  $('#listPane').innerHTML = trackBarHtml + mobileFiltersHtml + quickHeroHtml + bannerHtml + hotSearchHtml + toolbarHtml + (cardsHtml || `
+  $('#listPane').innerHTML = trackBarHtml + mobileFiltersHtml + quickHeroHtml + activeFilterBannerHtml + bannerHtml + hotSearchHtml + toolbarHtml + (cardsHtml || `
     <div class="empty-state">
       <b>当前科目没有匹配的考点</b>
       <span>${otherMatchCnt > 0 ? `在「${otherSubName}」中找到 ${otherMatchCnt} 个相关考点，可直接切换查看！` : '试试换个更短的关键词，或点击下方热门词 / 切到另一科目。'}</span>
@@ -4474,6 +4755,11 @@ function renderListView() {
   if ($('#jumpEngBtn')) $('#jumpEngBtn').addEventListener('click', () => { subject = 'english'; savePrefs(); resetScrollAndJump(); render(); });
   if ($('#editExamDateBtn')) $('#editExamDateBtn').addEventListener('click', openExamDateModal);
   if ($('#openTodayModalBtn')) $('#openTodayModalBtn').addEventListener('click', openTodayModal);
+  if ($('#clearActiveFilterBannerBtn')) $('#clearActiveFilterBannerBtn').addEventListener('click', () => { filterMode = 'all'; render(); });
+  if ($('#resumeLastBtn')) $('#resumeLastBtn').addEventListener('click', () => {
+    const rp = $('#resumeLastBtn').dataset.rpath;
+    if (rp && getNode(rp)) openDrawer(rp);
+  });
   if ($('#openReciteSettleBtn')) $('#openReciteSettleBtn').addEventListener('click', openReciteSettleModal);
   if ($('#highFreqStartBtn')) $('#highFreqStartBtn').addEventListener('click', startHighFreqReview);
   if ($('#heroShareBtn')) $('#heroShareBtn').addEventListener('click', () => openProgressShareCard());
@@ -4576,10 +4862,15 @@ function renderListView() {
         setMastery(n, p, 'mastered');
         reciteSession.ok.push({ key: k, path: p, title: xTitle });
         toast('已记为「已掌握 ✓」');
+      } else if (act === 'fuzzy') {
+        setMastery(n, p, 'reviewing');
+        reciteSession.forgot.push({ key: k, path: p, title: xTitle + '（模糊）' });
+        toast('已标为「复习中 ◐」，近期优先再背');
       } else if (act === 'forgot') {
         setMastery(n, p, 'reviewing');
+        recordWrongPoint(k, 1);
         reciteSession.forgot.push({ key: k, path: p, title: xTitle });
-        toast('已加入「复习中 ◐」');
+        toast('已加入「复习中」与「我的易错本」');
       }
       render();
       // Auto-scroll smoothly to next unrevealed card (#40)
@@ -4625,8 +4916,9 @@ function renderPointCard(pt, pPath, dupMap = {}, isSub = false) {
         : `<div class="pcard-brief">${hl(x.brief || '点击查看详细考纲与典型例题')}</div>`}
       ${isRevealed ? `
         <div class="recite-judge-bar">
-          <button class="rj-btn ok" data-rj-path="${pPath}" data-rj-act="ok">✓ 记得（标已掌握）</button>
-          <button class="rj-btn forgot" data-rj-path="${pPath}" data-rj-act="forgot">✗ 忘了（标复习中）</button>
+          <button class="rj-btn ok" data-rj-path="${pPath}" data-rj-act="ok">✓ 记得</button>
+          <button class="rj-btn fuzzy" data-rj-path="${pPath}" data-rj-act="fuzzy">~ 模糊</button>
+          <button class="rj-btn forgot" data-rj-path="${pPath}" data-rj-act="forgot">✗ 忘了</button>
           <button class="rj-btn detail" data-rj-path="${pPath}" data-rj-act="detail">详情 ›</button>
         </div>
       ` : ''}
@@ -4635,6 +4927,8 @@ function renderPointCard(pt, pPath, dupMap = {}, isSub = false) {
           ${freqBadge(x.freq)}
           ${mode === 'type' && x.chapter ? `<span class="tag chap">${esc(x.chapter)}</span>` : ''}
           ${isDupInType ? '<span class="tag dup-tag">跨题型重复·只计1次</span>' : ''}
+          ${getWrongCount(nodeKey(pt, pPath)) > 0 ? `<span class="tag wrong-tag">⚠ 错 ${getWrongCount(nodeKey(pt, pPath))} 次</span>` : ''}
+          ${searchKw ? `<span class="tag match-tag">命中: ${getSearchMatchField(x, searchKw)}</span>` : ''}
           ${hasNote ? '<span class="tag note-tag">📝 笔记</span>' : ''}
           ${pt.custom ? '<span class="tag custom-tag">我的</span>' : ''}
           ${!isSub && childCount ? `<span class="tag">+${childCount}子项</span>` : ''}
@@ -5010,8 +5304,11 @@ function scrollToFirstHit() {
 
 /* Detail Drawer + Swipe Down to Close */
 function openDrawer(path) {
+  stopSpeakMnemonic();
   selectedPath = path;
   drawerSessionNextPath = null;
+  const _dn = getNode(path);
+  if (_dn && isPointNode(_dn)) saveLastVisited(subject, path, (info(_dn) || {}).title || '');
   renderDrawer(path);
   document.body.classList.add('drawer-open');
   $('#drawerBackdrop').classList.add('show');
@@ -5023,6 +5320,7 @@ function openDrawer(path) {
 }
 
 function closeDrawer() {
+  stopSpeakMnemonic();
   selectedPath = null;
   drawerSessionNextPath = null;
   document.body.classList.remove('drawer-open');
@@ -5102,8 +5400,9 @@ function renderDrawer(path) {
         <button class="mastery-btn ${st==='reviewing'?'on':''}" data-val="reviewing">◐ 复习中</button>
         <button class="mastery-btn ${st==='mastered'?'on':''}" data-val="mastered">✓ 已掌握</button>
       </div>
-      <div style="margin:-4px 0 12px;display:flex;justify-content:flex-end">
-        <button class="icon-btn" id="drawerShareCardBtn" style="height:29px;font-size:12px">📤 生成本考点口诀分享图</button>
+      <div style="margin:-4px 0 12px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">
+        <button class="icon-btn tts-btn" id="drawerTtsBtn" style="height:29px;font-size:12px">🔊 朗读口诀</button>
+        <button class="icon-btn" id="drawerShareCardBtn" style="height:29px;font-size:12px">📤 生成口诀分享图</button>
       </div>
     `;
   } else if (n.tip) {
@@ -5123,7 +5422,11 @@ function renderDrawer(path) {
   }
 
   if (x.example) {
-    html += `<div class="sec-label">典型例题 / 实战模板 <span style="font-weight:500;font-size:11px;color:var(--sub);margin-left:6px">（2022–2026 浙江真题母题）</span></div><div class="example-box">${renderMathInHTML(x.example)}</div>`;
+    html += `<div class="sec-label">典型例题 / 实战模板 <span style="font-weight:500;font-size:11px;color:var(--sub);margin-left:6px">（2022–2026 浙江真题母题）</span></div>
+      <details class="ex-collapse">
+        <summary><span>👁 点击展开典型例题与解析（防偷看）</span><span style="font-size:11px;color:var(--sub)">展开 ▾</span></summary>
+        <div class="example-box">${renderMathInHTML(x.example)}</div>
+      </details>`;
   }
 
   if (point && n.children && n.children.length) {
@@ -5161,6 +5464,26 @@ function renderDrawer(path) {
 
   if ($('#drawerShareCardBtn')) {
     $('#drawerShareCardBtn').addEventListener('click', () => openMnemonicShareCard(n, path));
+  }
+  if ($('#drawerTtsBtn')) $('#drawerTtsBtn').addEventListener('click', () => {
+    const speakTxt = (x.brief || x.title || '') + (x.pitfall ? '。避坑提示：' + x.pitfall : '');
+    toggleSpeakMnemonic(speakTxt);
+  });
+  if (point) {
+    const rec = findNextRecommendedPoint(path);
+    if (rec && $('#drawerBody')) {
+      const recDiv = document.createElement('div');
+      recDiv.className = 'next-rec-card';
+      recDiv.innerHTML = `
+        <div class="next-rec-info">
+          <div class="next-rec-label">🎯 下一建议：${esc(rec.reason)}</div>
+          <div class="next-rec-title">${esc((info(rec.item.node) || {}).title || '')}</div>
+        </div>
+        <button class="icon-btn primary" style="height:30px;font-size:12px;flex-shrink:0" id="drawerGoNextRecBtn">去学 ›</button>
+      `;
+      $('#drawerBody').appendChild(recDiv);
+      recDiv.querySelector('#drawerGoNextRecBtn').addEventListener('click', () => openDrawer(rec.item.path));
+    }
   }
   $$('#drawerBody [data-sub-path]').forEach(btn => {
     btn.addEventListener('click', () => openDrawer(btn.dataset.subPath));
@@ -5209,8 +5532,16 @@ function openEditorModal(kind, targetPath) {
   editorAction = { kind, path: targetPath };
   const n = getNode(targetPath);
   const x = info(n);
+  if (subject === 'english') {
+    $('#editTitle').placeholder = '例如：倒装句常见考法';
+    $('#editBrief').placeholder = '例如：口诀：否定词放句首，部分倒装走';
+  } else {
+    $('#editTitle').placeholder = '例如：洛必达法则常见陷阱';
+    $('#editBrief').placeholder = '例如：口诀：先验 0/0 或 ∞/∞ 再求导';
+  }
   if (kind === 'add') {
-    $('#editorModalTitle').textContent = `在「${x.title}」下添加子考点`;
+    const isChap = (targetPath || '').split('.').length <= 2;
+    $('#editorModalTitle').textContent = isChap ? `在「${x.title}」下添加考点` : `在「${x.title}」下添加子考点`;
     $('#editTitle').value = '';
     $('#editBrief').value = '';
     $('#editFreq').value = '2';
@@ -5349,7 +5680,15 @@ $('#themeBtn').addEventListener('click', () => {
   applyThemeAndPrefs();
   toast(theme === 'dark' ? '已切换护眼夜间模式 🌙' : '已切换明亮模式 ☀️');
 });
-$('#reciteToggleBtn').addEventListener('click', toggleReciteMode);
+if ($('#openWrongMenuBtn')) $('#openWrongMenuBtn').addEventListener('click', () => {
+  $('#moreMenu').classList.remove('show');
+  viewMode = 'list';
+  filterMode = 'wrong';
+  resetScrollAndJump();
+  render();
+  const cnt = countWrongInSubject(subject);
+  toast(cnt ? `已切至「我的易错本」（共 ${cnt} 个考点）` : '当前科目暂无易错记录，刷背诵或自测会自动沉淀');
+});
 
 $('#search').addEventListener('input', e => {
   searchKw = e.target.value.trim().toLowerCase();
@@ -5639,32 +5978,46 @@ $('#reciteSettleModal').addEventListener('click', e => { if (e.target === $('#re
 /* === v9: Chapter Self-Test Quiz Engine (#40/#95) === */
 let activeQuiz = null;
 
-function startChapterQuiz(chapIdx) {
+let quizPrevScrollY = 0;
+let quizBatchLimit = 5;
+function closeQuizModal() {
+  $('#quizModal').classList.remove('show');
+  requestAnimationFrame(() => window.scrollTo(0, quizPrevScrollY));
+}
+function startChapterQuiz(chapIdx, customItems = null, customLimit = null) {
   const ch = state.trees[subject].chapter.children[chapIdx];
   if (!ch) return;
+  if (customLimit !== null) quizBatchLimit = customLimit;
+  if (!customItems) quizPrevScrollY = window.scrollY || 0;
   const pts = [];
   const seen = new Set();
   function walk(n, p) {
     if (isPointNode(n)) {
       const k = nodeKey(n, p);
-      if (!seen.has(k)) { seen.add(k); pts.push({ node: n, path: p, st: getMastery(n, p) }); }
+      if (!seen.has(k)) { seen.add(k); pts.push({ node: n, path: p, key: k, st: getMastery(n, p) }); }
     }
     (n.children || []).forEach((c, i) => walk(c, p + '.' + i));
   }
   walk(ch, '0.' + chapIdx);
   if (!pts.length) { toast('本章暂无可自测考点'); return; }
-  // Prioritize unmastered & reviewing points first, then shuffle within groups
-  const unmastered = pts.filter(it => it.st !== 'mastered').sort(() => Math.random() - 0.5);
-  const mastered = pts.filter(it => it.st === 'mastered').sort(() => Math.random() - 0.5);
-  const picked = unmastered.concat(mastered).slice(0, 5);
+  let picked = customItems;
+  if (!picked) {
+    const unmastered = pts.filter(it => it.st !== 'mastered').sort(() => Math.random() - 0.5);
+    const mastered = pts.filter(it => it.st === 'mastered').sort(() => Math.random() - 0.5);
+    const ordered = unmastered.concat(mastered);
+    picked = quizBatchLimit === 0 ? ordered : ordered.slice(0, quizBatchLimit);
+  }
   activeQuiz = {
+    chapIdx,
+    chapTotal: pts.length,
     chapTitle: ch.title.replace(/（.*?）/g, ''),
     items: picked,
     idx: 0,
     revealed: false,
-    okCount: 0
+    okCount: 0,
+    wrongItems: []
   };
-  $('#quizModalTitle').textContent = `📝 ${activeQuiz.chapTitle} · 自测`;
+  $('#quizModalTitle').textContent = `📝 ${activeQuiz.chapTitle} · 本章自测`;
   renderQuizStep();
   $('#quizModal').classList.add('show');
 }
@@ -5676,23 +6029,39 @@ function renderQuizStep() {
     const total = activeQuiz.items.length;
     const ok = activeQuiz.okCount;
     const rate = Math.round((ok / total) * 100);
+    const wrongs = activeQuiz.wrongItems || [];
+    const wrongHtml = wrongs.length ? `
+      <div class="quiz-wrong-list">
+        <div style="font-weight:700;color:#b91c1c;margin-bottom:4px">⚠ 本轮未记牢（${wrongs.length} 题，已自动记入易错本）：</div>
+        <ul style="margin:0;padding-left:18px">
+          ${wrongs.map(w => `<li>${esc((info(w.node) || {}).title || '')}</li>`).join('')}
+        </ul>
+      </div>
+    ` : '';
     box.innerHTML = `
       <div class="quiz-summary">
         <div style="font-size:36px;margin-bottom:6px">${rate >= 80 ? '🎉' : '💪'}</div>
-        <h4>本章自测完成：掌握 ${ok}/${total}（${rate}%）</h4>
-        <p>${rate >= 80 ? '状态超稳！未记牢的考点已自动归入「复习中」，建议趁热打铁晒张战绩图鼓励自己。' : '没记牢的考点已自动标记为「复习中」，下次打开首页优先推送复习！'}</p>
+        <h4>本章自测得分：${rate} 分（掌握 ${ok}/${total}）</h4>
+        <p>${wrongs.length === 0 ? '全对通关！本章考点非常扎实，建议晒张战绩图打卡。' : '未记牢考点已自动标为「复习中」并收录至「我的易错」，可立即一键重测错题。'}</p>
+        ${wrongHtml}
         <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-          <button class="icon-btn primary" id="quizShareResultBtn">📤 生成战绩分享图</button>
-          <button class="icon-btn" id="quizDoneBtn">返回列表</button>
+          ${wrongs.length ? '<button class="icon-btn primary" id="quizRetestWrongBtn">🔁 一键重测错题</button>' : ''}
+          <button class="icon-btn ${wrongs.length ? '' : 'primary'}" id="quizShareResultBtn">📤 生成战绩分享图</button>
+          <button class="icon-btn" id="quizDoneBtn">返回原位置</button>
         </div>
       </div>
     `;
+    if ($('#quizRetestWrongBtn')) {
+      $('#quizRetestWrongBtn').addEventListener('click', () => {
+        startChapterQuiz(activeQuiz.chapIdx, wrongs.slice());
+      });
+    }
     $('#quizShareResultBtn').addEventListener('click', () => {
       const title = activeQuiz.chapTitle;
-      $('#quizModal').classList.remove('show');
-      openProgressShareCard(`${title} · 自测 ${ok}/${total}`);
+      closeQuizModal();
+      openProgressShareCard(`${title} · 自测 ${rate}分 (${ok}/${total})`);
     });
-    $('#quizDoneBtn').addEventListener('click', () => $('#quizModal').classList.remove('show'));
+    $('#quizDoneBtn').addEventListener('click', () => closeQuizModal());
     return;
   }
 
@@ -5702,6 +6071,14 @@ function renderQuizStep() {
   const pitTxt = stripHtml(x.pitfall).slice(0, 90);
 
   box.innerHTML = `
+    <div class="quiz-size-bar">
+      <span>题量档位（仅抽本章 ${activeQuiz.chapTotal} 个考点）：</span>
+      <div class="quiz-size-pills">
+        <button data-qsize="5" class="${quizBatchLimit===5?'on':''}">5题</button>
+        <button data-qsize="10" class="${quizBatchLimit===10?'on':''}">10题</button>
+        <button data-qsize="0" class="${quizBatchLimit===0?'on':''}">全部</button>
+      </div>
+    </div>
     <div class="quiz-prog">
       <span>第 ${activeQuiz.idx + 1} / ${activeQuiz.items.length} 题</span>
       <span>${freqBadge(x.freq)}</span>
@@ -5715,8 +6092,9 @@ function renderQuizStep() {
           ${pitTxt ? `<div style="margin-top:6px;color:var(--pit-ink)"><b>⚠ 避坑：</b>${esc(pitTxt)}</div>` : ''}
         </div>
         <div class="recite-judge-bar" style="margin-top:10px">
-          <button class="rj-btn ok" id="quizOkBtn">✓ 记住了（标已掌握）</button>
-          <button class="rj-btn forgot" id="quizForgotBtn">✗ 没记住（标复习中）</button>
+          <button class="rj-btn ok" id="quizOkBtn">✓ 记住了</button>
+          <button class="rj-btn fuzzy" id="quizFuzzyBtn">~ 模糊</button>
+          <button class="rj-btn forgot" id="quizForgotBtn">✗ 忘了</button>
         </div>
       ` : `
         <div class="quiz-ans-blur" id="quizRevealBtn">👁 先在心里默背口诀与避坑点，点击核对答案</div>
@@ -5740,9 +6118,24 @@ function renderQuizStep() {
       renderQuizStep();
     });
   }
+  $$('.quiz-size-pills [data-qsize]').forEach(b => {
+    b.addEventListener('click', () => startChapterQuiz(activeQuiz.chapIdx, null, Number(b.dataset.qsize)));
+  });
+  if ($('#quizFuzzyBtn')) {
+    $('#quizFuzzyBtn').addEventListener('click', () => {
+      setMastery(item.node, item.path, 'reviewing');
+      activeQuiz.wrongItems.push(item);
+      activeQuiz.idx++;
+      activeQuiz.revealed = false;
+      render();
+      renderQuizStep();
+    });
+  }
   if ($('#quizForgotBtn')) {
     $('#quizForgotBtn').addEventListener('click', () => {
       setMastery(item.node, item.path, 'reviewing');
+      recordWrongPoint(item.key || nodeKey(item.node, item.path), 1);
+      activeQuiz.wrongItems.push(item);
       activeQuiz.idx++;
       activeQuiz.revealed = false;
       render();
@@ -5751,7 +6144,7 @@ function renderQuizStep() {
   }
 }
 
-$('#quizCloseBtn').addEventListener('click', () => $('#quizModal').classList.remove('show'));
+$('#quizCloseBtn').addEventListener('click', () => closeQuizModal());
 $('#quizModal').addEventListener('click', e => { if (e.target === $('#quizModal')) $('#quizModal').classList.remove('show'); });
 
 /* === v9: Pure Canvas Share Image Generator (WeChat Long-Press + PNG Download, #95/#96) === */
@@ -6161,6 +6554,7 @@ function buildCompactBackupCode() {
     k: examTrack,
     m: state.mastery || {},
     s: state.studyLog || {},
+    w: state.wrongCounts || {},
     n: notes,
     e: edits,
     c: {
