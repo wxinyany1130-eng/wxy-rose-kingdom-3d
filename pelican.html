@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="鹈鹕大陆">
 <link rel="manifest" href='data:application/manifest+json,{"name":"方块世界 · 鹈鹕大陆","short_name":"鹈鹕大陆","display":"standalone","background_color":"#0d1522","theme_color":"#101a2a","orientation":"any"}'>
-<title>方块世界 · 鹈鹕大陆 V28</title>
+<title>方块世界 · 鹈鹕大陆 V29</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
 input,textarea,select{user-select:text;-webkit-user-select:text}
@@ -698,7 +698,7 @@ body.on-start-screen #v22-legion-pill,body.photo-mode #v22-legion-pill{display:n
 <div class="overlay show" id="start-overlay">
   <div class="panel">
     <h1>方块世界 · 鹈鹕大陆</h1>
-    <p class="sub">不用下载、点开链接，就能当国王的方块王国 · V28</p>
+    <p class="sub">不用下载、点开链接，就能当国王的方块王国 · V29</p>
     <div id="start-save-card"></div>
     <div class="start-pillars">
       <div class="start-pillar"><b>👑 爵位治国</b>从旅人晋升骑士、领主直至加冕，统领军团与附属国</div>
@@ -3406,7 +3406,11 @@ function applyVillagerAppearance(vm, pk){
 function findGroundY(x,z,hintY){
   const bx=Math.floor(x),bz=Math.floor(z);
   const start=Math.min(CHUNK_H-2,Math.max(1,Math.floor(hintY)+2));
-  for(let y=start;y>=1;y--){if(isSolid(getBlock(bx,y,bz))&&!isSolid(getBlock(bx,y+1,bz)))return y+1;}
+  for(let y=start;y>=1;y--){
+    const b=getBlock(bx,y,bz);
+    if(b===B.LEAVES||b===B.CHERRY_LEAVES)continue;
+    if(isSolid(b)&&!isSolid(getBlock(bx,y+1,bz)))return y+1;
+  }
   return getSurfaceH(bx,bz,S.seedNum,S.dim)+1;
 }
 let _nextMobId=1;
@@ -3854,9 +3858,9 @@ function ensureStarterPets(){
     });
     return;
   }
-  createPetObj("阿鹈","pelican","miner",S.pos.x+2.2,S.pos.z+1.5);
-  createPetObj("旺财","wolf","guard",S.pos.x-2.2,S.pos.z+1.5);
-  createPetObj("麦穗","pelican","farmer",S.pos.x+1.5,S.pos.z-2.2);
+  const p1=createPetObj("阿鹈","pelican","miner",S.pos.x+3.5,S.pos.z+3.0);p1.mode="stay";
+  createPetObj("旺财","wolf","guard",S.pos.x-3.2,S.pos.z+2.8);
+  const p3=createPetObj("麦穗","pelican","farmer",S.pos.x+3.0,S.pos.z-3.5);p3.mode="stay";
 }
 function syncPetsToSave(){
   S.pets=petEntities.map(p=>({name:p.name,species:p.species,role:p.role,mode:p.mode,hp:p.hp,maxHp:p.maxHp,kills:p.kills,minedCount:p.minedCount,harvestedCount:p.harvestedCount,brain:p.brain}));
@@ -7572,16 +7576,20 @@ function updatePetsAI(dt,now,isNight){
         toast(`宠物[${pet.name}]收获了 ${ITEMS[fr.itemId].n}×${fr.n}`);
       }
     }
-    if(tx===null&&pet.mode==="follow"&&dist>3.8){tx=S.pos.x;tz=S.pos.z;}
+    if(tx===null&&pet.mode==="follow"&&dist>4.8){tx=S.pos.x;tz=S.pos.z;}
     let pSpd=0;
     if(tx!==null){
       const mx=tx-px,mz=tz-pz,ml=Math.hypot(mx,mz)||1;
       const sp=pet.role==="guard"?3.5:2.9;
-      if(ml>1.8){
-        pSpd=sp;
+      if(ml>2.6){
         const nx=px+(mx/ml)*sp*dt,nz=pz+(mz/ml)*sp*dt;
-        pet.m.position.x=nx;pet.m.position.z=nz;
-        pet.m.position.y=findGroundY(nx,nz,pet.m.position.y);
+        const gy=findGroundY(nx,nz,pet.m.position.y);
+        const blocked=isSolid(getBlock(nx,pet.m.position.y+0.5,nz))&&isSolid(getBlock(nx,pet.m.position.y+1.5,nz));
+        if(!blocked&&gy-pet.m.position.y<=1.35){
+          pSpd=sp;
+          pet.m.position.x=nx;pet.m.position.z=nz;
+          pet.m.position.y+=(gy-pet.m.position.y)*Math.min(1,dt*12);
+        }
         pet.m.rotation.y=lerpAngle(pet.m.rotation.y,Math.atan2(mx,mz),dt*10);
       }
     }
@@ -7643,21 +7651,27 @@ function syncAndAnimateWarriors(dt, now){
       }
     }else if(order==="follow"){
       const ang=(idx/Math.max(1,list.length))*Math.PI*2+0.8;
-      gx=S.pos.x+Math.cos(ang)*3.2;gz=S.pos.z+Math.sin(ang)*3.2;
+      gx=S.pos.x+Math.cos(ang)*4.4;gz=S.pos.z+Math.sin(ang)*4.4;
       if(Math.hypot(gx-wx,gz-wz)>28){wm.m.position.set(gx,findGroundY(gx,gz,S.pos.y+2),gz);}
     }else if(order==="patrol"){
       const ang=now*0.0005+idx*1.7;
       gx=S.pos.x+Math.cos(ang)*7.5;gz=S.pos.z+Math.sin(ang)*7.5;
     }
     const dx=gx-wx,dz=gz-wz,dl=Math.hypot(dx,dz);
-    if(dl>1.6){
+    let wMoved=0;
+    if(dl>2.2){
       const nx=wx+(dx/dl)*3.6*dt,nz=wz+(dz/dl)*3.6*dt;
-      wm.m.position.x=nx;wm.m.position.z=nz;
-      wm.m.position.y=findGroundY(nx,nz,wm.m.position.y);
+      const gy=findGroundY(nx,nz,wm.m.position.y);
+      const blocked=isSolid(getBlock(nx,wm.m.position.y+0.5,nz))&&isSolid(getBlock(nx,wm.m.position.y+1.5,nz));
+      if(!blocked&&gy-wm.m.position.y<=1.35){
+        wMoved=3.6;
+        wm.m.position.x=nx;wm.m.position.z=nz;
+        wm.m.position.y+=(gy-wm.m.position.y)*Math.min(1,dt*12);
+      }
       wm.m.rotation.y=lerpAngle(wm.m.rotation.y,Math.atan2(dx,dz),dt*10);
     }
     if(wm.atkT>0)wm.atkT=Math.max(0,wm.atkT-dt);
-    animateRig(wm.m,dl>1.6?3.6:0,now,dt,0,{atkT:wm.atkT});
+    animateRig(wm.m,wMoved,now,dt,0,{atkT:wm.atkT});
     w.x=wm.m.position.x;w.y=wm.m.position.y;w.z=wm.m.position.z;
   });
 }
@@ -7932,12 +7946,19 @@ function animate(now){
   const isNightAmb=S.dim==="overworld"&&(S.time>0.55||S.time<0.08);
   fireflies.visible=!!(isNightAmb&&!S.raining);
   if(fireflies.visible){
+    const _ffDx=(typeof animate._ffLx==="number")?(S.pos.x-animate._ffLx):0;
+    const _ffDz=(typeof animate._ffLz==="number")?(S.pos.z-animate._ffLz):0;
+    animate._ffLx=S.pos.x;animate._ffLz=S.pos.z;
     fireflies.position.set(S.pos.x,S.pos.y,S.pos.z);
     const fp=ffGeo.attributes.position.array;
     for(let i=0;i<FF_N;i++){
-      fp[i*3]+=Math.sin(now*0.0012+ffPhase[i])*dt*0.7;
+      let fx=fp[i*3]-_ffDx+Math.sin(now*0.0012+ffPhase[i])*dt*0.7;
+      let fz=fp[i*3+2]-_ffDz+Math.cos(now*0.0011+ffPhase[i])*dt*0.7;
+      if(fx>17)fx-=34;else if(fx<-17)fx+=34;
+      if(fz>17)fz-=34;else if(fz<-17)fz+=34;
+      fp[i*3]=fx;
       fp[i*3+1]=2.2+Math.sin(now*0.002+ffPhase[i]*1.7)*1.8;
-      fp[i*3+2]+=Math.cos(now*0.0011+ffPhase[i])*dt*0.7;
+      fp[i*3+2]=fz;
     }
     ffGeo.attributes.position.needsUpdate=true;
   }
@@ -10506,13 +10527,20 @@ requestAnimationFrame(animate);
       const sea = SEASONS[st.seasonIdx] || SEASONS[0];
       ambPts.visible = (S.dim === "overworld" || S.dim === "rose");
       if(ambPts.visible){
+        const _aDx = (typeof ambPts._lx==="number") ? (S.pos.x - ambPts._lx) : 0;
+        const _aDz = (typeof ambPts._lz==="number") ? (S.pos.z - ambPts._lz) : 0;
+        ambPts._lx = S.pos.x; ambPts._lz = S.pos.z;
         ambPts.material.color.setHex(isNight ? 0xffe875 : (S.dim==="rose" ? 0xff9ec7 : sea.color));
         ambPts.material.opacity = isNight ? (0.45 + 0.45 * Math.sin(now * 0.004)) : 0.72;
         const n = ambPos.length / 3;
         for(let i=0;i<n;i++){
-          ambPos[i*3] += Math.sin(now*0.001 + i) * dt * 0.8;
+          let ax = ambPos[i*3] - _aDx + Math.sin(now*0.001 + i) * dt * 0.8;
+          let az = ambPos[i*3+2] - _aDz + Math.cos(now*0.0009 + i) * dt * 0.6;
+          if(ax > 18) ax -= 36; else if(ax < -18) ax += 36;
+          if(az > 18) az -= 36; else if(az < -18) az += 36;
+          ambPos[i*3] = ax;
           ambPos[i*3+1] += (isNight ? Math.sin(now*0.002 + i)*0.45 : -1.05) * dt;
-          ambPos[i*3+2] += Math.cos(now*0.0009 + i) * dt * 0.6;
+          ambPos[i*3+2] = az;
           if(ambPos[i*3+1] < 0.3) ambPos[i*3+1] = 14;
           if(ambPos[i*3+1] > 15) ambPos[i*3+1] = 1.5;
         }
@@ -11110,17 +11138,17 @@ requestAnimationFrame(animate);
 <script>
 /* === V22: 3D Legion Formations & Marching Guards, Auto-Defense Watchtowers, Diplomatic Allied Reinforcements === */
 (function(){
-  const V22_LS = "pelican_v22_legion_v1";
+  const V22_LS = "pelican_v22_legion_v2";
   const FORMATIONS = [
-    {id:"wedge", name:"⚔️ 锋矢冲锋阵", desc:"亲卫前置突击，攻击伤害 +25%", dmgMult:1.25, range:3.4, cd:1.05, offsets:[[-1.8,-2.4],[1.8,-2.4],[0,-3.6]]},
-    {id:"shield",name:"🛡️ 龟甲护卫阵", desc:"贴身环绕护主，守卫更耐打并击退敌军", dmgMult:1.0,  range:3.0, cd:1.15, offsets:[[-2.2,0.2],[2.2,0.2],[0,2.2]]},
-    {id:"wing",  name:"🏹 鹤翼齐射阵", desc:"拉开扇形射界，远距齐射 16m 内敌军", dmgMult:0.9,  range:16.0,cd:1.55, offsets:[[-3.2,-1.0],[3.2,-1.0],[0,-2.0]]}
+    {id:"wedge", name:"⚔️ 锋矢冲锋阵", desc:"亲卫列阵护行，攻击伤害 +25%", dmgMult:1.25, range:3.4, cd:1.05, offsets:[[-2.6,3.4],[2.6,3.4],[0,4.8]]},
+    {id:"shield",name:"🛡️ 龟甲护卫阵", desc:"稳健护卫阵型，守卫更耐打并击退敌军", dmgMult:1.0,  range:3.0, cd:1.15, offsets:[[-3.2,2.4],[3.2,2.4],[0,4.2]]},
+    {id:"wing",  name:"🏹 鹤翼齐射阵", desc:"拉开扇形射界，远距齐射 16m 内敌军", dmgMult:0.9,  range:16.0,cd:1.55, offsets:[[-4.0,2.8],[4.0,2.8],[0,4.6]]}
   ];
 
   let st = {
     formId: "wedge",
     morale: 85,
-    guardsOut: true
+    guardsOut: false
   };
   try{ const r=localStorage.getItem(V22_LS); if(r) st=Object.assign(st, JSON.parse(r)); }catch(_){}
   function saveV22(){ try{ localStorage.setItem(V22_LS, JSON.stringify(st)); }catch(_){} }
@@ -11130,23 +11158,75 @@ requestAnimationFrame(animate);
   const allies = [];        // Temporary diplomatic allied knights
   const bolts = [];         // Visual golden arrow/laser tracer lines
   let allyCd = 0;
+  let lastMoveHeading = 0;
+  let lastPlayerX = null, lastPlayerZ = null;
 
   function makeSoldierMesh(bodyColor, capeColor, trimColor){
     const g = new THREE.Group();
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.72, 0.34), new THREE.MeshLambertMaterial({color:bodyColor}));
-    torso.position.y = 0.86;
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), new THREE.MeshLambertMaterial({color:0xfce0c4}));
-    head.position.y = 1.46;
-    const helm = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.18, 0.46), new THREE.MeshLambertMaterial({color:trimColor}));
-    helm.position.y = 1.68;
-    const cape = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.68, 0.08), new THREE.MeshLambertMaterial({color:capeColor}));
-    cape.position.set(0, 0.82, 0.22);
-    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.5, 0.24), new THREE.MeshLambertMaterial({color:0x334155}));
-    legL.position.set(-0.15, 0.25, 0);
-    const legR = legL.clone(); legR.position.x = 0.15;
-    const spear = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.35, 0.08), new THREE.MeshBasicMaterial({color:trimColor}));
-    spear.position.set(0.36, 1.15, -0.18);
-    g.add(torso, head, helm, cape, legL, legR, spear);
+    const rig = {}; g.userData.rig = rig;
+    if(typeof addShadowDisc==="function") addShadowDisc(g, 0.42);
+    const bodyMat  = new THREE.MeshLambertMaterial({color:bodyColor});
+    const armorMat = new THREE.MeshLambertMaterial({color:0xcbd5e1});
+    const darkMat  = new THREE.MeshLambertMaterial({color:0x334155});
+    const bootMat  = new THREE.MeshLambertMaterial({color:0x1e293b});
+    const skinMat  = new THREE.MeshLambertMaterial({color:0xf4cba0});
+    const trimMat  = new THREE.MeshLambertMaterial({color:trimColor});
+    const capeMat  = new THREE.MeshLambertMaterial({color:capeColor});
+    const woodMat  = new THREE.MeshLambertMaterial({color:0x78492a});
+    const eyeMat   = new THREE.MeshBasicMaterial({color:0x1e293b});
+    const whiteMat = new THREE.MeshBasicMaterial({color:0xffffff});
+    const mkPivot = (w,h,d,mat,px,py,pz) => {
+      const p = new THREE.Group(); p.position.set(px,py,pz);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat); b.position.y = -h/2;
+      p.add(b); return p;
+    };
+    // Legs + armored boots
+    const legL = mkPivot(0.2, 0.58, 0.22, darkMat, -0.13, 0.58, 0);
+    const legR = mkPivot(0.2, 0.58, 0.22, darkMat,  0.13, 0.58, 0);
+    const bootGeo = new THREE.BoxGeometry(0.22, 0.2, 0.26);
+    const bootL = new THREE.Mesh(bootGeo, bootMat); bootL.position.set(0, -0.49, 0.02); legL.add(bootL);
+    const bootR = new THREE.Mesh(bootGeo, bootMat); bootR.position.set(0, -0.49, 0.02); legR.add(bootR);
+    // Arms + pauldrons + gauntlets
+    const armL = mkPivot(0.16, 0.54, 0.16, armorMat, -0.35, 1.24, 0);
+    const armR = mkPivot(0.16, 0.54, 0.16, armorMat,  0.35, 1.24, 0);
+    const paulGeo = new THREE.BoxGeometry(0.22, 0.16, 0.24);
+    const paulL = new THREE.Mesh(paulGeo, trimMat); paulL.position.set(-0.02, -0.02, 0); armL.add(paulL);
+    const paulR = new THREE.Mesh(paulGeo, trimMat); paulR.position.set( 0.02, -0.02, 0); armR.add(paulR);
+    // Royal kite shield on left arm
+    const shield = new THREE.Group(); shield.position.set(-0.1, -0.32, 0.14);
+    shield.add(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.54, 0.42), bodyMat));
+    const shTrim = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.3), trimMat); shTrim.position.y = 0.06; shield.add(shTrim);
+    armL.add(shield);
+    // Proper knight halberd/lance in right hand (wood shaft + steel tip + gold guard)
+    const lance = new THREE.Group(); lance.position.set(0, -0.44, 0.16); lance.rotation.x = 0.32;
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.32, 0.05), woodMat); shaft.position.y = 0.22; lance.add(shaft);
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.08), trimMat); guard.position.y = 0.84; lance.add(guard);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.32, 0.04), armorMat); blade.position.y = 1.02; lance.add(blade);
+    armR.add(lance);
+    // Torso + chestplate + gold belt
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.68, 0.3), bodyMat); torso.position.y = 0.92;
+    const chest = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 0.32), armorMat); chest.position.y = 1.02;
+    const belt  = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.09, 0.32), darkMat); belt.position.y = 0.66;
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.11, 0.34), trimMat); buckle.position.y = 0.66;
+    // Head + eyes + silver knight helmet + crimson plume
+    const head = new THREE.Group(); head.position.set(0, 1.48, 0);
+    head.add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), skinMat));
+    const eyeW = new THREE.BoxGeometry(0.09, 0.06, 0.02), eyeP = new THREE.BoxGeometry(0.05, 0.06, 0.025);
+    [-0.1, 0.1].forEach(ex => {
+      const w = new THREE.Mesh(eyeW, whiteMat); w.position.set(ex, 0.02, 0.21); head.add(w);
+      const p = new THREE.Mesh(eyeP, eyeMat);   p.position.set(ex, 0.02, 0.215); head.add(p);
+    });
+    const helmTop = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.18, 0.46), armorMat); helmTop.position.y = 0.18; head.add(helmTop);
+    const helmBand = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.06, 0.47), trimMat); helmBand.position.y = 0.1; head.add(helmBand);
+    const helmBack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.3, 0.12), armorMat); helmBack.position.set(0, 0.04, -0.19); head.add(helmBack);
+    const plume = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.34), capeMat); plume.position.set(0, 0.34, -0.04); head.add(plume);
+    // Cloak with gold collar clasp (slight natural drape)
+    const cape = new THREE.Group(); cape.position.set(0, 1.24, -0.17); cape.rotation.x = 0.12;
+    const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 0.06), trimMat); clasp.position.y = -0.02; cape.add(clasp);
+    const capeUpper = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.04), capeMat); capeUpper.position.y = -0.19; cape.add(capeUpper);
+    const capeLower = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.32, 0.04), capeMat); capeLower.position.set(0, -0.5, -0.02); cape.add(capeLower);
+    rig.legs = [legL, legR]; rig.arms = [armL, armR]; rig.head = head; rig.cape = cape;
+    g.add(legL, legR, armL, armR, torso, chest, belt, buckle, head, cape);
     return g;
   }
 
@@ -11177,15 +11257,31 @@ requestAnimationFrame(animate);
     bolts.push({line, life:0.22, maxLife:0.22});
   }
 
+  function safeGroundY(x, z, hintY){
+    if(typeof findGroundY==="function") return findGroundY(x, z, hintY);
+    return hintY;
+  }
+  function isBlockedAt(x, y, z){
+    if(typeof isSolid!=="function" || typeof getBlock!=="function") return false;
+    return isSolid(getBlock(x, y + 0.5, z)) && isSolid(getBlock(x, y + 1.5, z));
+  }
   function ensureGuards(){
     if(typeof THREE==="undefined" || typeof scene==="undefined" || typeof S==="undefined") return;
-    while(guardMeshes.length < 3){
-      const m = makeSoldierMesh(0x3b82f6, 0xe11d48, 0xffd452);
-      m.position.set(S.pos.x, S.pos.y, S.pos.z);
-      scene.add(m);
-      guardMeshes.push({mesh:m, cd:0});
+    const isOW = (S.dim === "overworld");
+    if(!st.guardsOut){
+      guardMeshes.forEach(gd => { gd.mesh.visible = false; });
+      return;
     }
-    guardMeshes.forEach(gd => { gd.mesh.visible = !!st.guardsOut; });
+    while(guardMeshes.length < 3){
+      const idx = guardMeshes.length;
+      const m = makeSoldierMesh(0x3b82f6, 0xe11d48, 0xffd452);
+      const gx = S.pos.x + (idx - 1) * 2.6, gz = S.pos.z + 3.6;
+      const gy = safeGroundY(gx, gz, S.pos.y + 2);
+      m.position.set(gx, gy, gz);
+      scene.add(m);
+      guardMeshes.push({mesh:m, cd:0, atkT:0});
+    }
+    guardMeshes.forEach(gd => { gd.mesh.visible = isOW && !!st.guardsOut; });
   }
 
   function findNearestHostile(x, z, maxDist){
@@ -11223,9 +11319,11 @@ requestAnimationFrame(animate);
     for(let i=0;i<count;i++){
       const ang = (Math.PI * 2 / count) * i;
       const m = makeSoldierMesh(0x10b981, 0xf43f5e, 0xfde047);
-      m.position.set(S.pos.x + Math.cos(ang)*3.0, S.pos.y, S.pos.z + Math.sin(ang)*3.0);
+      const ax = S.pos.x + Math.cos(ang)*4.5, az = S.pos.z + Math.sin(ang)*4.5;
+      const ay = safeGroundY(ax, az, S.pos.y + 2);
+      m.position.set(ax, ay, az);
       scene.add(m);
-      allies.push({mesh:m, ang, life:45, cd:0.4});
+      allies.push({mesh:m, ang, life:45, cd:0.4, atkT:0});
     }
     if(typeof triggerCamShake==="function") triggerCamShake(0.2);
     if(typeof sfxAch==="function") sfxAch();
@@ -11319,26 +11417,55 @@ requestAnimationFrame(animate);
     if(allyCd > 0) allyCd = Math.max(0, allyCd - dt);
     const form = FORMATIONS.find(x=>x.id===st.formId) || FORMATIONS[0];
     const moraleMult = 0.8 + (st.morale / 100) * 0.4;
-    const cosY = Math.cos(S.yaw), sinY = Math.sin(S.yaw);
+    if(lastPlayerX !== null){
+      const pdx = S.pos.x - lastPlayerX, pdz = S.pos.z - lastPlayerZ;
+      if(pdx*pdx + pdz*pdz > 0.0025) lastMoveHeading = Math.atan2(-pdx, -pdz);
+    }
+    lastPlayerX = S.pos.x; lastPlayerZ = S.pos.z;
+    const cosH = Math.cos(lastMoveHeading), sinH = Math.sin(lastMoveHeading);
+    const _inOW = (S.dim === "overworld");
 
-    // 1. Update 3D marching royal guards in formation (overworld only)
-    if(st.guardsOut && S.dim === "overworld"){
+    // 1. Update 3D marching royal guards in formation (overworld only, grounded + animated)
+    if(st.guardsOut && _inOW){
       ensureGuards();
       guardMeshes.forEach((gd, i) => {
-        const off = form.offsets[i] || [0, -2.5];
-        const tx = S.pos.x + off[0]*cosY + off[1]*sinY;
-        const tz = S.pos.z - off[0]*sinY + off[1]*cosY;
-        gd.mesh.position.x += (tx - gd.mesh.position.x) * Math.min(1, dt*4.5);
-        gd.mesh.position.z += (tz - gd.mesh.position.z) * Math.min(1, dt*4.5);
-        gd.mesh.position.y += (S.pos.y - gd.mesh.position.y) * Math.min(1, dt*5.0);
-        gd.mesh.rotation.y = S.yaw;
+        gd.mesh.visible = true;
+        const off = form.offsets[i] || [0, 4.2];
+        const tx = S.pos.x + off[0]*cosH + off[1]*sinH;
+        const tz = S.pos.z - off[0]*sinH + off[1]*cosH;
+        const gx = gd.mesh.position.x, gz = gd.mesh.position.z;
+        const dx = tx - gx, dz = tz - gz, dist = Math.hypot(dx, dz);
+        let moveSpd = 0;
+        if(dist > 26){
+          const gy = safeGroundY(tx, tz, S.pos.y + 2);
+          gd.mesh.position.set(tx, gy, tz);
+        }else if(dist > 1.25){
+          const spd = dist > 7 ? 6.0 : 4.1;
+          const step = Math.min(dist, spd * dt);
+          const nx = gx + (dx / dist) * step, nz = gz + (dz / dist) * step;
+          const gy = safeGroundY(nx, nz, gd.mesh.position.y);
+          if(!isBlockedAt(nx, gd.mesh.position.y, nz) && gy - gd.mesh.position.y <= 1.35){
+            moveSpd = spd;
+            gd.mesh.position.x = nx; gd.mesh.position.z = nz;
+            gd.mesh.position.y += (gy - gd.mesh.position.y) * Math.min(1, dt * 12);
+          }
+          const faceYaw = Math.atan2(dx, dz);
+          if(typeof lerpAngle==="function") gd.mesh.rotation.y = lerpAngle(gd.mesh.rotation.y, faceYaw, dt * 9);
+          else gd.mesh.rotation.y = faceYaw;
+        }else{
+          const gy = safeGroundY(gx, gz, gd.mesh.position.y);
+          gd.mesh.position.y += (gy - gd.mesh.position.y) * Math.min(1, dt * 10);
+        }
+        if(gd.atkT > 0) gd.atkT = Math.max(0, gd.atkT - dt);
         gd.cd = Math.max(0, gd.cd - dt);
         if(gd.cd <= 0){
           const hit = findNearestHostile(gd.mesh.position.x, gd.mesh.position.z, form.range);
           if(hit && typeof applyMobHit==="function"){
-            gd.cd = form.cd;
+            gd.cd = form.cd; gd.atkT = 0.36;
             const dmg = Math.round(6 * form.dmgMult * moraleMult);
             applyMobHit(hit.mb, hit.idx, dmg, false, gd.mesh.position.x, gd.mesh.position.z);
+            const hdx = hit.mb.m.position.x - gd.mesh.position.x, hdz = hit.mb.m.position.z - gd.mesh.position.z;
+            gd.mesh.rotation.y = Math.atan2(hdx, hdz);
             spawnTracer(
               {x:gd.mesh.position.x, y:gd.mesh.position.y+1.2, z:gd.mesh.position.z},
               {x:hit.mb.m.position.x, y:hit.mb.m.position.y+0.9, z:hit.mb.m.position.z},
@@ -11347,11 +11474,13 @@ requestAnimationFrame(animate);
             if(hit.mb.hp<=0 && typeof recordKillCombo==="function") recordKillCombo();
           }
         }
+        if(typeof animateRig==="function") animateRig(gd.mesh, moveSpd, now, dt, 0, {atkT: gd.atkT});
       });
+    }else{
+      guardMeshes.forEach(gd => { if(gd && gd.mesh) gd.mesh.visible = false; });
     }
 
     // 2. Auto-defense watchtowers (overworld only)
-    const _inOW = (S.dim === "overworld");
     for(const t of towers){
       if(!_inOW) break;
       if(t.mesh.userData.crystal) t.mesh.userData.crystal.rotation.y += dt * 1.8;
@@ -11371,32 +11500,48 @@ requestAnimationFrame(animate);
       }
     }
 
-    // 3. Diplomatic allied reinforcements
+    // 3. Diplomatic allied reinforcements (grounded + animated)
     for(let i=allies.length-1;i>=0;i--){
       const a = allies[i];
       a.life -= dt;
       if(a.life <= 0){ scene.remove(a.mesh); allies.splice(i,1); continue; }
-      a.ang += dt * 0.45;
-      const tx = S.pos.x + Math.cos(a.ang) * 3.8;
-      const tz = S.pos.z + Math.sin(a.ang) * 3.8;
-      a.mesh.position.x += (tx - a.mesh.position.x) * Math.min(1, dt*3.5);
-      a.mesh.position.z += (tz - a.mesh.position.z) * Math.min(1, dt*3.5);
-      a.mesh.position.y += (S.pos.y - a.mesh.position.y) * Math.min(1, dt*4.5);
-      a.mesh.rotation.y = -a.ang;
-      a.cd -= dt;
-      if(a.cd <= 0){
-        const hit = findNearestHostile(a.mesh.position.x, a.mesh.position.z, 12);
-        if(hit && typeof applyMobHit==="function"){
-          a.cd = 1.15;
-          applyMobHit(hit.mb, hit.idx, 9, true, a.mesh.position.x, a.mesh.position.z);
-          spawnTracer(
-            {x:a.mesh.position.x, y:a.mesh.position.y+1.2, z:a.mesh.position.z},
-            {x:hit.mb.m.position.x, y:hit.mb.m.position.y+0.9, z:hit.mb.m.position.z},
-            0x34d399
-          );
-          if(hit.mb.hp<=0 && typeof recordKillCombo==="function") recordKillCombo();
+      a.mesh.visible = _inOW;
+      if(!_inOW) continue;
+      const hit = findNearestHostile(a.mesh.position.x, a.mesh.position.z, 14);
+      const tx = hit ? hit.mb.m.position.x : (S.pos.x + Math.cos(a.ang) * 4.8);
+      const tz = hit ? hit.mb.m.position.z : (S.pos.z + Math.sin(a.ang) * 4.8);
+      const ax = a.mesh.position.x, az = a.mesh.position.z;
+      const dx = tx - ax, dz = tz - az, dist = Math.hypot(dx, dz);
+      let aSpd = 0;
+      if(dist > 2.2){
+        const spd = hit ? 4.4 : 3.8;
+        const nx = ax + (dx / dist) * spd * dt, nz = az + (dz / dist) * spd * dt;
+        const gy = safeGroundY(nx, nz, a.mesh.position.y);
+        if(!isBlockedAt(nx, a.mesh.position.y, nz) && gy - a.mesh.position.y <= 1.35){
+          aSpd = spd;
+          a.mesh.position.x = nx; a.mesh.position.z = nz;
+          a.mesh.position.y += (gy - a.mesh.position.y) * Math.min(1, dt * 12);
         }
+        const faceYaw = Math.atan2(dx, dz);
+        if(typeof lerpAngle==="function") a.mesh.rotation.y = lerpAngle(a.mesh.rotation.y, faceYaw, dt * 9);
+        else a.mesh.rotation.y = faceYaw;
+      }else{
+        const gy = safeGroundY(ax, az, a.mesh.position.y);
+        a.mesh.position.y += (gy - a.mesh.position.y) * Math.min(1, dt * 10);
       }
+      if(a.atkT > 0) a.atkT = Math.max(0, a.atkT - dt);
+      a.cd -= dt;
+      if(a.cd <= 0 && hit && hit.dist <= 12 && typeof applyMobHit==="function"){
+        a.cd = 1.15; a.atkT = 0.36;
+        applyMobHit(hit.mb, hit.idx, 9, true, a.mesh.position.x, a.mesh.position.z);
+        spawnTracer(
+          {x:a.mesh.position.x, y:a.mesh.position.y+1.2, z:a.mesh.position.z},
+          {x:hit.mb.m.position.x, y:hit.mb.m.position.y+0.9, z:hit.mb.m.position.z},
+          0x34d399
+        );
+        if(hit.mb.hp<=0 && typeof recordKillCombo==="function") recordKillCombo();
+      }
+      if(typeof animateRig==="function") animateRig(a.mesh, aSpd, now, dt, 0, {atkT: a.atkT});
     }
 
     // 4. Decay tracer lines
@@ -11419,7 +11564,7 @@ requestAnimationFrame(animate);
     const isOW = (typeof S==="undefined" || S.dim==="overworld");
     st.towers.slice(0, 4).forEach(pt => {
       if(!pt || !isFinite(pt.x) || !isFinite(pt.y) || !isFinite(pt.z)) return;
-      const m = buildTowerMesh();
+      const m = makeTowerMesh();
       m.position.set(pt.x, pt.y, pt.z);
       m.visible = isOW;
       scene.add(m);
