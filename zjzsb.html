@@ -990,6 +990,76 @@ body.recite-mode .pcard:not(.recite-revealed) .recite-tap-hint{display:block}
 }
 .share-tip{font-size:11.8px;color:var(--sub);margin-top:8px;line-height:1.5}
 
+
+/* === v10 Upgrades: Second-Batch P0 (Slim Hero, Top Toast, Opaque Drawer, Disabled Gray, Today Checklist, Recite Mask) === */
+.icon-btn:disabled, button:disabled{
+  opacity:.42!important;cursor:not-allowed!important;filter:grayscale(.7)!important;pointer-events:none!important;
+}
+.toast{
+  top:12px!important;bottom:auto!important;padding:7px 14px!important;
+  font-size:12.5px!important;border-radius:999px!important;z-index:9999!important;
+  box-shadow:0 6px 20px rgba(15,23,42,.22)!important;
+}
+.drawer{background:var(--card)!important}
+.drawer-head{background:var(--card)!important;position:relative;z-index:2}
+.drawer-body{background:var(--card)!important}
+
+/* P0 #2 (#7): Never FOIT blank on lim/ln/sin/arctan in KaTeX */
+.katex, .katex .mord, .katex .mop, .katex .mbin, .katex .mrel, .katex .mopen, .katex .mclose{
+  font-family:KaTeX_Main,"Cambria Math","STIXGeneral","Times New Roman",Georgia,serif;
+}
+
+/* P0 #5 (#23, #51, #54): Slimmed-down First Screen (compact 1-line track+countdown + slim mission strip) */
+.slim-meta-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+  background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:6px 10px;margin-bottom:7px;font-size:11.8px;box-shadow:var(--shadow-sm);
+}
+.slim-meta-left{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+.slim-cd-btn{
+  border:1px solid var(--line);background:var(--soft);color:var(--main);
+  border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:750;cursor:pointer;white-space:nowrap;
+}
+.slim-hero{
+  background:linear-gradient(135deg,var(--main),var(--second));color:#fff;
+  border-radius:13px;padding:9px 11px;margin-bottom:8px;box-shadow:var(--shadow-sm);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.slim-hero-info{min-width:0;flex:1}
+.slim-hero-title{font-size:13px;font-weight:800;line-height:1.3}
+.slim-hero-sub{font-size:11px;opacity:.92;margin-top:2px;line-height:1.35}
+.slim-hero-btns{display:flex;gap:6px;align-items:center}
+.slim-btn{
+  height:31px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,255,255,.38);
+  background:rgba(255,255,255,.2);color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;
+}
+.slim-btn.solid{background:#fff;color:var(--main-dark);border-color:#fff}
+
+/* P0 #9 (#39-41): Recite unrendered mask (no blurred secret text in DOM!) & session bar */
+.pcard-brief-mask{
+  margin:4px 0 2px;padding:8px 10px;border-radius:9px;
+  background:var(--soft);border:1px dashed var(--line);color:var(--main);
+  font-size:12px;font-weight:700;text-align:center;user-select:none;
+}
+.recite-session-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  background:var(--soft);border:1px solid var(--line);border-radius:10px;
+  padding:7px 10px;margin-bottom:8px;font-size:12px;color:var(--ink);
+}
+
+/* P0 #4 (#25-26): Today 5-Point Checklist Modal */
+.today-list{display:flex;flex-direction:column;gap:7px;margin:10px 0}
+.today-item{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:9px 11px;border-radius:11px;border:1px solid var(--border);
+  background:var(--soft-2);cursor:pointer;text-align:left;width:100%;color:var(--ink);
+}
+.today-item.done{background:var(--ok-bg);border-color:var(--ok-bd)}
+.today-item-left{min-width:0;flex:1}
+.today-item-title{font-size:13px;font-weight:750;line-height:1.35}
+.today-item-sub{font-size:11px;color:var(--sub);margin-top:2px}
+.seg button.disabled-sub{opacity:.48;font-size:11.5px}
+
 </style>
 </head>
 <body data-subject="math" data-theme="light">
@@ -1207,11 +1277,56 @@ setTimeout(function(){
         <button class="icon-btn" id="bkpPickFileBtn" style="height:34px">📂 选择备份文件</button>
       </div>
       <div class="bkp-preview" id="bkpPreviewBox"></div>
+      <div id="bkpUndoRow" class="hidden" style="margin-top:8px"><button class="icon-btn" id="bkpUndoRestoreBtn" style="width:100%;height:34px;border-color:var(--rev-bd);color:var(--rev-ink)">↩ 撤销上次恢复（还原恢复前的进度）</button></div>
     </div>
 
     <div class="dialog-foot">
       <button class="icon-btn" id="backupTextClose">关闭</button>
       <button class="icon-btn primary hidden" id="bkpConfirmRestoreBtn" disabled>确认恢复数据</button>
+    </div>
+  </div>
+</div>
+
+<!-- Today 5-Point Task Checklist Modal (v10 P0 #4 / #25-26) -->
+<div class="modal" id="todayModal">
+  <div class="dialog" style="width:min(480px,100%)">
+    <h3 id="todayModalTitle">⚡ 今日任务清单（0/5）</h3>
+    <div id="todayModalSub" style="font-size:12px;color:var(--sub);margin-bottom:8px"></div>
+    <div class="today-list" id="todayTaskList"></div>
+    <div class="dialog-foot">
+      <button class="icon-btn" id="todayRefreshBtn">换一批</button>
+      <button class="icon-btn primary" id="todayStartFirstBtn">开始第 1 个</button>
+      <button class="icon-btn" id="todayCloseBtn">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- Exam Date Picker Modal (v10 P0 #6 / #18-22) -->
+<div class="modal" id="examDateModal">
+  <div class="dialog" style="width:min(400px,100%)">
+    <h3>⏳ 设置目标考试日期</h3>
+    <p style="margin:0 0 10px;font-size:12.5px;color:var(--sub);line-height:1.55">默认 <b>2027-04-18</b> 为参考预估日期（以浙江省教育考试院官方公告为准）。倒计时按<b>不含今天</b>的日历天差计算。</p>
+    <label for="examDateInput">选择目标考试日期</label>
+    <input id="examDateInput" type="date" style="width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:var(--soft-2);color:var(--ink);font-size:14px;margin-bottom:10px">
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+      <button class="hot-chip" data-preset-date="2027-04-18">2027-04-18（参考）</button>
+      <button class="hot-chip" data-preset-date="2027-04-17">2027-04-17</button>
+      <button class="hot-chip" data-preset-date="2027-04-24">2027-04-24</button>
+    </div>
+    <div class="dialog-foot">
+      <button class="icon-btn" id="examDateCancelBtn">取消</button>
+      <button class="icon-btn primary" id="examDateSaveBtn">保存日期</button>
+    </div>
+  </div>
+</div>
+
+<!-- Recite Round Settlement Modal (v10 P0 #9 / #41) -->
+<div class="modal" id="reciteSettleModal">
+  <div class="dialog" style="width:min(460px,100%)">
+    <h3>📊 本轮背诵自测结算</h3>
+    <div id="reciteSettleBody"></div>
+    <div class="dialog-foot">
+      <button class="icon-btn" id="reciteSettleCloseBtn">关闭</button>
     </div>
   </div>
 </div>
@@ -1252,7 +1367,8 @@ setTimeout(function(){
     <p style="margin:0 0 8px;font-size:12.5px;color:var(--sub);line-height:1.55">浙江专升本统考共 2 科（满分 300 分）。本图谱当前<b>完整覆盖高等数学 + 大学英语</b>，请按报考类别选择：</p>
     <div class="track-grid" id="trackGrid"></div>
     <div class="dialog-foot">
-      <button class="icon-btn primary" id="trackClose">确定</button>
+      <button class="icon-btn" id="trackCancel">取消</button>
+      <button class="icon-btn primary" id="trackConfirm">确认切换</button>
     </div>
   </div>
 </div>
@@ -2358,7 +2474,7 @@ const INITIAL = {
       "title": "1.3 复合函数、反函数与基本初等函数",
       "chapter": "第1章 极限连续",
       "freq": 2,
-      "brief": "复合逐层拆分；反函数解x换xy并写定义域",
+      "brief": "口诀：复合函数逐层剥，反函数解x换xy，定义域别忘跟着写",
       "body": "<div class=\"req\"><b>考纲要求：</b>掌握四则运算与复合过程；理解反函数关系，会求单调函数的反函数；熟记五类基本初等函数图像。</div><ul class=\"notes\"><li>求反函数三步：由 \\(y=f(x)\\) 解出 \\(x=f^{-1}(y)\\) → 互换 \\(x,y\\) → 注明反函数定义域（即原函数的值域）。</li><li>反函数与原函数图像关于直线 \\(y=x\\) 对称，且单调性一致。</li><li>五类基本初等函数：幂函数、指数函数、对数函数、三角函数、反三角函数。</li></ul>",
       "pitfall": "求反函数漏写定义域；或复合函数分解时遗漏中间变量的值域限制。",
       "example": "<div class=\"ex-q\">例：求 \\(y=e^{2x-1}+1\\) 的反函数。</div><details><summary>查看解析</summary><div class=\"ex-a\">由 \\(y-1=e^{2x-1}\\) 得 \\(2x-1=\\ln(y-1)\\Rightarrow x=\\frac{1+\\ln(y-1)}{2}\\)。互换得 \\(y=\\frac{1+\\ln(x-1)}{2}\\)，定义域 \\(x>1\\)。</div></details>",
@@ -2398,7 +2514,7 @@ const INITIAL = {
       "title": "1.7 夹逼准则与单调有界准则",
       "chapter": "第1章 极限连续",
       "freq": 1,
-      "brief": "n项和放缩用夹逼；递推数列用单调有界",
+      "brief": "口诀：n项和放缩用夹逼，递推数列证单调有界再求极限",
       "body": "<div class=\"req\"><b>考纲要求：</b>理解两个极限存在准则，能处理简单放缩与递推数列极限。</div><ul class=\"notes\"><li><b>夹逼准则：</b>若 \\(g(x)\\le f(x)\\le h(x)\\) 且 \\(\\lim g=\\lim h=A\\)，则 \\(\\lim f=A\\)。常用于 \\(n\\) 项和（用最小项×n ≤ 和 ≤ 最大项×n）。</li><li><b>单调有界准则：</b>单调递增有上界、或单调递减有下界的数列必收敛。步骤：证有界 → 证单调 → 设极限为 \\(A\\) 代入递推式解方程。</li></ul>",
       "pitfall": "用单调有界解出两个极限值时，忘记根据数列的取值范围（如全为正项）舍去不合题意的根。",
       "example": "<div class=\"ex-q\">例：求 \\(\\lim\\limits_{n\\to\\infty}\\left(\\dfrac{1}{n^2+1}+\\dfrac{1}{n^2+2}+\\cdots+\\dfrac{1}{n^2+n}\\right)\\)。</div><details><summary>查看解析</summary><div class=\"ex-a\">缩放：\\(\\dfrac{n}{n^2+n}\\le S_n\\le\\dfrac{n}{n^2+1}\\)，两端极限均为 \\(0\\)，由夹逼准则得原极限为 \\(0\\)。</div></details>",
@@ -2428,7 +2544,7 @@ const INITIAL = {
       "title": "1.10 闭区间连续函数性质：零点定理、介值定理",
       "chapter": "第1章 极限连续",
       "freq": 2,
-      "brief": "构造F(x) → 闭区间连续 → 端点异号 → 必有零点",
+      "brief": "口诀：构F(x)闭区间连续，端点异号必有零点，介值连线必穿过",
       "body": "<div class=\"req\"><b>考纲要求：</b>掌握最值定理、介值定理（零点存在定理），会证明方程根的存在性。</div><ul class=\"notes\"><li><b>零点定理：</b>\\(f(x)\\) 在 \\([a,b]\\) 连续，且 \\(f(a)\\cdot f(b)<0\\)，则至少存在一点 \\(\\xi\\in(a,b)\\) 使 \\(f(\\xi)=0\\)。</li><li><b>证明方程唯一实根套路：</b>① 零点定理证“至少有一个根”；② 求导证 \\(f'(x)>0\\)（或 \\(<0\\)）单调，证“至多有一个根”。</li></ul>",
       "pitfall": "证明过程漏写“\\(F(x)\\) 在闭区间 \\([a,b]\\) 上连续”这一前提条件，在综合证明题中会被扣步骤分。",
       "example": "<div class=\"ex-q\">例：证明方程 \\(x^3+x-1=0\\) 在 \\((0,1)\\) 内有且仅有一个实根。</div><details><summary>查看解析</summary><div class=\"ex-a\">令 \\(f(x)=x^3+x-1\\)，在 \\([0,1]\\) 连续。\\(f(0)=-1<0, f(1)=1>0\\)，由零点定理知 \\((0,1)\\) 内至少有一根。又 \\(f'(x)=3x^2+1>0\\)，\\(f(x)\\) 严格单调递增，故根唯一。</div></details>",
@@ -2448,7 +2564,7 @@ const INITIAL = {
       "title": "2.2 可导与连续的关系",
       "chapter": "第2章 一元微分",
       "freq": 2,
-      "brief": "可导必连续，连续不一定可导；可微⇔可导",
+      "brief": "口诀：可导必连续，连续未必导；一元世界里可微等价于可导",
       "body": "<div class=\"req\"><b>考纲要求：</b>清楚辨析可导、可微、连续与极限存在之间的逻辑关系。</div><ul class=\"notes\"><li>逻辑链：<b>可微 \\(\\iff\\) 可导 \\(\\implies\\) 连续 \\(\\implies\\) 极限存在</b>（逆命题均不成立）。</li><li>经典反例：\\(f(x)=|x|\\) 在 \\(x=0\\) 连续，但左导数 \\(-1\\)、右导数 \\(1\\) 不相等，故不可导（尖点）。</li></ul>",
       "pitfall": "选择题常考“\\(f(x)\\) 在 \\(x_0\\) 处有极限/连续，则必可导”——错误！记住尖点 \\(|x|\\) 即可排除。",
       "example": "<div class=\"ex-q\">例：设 \\(f(x)=|x|\\sin x\\)，判断 \\(f(x)\\) 在 \\(x=0\\) 处是否可导。</div><details><summary>查看解析</summary><div class=\"ex-a\">\\(\\lim\\limits_{x\\to0}\\dfrac{|x|\\sin x-0}{x}=\\lim\\limits_{x\\to0}\\pm\\sin x=0\\)，左右导数均为 0，故在 \\(x=0\\) <b>可导</b>且 \\(f'(0)=0\\)。</div></details>",
@@ -2458,7 +2574,7 @@ const INITIAL = {
       "title": "2.3 切线方程与法线方程",
       "chapter": "第2章 一元微分",
       "freq": 2,
-      "brief": "切线斜率 k=f'(x₀)；法线斜率 -1/k",
+      "brief": "口诀：切线斜率即导数k，法线斜率负倒数−1/k，点斜式一步出",
       "body": "<div class=\"req\"><b>考纲要求：</b>会求显函数、隐函数或参数方程曲线在某点处的切线与法线方程。</div><ul class=\"notes\"><li>切线方程：\\(y-y_0=f'(x_0)(x-x_0)\\)。</li><li>法线方程（\\(f'(x_0)\\ne0\\)）：\\(y-y_0=-\\dfrac{1}{f'(x_0)}(x-x_0)\\)。</li><li>特例：若 \\(f'(x_0)=0\\)，切线为水平线 \\(y=y_0\\)，法线为铅直线 \\(x=x_0\\)。</li></ul>",
       "pitfall": "审题分清“<b>在</b>点 P 处的切线”（P 是切点）还是“<b>过</b>点 P 的切线”（P 未必在曲线上，需先设切点 \\((x_0,y_0)\\)）。",
       "example": "<div class=\"ex-q\">例：求曲线 \\(y=e^x+x\\) 在点 \\((0,1)\\) 处的切线与法线方程。</div><details><summary>查看解析</summary><div class=\"ex-a\">\\(y'=e^x+1\\)，在 \\(x=0\\) 处斜率 \\(k=2\\)。切线：\\(y-1=2x\\Rightarrow y=2x+1\\)；法线：\\(y-1=-\\frac12 x\\Rightarrow x+2y-2=0\\)。</div></details>",
@@ -2488,7 +2604,7 @@ const INITIAL = {
       "title": "2.6 高阶导数与一阶微分",
       "chapter": "第2章 一元微分",
       "freq": 2,
-      "brief": "熟记e^ax、sinx、ln(1+x)的n阶导；dy = f'(x)dx",
+      "brief": "口诀：e^ax、sin、ln(1+x)高阶导背通式，一阶微分dy等于f'dx",
       "body": "<div class=\"req\"><b>考纲要求：</b>会求简单函数的 \\(n\\) 阶导数；理解微分概念与一阶微分形式不变性，会求一阶微分。</div><div class=\"formula-box\">\\((e^{ax})^{(n)}=a^n e^{ax}\\)；\\((\\sin ax)^{(n)}=a^n\\sin\\!\\left(ax+\\dfrac{n\\pi}{2}\\right)\\)；\\(\\big(\\ln(1+x)\\big)^{(n)}=\\dfrac{(-1)^{n-1}(n-1)!}{(1+x)^n}\\)</div><ul class=\"notes\"><li>一阶微分：\\(dy=f'(x)\\,dx\\)，求微分就是“先求导，再乘 \\(dx\\)”。</li><li>两函数乘积求高阶导数可用莱布尼茨公式（常用于 \\(x^2 e^x\\) 等只有 2–3 项非零的情况）。</li></ul>",
       "pitfall": "题目要求“求微分 \\(dy\\)”时，填空题只写了导数 \\(f'(x)\\) 而漏掉末尾的 \\(dx\\)！",
       "example": "<div class=\"ex-q\">例：设 \\(y=\\arctan(2x)\\)，求 \\(dy\\)。</div><details><summary>查看解析</summary><div class=\"ex-a\">\\(y'=\\dfrac{2}{1+4x^2}\\)，所以 \\(dy=\\dfrac{2}{1+4x^2}\\,dx\\)。</div></details>",
@@ -2498,7 +2614,7 @@ const INITIAL = {
       "title": "2.7 罗尔定理与拉格朗日中值定理",
       "chapter": "第2章 一元微分",
       "freq": 2,
-      "brief": "罗尔证导数为零/根；拉氏证函数差与不等式",
+      "brief": "口诀：罗尔端等证导零，拉氏斜率证差值与不等式",
       "body": "<div class=\"req\"><b>考纲要求：</b>理解罗尔、拉格朗日定理，会构造辅助函数证明方程根与不等式（综合证明题常客）。</div><ul class=\"notes\"><li><b>罗尔定理：</b>\\([a,b]\\) 连续、\\((a,b)\\) 可导、\\(f(a)=f(b)\\Rightarrow \\exists\\xi\\in(a,b),\\ f'(\\xi)=0\\)。</li><li><b>拉格朗日定理：</b>\\([a,b]\\) 连续、\\((a,b)\\) 可导 \\(\\Rightarrow f(b)-f(a)=f'(\\xi)(b-a)\\)。</li><li><b>常见辅助函数构造：</b>看到 \\(f'(\\xi)+kf(\\xi)=0\\) 构 \\(F(x)=e^{kx}f(x)\\)；看到 \\(f'(\\xi)g(\\xi)+f(\\xi)g'(\\xi)=0\\) 构 \\(F(x)=f(x)g(x)\\)。</li></ul>",
       "pitfall": "证明题中直接写出结论而未验证“闭区间连续、开区间可导”条件；或者构造辅助函数后忘算端点值相等。",
       "example": "<div class=\"ex-q\">例：用拉格朗日中值定理证明：当 \\(x>0\\) 时，\\(\\ln(1+x)<x\\)。</div><details><summary>查看解析</summary><div class=\"ex-a\">对 \\(f(t)=\\ln(1+t)\\) 在 \\([0,x]\\) 上用拉氏定理：\\(\\ln(1+x)-\\ln 1=\\dfrac{1}{1+\\xi}(x-0)\\)，其中 \\(0<\\xi<x\\)。因 \\(1+\\xi>1\\)，故 \\(\\dfrac{x}{1+\\xi}<x\\)，得证。</div></details>",
@@ -2518,7 +2634,7 @@ const INITIAL = {
       "title": "2.9 单调性与利用单调性证不等式",
       "chapter": "第2章 一元微分",
       "freq": 2,
-      "brief": "先定定义域再找驻点/不可导点；证不等式构F=左-右",
+      "brief": "口诀：先定定义域再找驻点，证不等式构F等于左减右看单调",
       "body": "<div class=\"req\"><b>考纲要求：</b>会求单调区间，会用单调性证明不等式与讨论方程根的个数。</div><ul class=\"notes\"><li>求单调区间步骤：确定定义域 → 求 \\(f'(x)\\) → 找驻点与不可导点分割区间 → 列表判号。</li><li>证 \\(x>a\\) 时 \\(f(x)>g(x)\\)：设 \\(F(x)=f(x)-g(x)\\)，证 \\(F(a)\\ge0\\) 且 \\(F'(x)>0\\)。</li></ul>",
       "pitfall": "求单调区间时忽略定义域断点（如 \\(y=1/x\\) 在 \\((-\\infty,0)\\) 和 \\((0,+\\infty)\\) 分别递减，<b>不能</b>写成并集 \\(\\cup\\)！）。",
       "example": "<div class=\"ex-q\">例：求 \\(f(x)=x^3-3x\\) 的单调区间。</div><details><summary>查看解析</summary><div class=\"ex-a\">\\(f'(x)=3x^2-3=3(x-1)(x+1)\\)。单调递增区间：\\((-\\infty,-1],[1,+\\infty)\\)；单调递减区间：\\([-1,1]\\)。</div></details>",
@@ -2538,7 +2654,7 @@ const INITIAL = {
       "title": "2.11 曲线凹凸性与拐点",
       "chapter": "第2章 一元微分",
       "freq": 2,
-      "brief": "f''>0凹(∪)，f''<0凸(∩)；拐点必须写坐标 (x₀, y₀)",
+      "brief": "口诀：二阶导正凹如碗∪，二阶导负凸如帽∩，拐点必写坐标对",
       "body": "<div class=\"req\"><b>考纲要求：</b>会判别曲线凹凸区间并准确写出拐点坐标。</div><ul class=\"notes\"><li>\\(f''(x)>0\\) 为凹区间（开口向上）；\\(f''(x)<0\\) 为凸区间（开口向下）。</li><li>拐点判定：满足 \\(f''(x_0)=0\\) 或 \\(f''(x_0)\\) 不存在，且<b>左右两侧 \\(f''(x)\\) 异号</b>的点 \\((x_0,f(x_0))\\)。</li></ul>",
       "pitfall": "填空题问“拐点”时只写了横坐标 \\(x_0\\) 而未写成坐标形式 \\((x_0, f(x_0))\\)！另外注意 \\(y=x^4\\) 在 \\(x=0\\) 处 \\(f''=0\\) 但不变号，不是拐点。",
       "example": "<div class=\"ex-q\">例：求曲线 \\(y=x^3-3x^2+2\\) 的拐点与凹凸区间。</div><details><summary>查看解析</summary><div class=\"ex-a\">\\(y'=3x^2-6x, y''=6x-6\\)。令 \\(y''=0\\Rightarrow x=1\\)。\\(x<1\\) 时 \\(y''<0\\)（凸），\\(x>1\\) 时 \\(y''>0\\)（凹）。拐点为 \\((1, 0)\\)。</div></details>",
@@ -2548,7 +2664,7 @@ const INITIAL = {
       "title": "2.12 渐近线（水平、垂直、斜）",
       "chapter": "第2章 一元微分",
       "freq": 2,
-      "brief": "垂直看无穷间断点；水平看x→∞；斜渐近线算a和b",
+      "brief": "口诀：垂直找无穷间断，水平看x趋无穷，斜渐近线先算a再算b",
       "body": "<div class=\"req\"><b>考纲要求：</b>会求曲线的水平、垂直、斜渐近线（选择/填空高频）。</div><ul class=\"notes\"><li><b>垂直渐近线：</b>若 \\(\\lim\\limits_{x\\to x_0}f(x)=\\infty\\)，则 \\(x=x_0\\)（通常从分母为 0 处找）。</li><li><b>水平渐近线：</b>若 \\(\\lim\\limits_{x\\to\\infty}f(x)=A\\)（注意分 \\(+\\infty,-\\infty\\)），则 \\(y=A\\)。</li><li><b>斜渐近线：</b>\\(a=\\lim\\limits_{x\\to\\infty}\\dfrac{f(x)}{x}\\ (a\\ne0),\\ b=\\lim\\limits_{x\\to\\infty}[f(x)-ax]\\)，则 \\(y=ax+b\\)。同一方向上水平与斜渐近线不共存。</li></ul>",
       "pitfall": "含 \\(e^x\\) 或 \\(\\arctan x\\) 的函数在 \\(x\\to+\\infty\\) 和 \\(x\\to-\\infty\\) 时极限不同，漏算一侧就会少一条水平渐近线！",
       "example": "<div class=\"ex-q\">例：求 \\(y=\\dfrac{x^2+1}{x-1}\\) 的所有渐近线。</div><details><summary>查看解析</summary><div class=\"ex-a\">① 分母零点 \\(x=1\\) 处极限为 \\(\\infty\\)，垂直渐近线 \\(x=1\\)；② \\(x\\to\\infty\\) 极限为 \\(\\infty\\)（无水平）；③ \\(a=\\lim\\frac{x^2+1}{x(x-1)}=1, b=\\lim\\left(\\frac{x^2+1}{x-1}-x\\right)=\\lim\\frac{x+1}{x-1}=1\\)，斜渐近线 \\(y=x+1\\)。</div></details>",
@@ -2558,7 +2674,7 @@ const INITIAL = {
       "title": "3.1 原函数、不定积分的概念与性质",
       "chapter": "第3章 一元积分",
       "freq": 2,
-      "brief": "求导与积分互逆；不定积分结果必带 +C",
+      "brief": "口诀：求导积分本互逆，不定积分末尾千万别丢+C",
       "body": "<div class=\"req\"><b>考纲要求：</b>理解原函数与不定积分的关系，掌握微分与积分互逆性质。</div><ul class=\"notes\"><li>若 \\(F'(x)=f(x)\\)，则 \\(\\int f(x)\\,dx=F(x)+C\\)。连续函数必存在原函数。</li><li>互逆公式：\\(\\big[\\int f(x)\\,dx\\big]'=f(x)\\)；\\(d\\big[\\int f(x)\\,dx\\big]=f(x)\\,dx\\)；\\(\\int F'(x)\\,dx=F(x)+C\\)；\\(\\int dF(x)=F(x)+C\\)。</li></ul>",
       "pitfall": "求原函数后积分漏写任意常数 \\(+C\\)；或把“求一个原函数”和“求不定积分”混淆。",
       "example": "<div class=\"ex-q\">例：已知 \\(f(x)\\) 的一个原函数是 \\(\\ln x\\)，求 \\(\\int x f'(x)\\,dx\\)。</div><details><summary>查看解析</summary><div class=\"ex-a\">\\(f(x)=(\\ln x)'=\\frac1x\\)，分部积分得 \\(\\int x\\,df(x)=xf(x)-\\int f(x)\\,dx=1-\\ln x+C\\)（直接代入 \\(f'=-1/x^2\\) 也可得 \\(-\\ln|x|+C\\)，常数合并）。</div></details>",
@@ -2588,7 +2704,7 @@ const INITIAL = {
       "title": "3.4 第二类换元法（根式换元与三角换元）",
       "chapter": "第3章 一元积分",
       "freq": 2,
-      "brief": "见根号设t去根号；见a²-x²设a sin t；结果必回代",
+      "brief": "口诀：见根号设t去根号，见a²−x²设a sin t，算完一定回代x",
       "body": "<div class=\"req\"><b>考纲要求：</b>掌握简单根式换元与三角换元。</div><ul class=\"notes\"><li>简单根式 \\(\\sqrt[n]{ax+b}\\)：直接令 \\(t=\\sqrt[n]{ax+b}\\)，解出 \\(x\\) 和 \\(dx\\)。</li><li>三角换元：\\(\\sqrt{a^2-x^2}\\) 令 \\(x=a\\sin t\\)；\\(\\sqrt{a^2+x^2}\\) 令 \\(x=a\\tan t\\)；\\(\\sqrt{x^2-a^2}\\) 令 \\(x=a\\sec t\\)。</li><li>不定积分换元后，<b>最后必须代回原变量 \\(x\\)</b>。</li></ul>",
       "pitfall": "不定积分算完关于 \\(t\\) 的结果就停笔，忘了回代 \\(x\\)；或换元时忘了把 \\(dx\\) 也换成关于 \\(dt\\) 的表达式。",
       "example": "<div class=\"ex-q\">例：计算 \\(\\int\\dfrac{dx}{1+\\sqrt{x}}\\)。</div><details><summary>查看解析</summary><div class=\"ex-a\">令 \\(t=\\sqrt{x}\\)，则 \\(x=t^2, dx=2t\\,dt\\)。原式 \\(=\\int\\dfrac{2t}{1+t}dt=2\\int\\left(1-\\dfrac{1}{1+t}\\right)dt=2t-2\\ln(1+t)+C=2\\sqrt{x}-2\\ln(1+\\sqrt{x})+C\\)。</div></details>",
@@ -2608,7 +2724,7 @@ const INITIAL = {
       "title": "3.6 简单有理函数的积分",
       "chapter": "第3章 一元积分",
       "freq": 2,
-      "brief": "假分式先化真分式；分母因式分解拆部分分式",
+      "brief": "口诀：假分式先除化真分式，分母因式分解拆项再积分",
       "body": "<div class=\"req\"><b>考纲要求：</b>会求简单有理函数的不定积分。</div><ul class=\"notes\"><li>若分子次数 ≥ 分母次数，先多项式除法化为“多项式 + 真分式”。</li><li>真分式裂项：\\(\\dfrac{1}{(x-a)(x-b)}=\\dfrac{1}{a-b}\\left(\\dfrac{1}{x-a}-\\dfrac{1}{x-b}\\right)\\)；二次不可约分母用配方法化为 \\(\\arctan\\) 与 \\(\\ln\\)。</li></ul>",
       "pitfall": "拆成 \\(\\frac{A}{x-a}+\\frac{B}{x-b}\\) 后忘记通分验证分子是否相等，导致符号算反。",
       "example": "<div class=\"ex-q\">例：计算 \\(\\int\\dfrac{1}{x^2-1}\\,dx\\)。</div><details><summary>查看解析</summary><div class=\"ex-a\">\\(\\dfrac{1}{x^2-1}=\\dfrac12\\left(\\dfrac{1}{x-1}-\\dfrac{1}{x+1}\\right)\\)，积分得 \\(\\dfrac12\\ln\\left|\\dfrac{x-1}{x+1}\\right|+C\\)。</div></details>",
@@ -2638,7 +2754,7 @@ const INITIAL = {
       "title": "3.9 牛顿—莱布尼茨公式",
       "chapter": "第3章 一元积分",
       "freq": 2,
-      "brief": "先求一个原函数F(x)，再算 F(b) - F(a)",
+      "brief": "口诀：牛莱公式两步走，先找原函数F(x)，再算F(b)减F(a)",
       "body": "<div class=\"req\"><b>考纲要求：</b>熟练应用牛顿—莱布尼茨公式计算定积分。</div><div class=\"formula-box\">\\[\\int_a^b f(x)\\,dx=F(x)\\Big|_a^b=F(b)-F(a),\\quad F'(x)=f(x)\\]</div><ul class=\"notes\"><li>分段函数或含绝对值的定积分，必须按分段点/零点拆开区间分别积分。</li></ul>",
       "pitfall": "直接对含无界间断点（瑕点）的积分套用牛顿-莱布尼茨公式！例如 \\(\\int_{-1}^1\\frac{1}{x^2}dx\\) 在 \\(x=0\\) 无定义，是发散的广义积分，绝不能算成 \\(-2\\)！",
       "example": "<div class=\"ex-q\">例：计算 \\(\\int_0^2 |x-1|\\,dx\\)。</div><details><summary>查看解析</summary><div class=\"ex-a\">按 \\(x=1\\) 拆分：\\(\\int_0^1(1-x)dx+\\int_1^2(x-1)dx=\\frac12+\\frac12=1\\)。</div></details>",
@@ -2658,7 +2774,7 @@ const INITIAL = {
       "title": "3.11 广义积分（无穷限与无界瑕积分）",
       "chapter": "第3章 一元积分",
       "freq": 2,
-      "brief": "写成极限再算；熟记p积分收敛口诀（大p小q）",
+      "brief": "口诀：广义积分先改极限，p积分记大p小q判敛散",
       "body": "<div class=\"req\"><b>考纲要求：</b>掌握两类广义积分的计算与收敛性判别。</div><ul class=\"notes\"><li>无穷限：\\(\\int_a^{+\\infty}f(x)dx=\\lim\\limits_{b\\to+\\infty}\\int_a^b f(x)dx\\)。</li><li><b>黄金结论（大 p 小 q）：</b><br>① 无穷限 \\(\\int_1^{+\\infty}\\dfrac{dx}{x^p}\\)：<b>\\(p>1\\) 收敛</b>，\\(p\\le1\\) 发散；<br>② 瑕积分 \\(\\int_0^1\\dfrac{dx}{x^q}\\)：<b>\\(q<1\\) 收敛</b>，\\(q\\ge1\\) 发散。</li></ul>",
       "pitfall": "把两个结论记反！记忆法：\\(x\\to\\infty\\) 时分母幂次越大衰减越快（\\(p>1\\)）；\\(x\\to0\\) 时分母幂次越小越温和（\\(q<1\\)）。",
       "example": "<div class=\"ex-q\">例：计算 \\(\\int_0^{+\\infty} e^{-2x}\\,dx\\)。</div><details><summary>查看解析</summary><div class=\"ex-a\">\\(\\lim\\limits_{b\\to+\\infty}\\left[-\\frac12 e^{-2x}\\right]_0^b=\\lim\\limits_{b\\to+\\infty}\\left(-\\frac12 e^{-2b}+\\frac12\\right)=\\dfrac12\\)（收敛）。</div></details>",
@@ -2688,7 +2804,7 @@ const INITIAL = {
       "title": "4.1 级数收敛概念、性质与必要条件",
       "chapter": "第4章 无穷级数",
       "freq": 2,
-      "brief": "通项不趋0必发散；加减有限项不改敛散性",
+      "brief": "口诀：通项不趋零必发散，增减有限项绝不改敛散性",
       "body": "<div class=\"req\"><b>考纲要求：</b>理解级数收敛定义与性质，熟练用必要条件秒杀发散级数。</div><ul class=\"notes\"><li><b>必要条件：</b>\\(\\sum u_n\\) 收敛 \\(\\implies \\lim\\limits_{n\\to\\infty}u_n=0\\)。逆否命题：<b>若 \\(\\lim u_n\\ne0\\)，必发散</b>。</li><li>性质：去掉/增加有限项不改变敛散性；收敛 ± 发散 = 发散；收敛 ± 收敛 = 收敛。</li></ul>",
       "pitfall": "误以为 \\(\\lim u_n=0\\) 就能推出收敛！反例：调和级数 \\(\\sum\\frac1n\\) 通项趋于 0 但发散。",
       "example": "<div class=\"ex-q\">例：判断 \\(\\sum_{n=1}^\\infty \\dfrac{n}{2n+1}\\) 的敛散性。</div><details><summary>查看解析</summary><div class=\"ex-a\">\\(\\lim\\limits_{n\\to\\infty}\\dfrac{n}{2n+1}=\\dfrac12\\ne0\\)，由必要条件知级数<b>发散</b>。</div></details>",
@@ -2708,7 +2824,7 @@ const INITIAL = {
       "title": "4.3 比值审敛法（达朗贝尔判别法）",
       "chapter": "第4章 无穷级数",
       "freq": 2,
-      "brief": "含 n!、a^n 优先用比值法：ρ<1收敛，ρ>1发散",
+      "brief": "口诀：见阶乘n!与幂a^n先上比值法，ρ小于1敛、大于1散",
       "body": "<div class=\"req\"><b>考纲要求：</b>熟练用比值审敛法判别含阶乘、指数的正项级数。</div><div class=\"formula-box\">设 \\(\\rho=\\lim\\limits_{n\\to\\infty}\\dfrac{u_{n+1}}{u_n}\\)：\\(\\rho<1\\) 收敛；\\(\\rho>1\\)（含 \\(+\\infty\\)）发散；\\(\\rho=1\\) 失效。</div>",
       "pitfall": "算出 \\(\\rho=1\\) 就错答“发散”——\\(\\rho=1\\) 时比值法失效，必须改用比较法或必要条件！",
       "example": "<div class=\"ex-q\">例：判别 \\(\\sum_{n=1}^\\infty\\dfrac{2^n}{n!}\\) 的敛散性。</div><details><summary>查看解析</summary><div class=\"ex-a\">\\(\\lim\\limits_{n\\to\\infty}\\dfrac{u_{n+1}}{u_n}=\\lim\\limits_{n\\to\\infty}\\dfrac{2^{n+1}/(n+1)!}{2^n/n!}=\\lim\\limits_{n\\to\\infty}\\dfrac{2}{n+1}=0<1\\)，故<b>收敛</b>。</div></details>",
@@ -2718,7 +2834,7 @@ const INITIAL = {
       "title": "4.4 交错级数、绝对收敛与条件收敛",
       "chapter": "第4章 无穷级数",
       "freq": 2,
-      "brief": "先加绝对值判绝对收敛；再看递减趋0判条件收敛",
+      "brief": "口诀：交错级数先套绝对值，敛则绝对敛，再看递减趋零判条件",
       "body": "<div class=\"req\"><b>考纲要求：</b>掌握莱布尼茨判别法，能准确区分绝对收敛与条件收敛。</div><ul class=\"notes\"><li><b>莱布尼茨判别法：</b>\\(\\sum(-1)^{n-1}u_n\\ (u_n>0)\\) 若满足 ① \\(u_n\\ge u_{n+1}\\) 单调递减；② \\(\\lim u_n=0\\)，则收敛。</li><li><b>判别流程：</b>先判 \\(\\sum|u_n|\\) → 若收敛，直接得<b>绝对收敛</b>；若发散，再用莱布尼茨判原级数 → 收敛则<b>条件收敛</b>，否则发散。</li></ul>",
       "pitfall": "判断 \\(\\sum\\frac{(-1)^n}{n^p}\\) 时记混范围：\\(p>1\\) 绝对收敛，\\(0<p\\le1\\) 条件收敛，\\(p\\le0\\) 发散。",
       "example": "<div class=\"ex-q\">例：判断 \\(\\sum_{n=1}^\\infty\\dfrac{(-1)^{n-1}}{\\sqrt{n}}\\) 的敛散性。</div><details><summary>查看解析</summary><div class=\"ex-a\">加绝对值 \\(\\sum\\frac{1}{n^{1/2}}\\) 发散（\\(p=\\frac12\\le1\\)）；但 \\(\\frac{1}{\\sqrt{n}}\\) 单调递减且趋于 0，由莱布尼茨知原级数收敛，故为<b>条件收敛</b>。</div></details>",
@@ -2738,7 +2854,7 @@ const INITIAL = {
       "title": "4.6 幂级数逐项求导、逐项积分求和函数",
       "chapter": "第4章 无穷级数",
       "freq": 1,
-      "brief": "逐项求导/积分R不变；以 1/(1-x)=∑x^n 为核心桥梁",
+      "brief": "口诀：逐项求导积分R不变，紧抱1/(1−x)=∑x^n当桥梁",
       "body": "<div class=\"req\"><b>考纲要求：</b>掌握幂级数在收敛区间内逐项求导、逐项积分的性质，会求简单和函数。</div><ul class=\"notes\"><li>系数在分子（如 \\(\\sum n x^{n-1}\\)）→ 先积分再求导，或直接认出 \\(\\left(\\frac{1}{1-x}\\right)'=\\frac{1}{(1-x)^2}\\)。</li><li>系数在分母（如 \\(\\sum\\frac{x^n}{n}\\)）→ 先求导化为几何级数求和，再积分（别忘用 \\(S(0)\\) 定常数）。</li></ul>",
       "pitfall": "先求导再积分还原和函数时，忘了写收敛域，或者积分下限没选好漏算常数项。",
       "example": "<div class=\"ex-q\">例：求 \\(S(x)=\\sum_{n=1}^\\infty n x^{n-1}\\ (|x|<1)\\) 的和函数。</div><details><summary>查看解析</summary><div class=\"ex-a\">\\(S(x)=\\left(\\sum_{n=0}^\\infty x^n\\right)'=\\left(\\dfrac{1}{1-x}\\right)'=\\dfrac{1}{(1-x)^2}\\ (-1<x<1)\\)。</div></details>",
@@ -2748,7 +2864,7 @@ const INITIAL = {
       "title": "4.7 麦克劳林级数与间接展开",
       "chapter": "第4章 无穷级数",
       "freq": 2,
-      "brief": "背熟5大展开式及其收敛域；通过代换/裂项间接展开",
+      "brief": "口诀：五大麦氏展开式背到滚瓜烂熟，代换裂项间接秒展开",
       "body": "<div class=\"req\"><b>考纲要求：</b>熟记五大初等函数的麦克劳林展开式与收敛区间，会做间接展开。</div><div class=\"formula-box\">\\[\\begin{aligned}e^x&=\\sum_{n=0}^\\infty\\frac{x^n}{n!}\\ (-\\infty,+\\infty), & \\frac{1}{1-x}&=\\sum_{n=0}^\\infty x^n\\ (-1,1)\\\\\\sin x&=\\sum_{n=0}^\\infty\\frac{(-1)^n x^{2n+1}}{(2n+1)!}\\ (-\\infty,+\\infty), & \\cos x&=\\sum_{n=0}^\\infty\\frac{(-1)^n x^{2n}}{(2n)!}\\ (-\\infty,+\\infty)\\\\\\ln(1+x)&=\\sum_{n=1}^\\infty\\frac{(-1)^{n-1}x^n}{n}\\ (-1,1]\\end{aligned}\\]</div>",
       "pitfall": "展开 \\(\\frac{1}{2-x}\\) 时忘了先提 2 化为 \\(\\frac12\\cdot\\frac{1}{1-x/2}\\)，且忘了同步写收敛区间 \\(|x/2|<1\\Rightarrow (-2,2)\\)。",
       "example": "<div class=\"ex-q\">例：将 \\(f(x)=\\dfrac{1}{1+2x}\\) 展开为 \\(x\\) 的幂级数并写收敛区间。</div><details><summary>查看解析</summary><div class=\"ex-a\">套 \\(\\frac{1}{1-u}=\\sum u^n\\)，令 \\(u=-2x\\)：\\(f(x)=\\sum_{n=0}^\\infty (-2)^n x^n\\)，要求 \\(|-2x|<1\\)，即 \\(x\\in(-\\frac12,\\frac12)\\)。</div></details>",
@@ -2758,7 +2874,7 @@ const INITIAL = {
       "title": "5.1 微分方程基本概念与可分离变量方程",
       "chapter": "第5章 微分方程",
       "freq": 2,
-      "brief": "阶=最高导数阶；分离为 g(y)dy=f(x)dx 两边积分",
+      "brief": "口诀：阶看最高导数阶，分离成g(y)dy=f(x)dx两边同时积",
       "body": "<div class=\"req\"><b>考纲要求：</b>理解阶、通解、特解概念，熟练解可分离变量方程。</div><ul class=\"notes\"><li>通解中独立任意常数的个数等于方程的阶数；代入初值条件定常数即得特解。</li><li>形如 \\(\\dfrac{dy}{dx}=f(x)g(y)\\)：化为 \\(\\dfrac{dy}{g(y)}=f(x)dx\\)，两边积分。</li></ul>",
       "pitfall": "两边积分出现 \\(\\ln|y|=\\ln|x|+C\\) 时，化简常写成 \\(y=Cx\\)（记把 \\(\\pm e^C\\) 吸收为新常数 \\(C\\)）；注意检查是否漏掉 \\(g(y)=0\\) 的特解。",
       "example": "<div class=\"ex-q\">例：求 \\(y'=2xy\\) 满足 \\(y(0)=3\\) 的特解。</div><details><summary>查看解析</summary><div class=\"ex-a\">分离变量 \\(\\frac{dy}{y}=2x\\,dx\\Rightarrow \\ln|y|=x^2+C_1\\Rightarrow y=Ce^{x^2}\\)。代入 \\(y(0)=3\\) 得 \\(C=3\\)，特解 \\(y=3e^{x^2}\\)。</div></details>",
@@ -2768,7 +2884,7 @@ const INITIAL = {
       "title": "5.2 齐次微分方程",
       "chapter": "第5章 微分方程",
       "freq": 1,
-      "brief": "识别 y/x 结构；令 u=y/x → y'=u+xu' 化可分离",
+      "brief": "口诀：齐次盯紧y/x结构，令u=y/x化成可分离变量",
       "body": "<div class=\"req\"><b>考纲要求：</b>掌握一阶齐次方程 \\(y'=f\\left(\\frac yx\\right)\\) 的标准代换解法。</div><ul class=\"notes\"><li>令 \\(u=\\dfrac yx\\)，则 \\(y=ux,\\ \\dfrac{dy}{dx}=u+x\\dfrac{du}{dx}\\)，代入化为 \\(\\dfrac{du}{f(u)-u}=\\dfrac{dx}{x}\\)，分离求解后把 \\(u\\) 换回 \\(\\dfrac yx\\)。</li></ul>",
       "pitfall": "代换时误把 \\(y'\\) 写成 \\(u'\\) 而漏了乘积求导 \\(u+xu'\\)；或算完忘记把 \\(u\\) 换回 \\(y/x\\)。",
       "example": "<div class=\"ex-q\">例：求解 \\(x y'=y+x\\)。</div><details><summary>查看解析</summary><div class=\"ex-a\">化为 \\(y'=\\frac yx+1\\)。令 \\(u=\\frac yx\\)，得 \\(u+xu'=u+1\\Rightarrow du=\\frac{dx}{x}\\Rightarrow u=\\ln|x|+C\\)，即 \\(y=x(\\ln|x|+C)\\)。</div></details>",
@@ -2798,7 +2914,7 @@ const INITIAL = {
       "title": "5.5 二阶常系数非齐次方程（待定系数法）",
       "chapter": "第5章 微分方程",
       "freq": 2,
-      "brief": "通解 = 齐次通解 Y + 特解 y*；遇特征根必乘 x^k",
+      "brief": "口诀：通解等于齐通加特解，右端撞特征根必乘x^k",
       "body": "<div class=\"req\"><b>考纲要求：</b>掌握两类非齐次自由项的待定系数特解法（计算题高频）。</div><ul class=\"notes\"><li><b>类型一：</b>\\(f(x)=P_m(x)e^{\\lambda x}\\)，设 \\(y^*=x^k Q_m(x)e^{\\lambda x}\\)（\\(\\lambda\\) 非特征根 \\(k=0\\)，单根 \\(k=1\\)，重根 \\(k=2\\)）。</li><li><b>类型二：</b>\\(f(x)=e^{\\lambda x}[P_l\\cos\\omega x+P_n\\sin\\omega x]\\)，设 \\(y^*=x^k e^{\\lambda x}[R_m\\cos\\omega x+S_m\\sin\\omega x]\\)（\\(\\lambda\\pm i\\omega\\) 非特征根 \\(k=0\\)，是特征根 \\(k=1\\)）。</li></ul>",
       "pitfall": "设特解时忘了先解齐次特征根检查重合次数 \\(k\\)！导致代入后系数全消为 0 解不出来。",
       "example": "<div class=\"ex-q\">例：求 \\(y''-y=e^x\\) 的通解。</div><details><summary>查看解析</summary><div class=\"ex-a\">齐次特征根 \\(r=\\pm1\\)，\\(Y=C_1e^x+C_2e^{-x}\\)。自由项 \\(\\lambda=1\\) 是单特征根（\\(k=1\\)），设 \\(y^*=Axe^x\\)，代入得 \\(2Ae^x=e^x\\Rightarrow A=\\frac12\\)。通解 \\(y=C_1e^x+C_2e^{-x}+\\frac12 xe^x\\)。</div></details>",
@@ -2808,7 +2924,7 @@ const INITIAL = {
       "title": "6.1 向量概念、模、方向余弦与投影",
       "chapter": "第6章 空间几何",
       "freq": 1,
-      "brief": "模=平方和开根；方向余弦平方和=1；投影=a·b/|b|",
+      "brief": "口诀：模是平方和开根，方向余弦平方和为1，投影点积除被投模",
       "body": "<div class=\"req\"><b>考纲要求：</b>会求向量的模、单位向量、方向余弦及投影。</div><ul class=\"notes\"><li>\\(\\boldsymbol a=(a_x,a_y,a_z)\\)，模 \\(|\\boldsymbol a|=\\sqrt{a_x^2+a_y^2+a_z^2}\\)；单位向量 \\(\\boldsymbol a^0=\\dfrac{\\boldsymbol a}{|\\boldsymbol a|}\\)。</li><li>方向余弦即单位向量的三个坐标，满足 \\(\\cos^2\\alpha+\\cos^2\\beta+\\cos^2\\gamma=1\\)。</li><li>\\(\\boldsymbol a\\) 在 \\(\\boldsymbol b\\) 上的投影：\\(\\text{Prj}_{\\boldsymbol b}\\boldsymbol a=\\dfrac{\\boldsymbol a\\cdot\\boldsymbol b}{|\\boldsymbol b|}\\)。</li></ul>",
       "pitfall": "把“向量在轴上的投影”（是个可正可负的<b>数</b>）和“投影向量”弄混。",
       "example": "<div class=\"ex-q\">例：求向量 \\(\\boldsymbol a=(1,-2,2)\\) 的模与方向余弦。</div><details><summary>查看解析</summary><div class=\"ex-a\">\\(|\\boldsymbol a|=\\sqrt{1+4+4}=3\\)；方向余弦为 \\((\\frac13, -\\frac23, \\frac23)\\)。</div></details>",
@@ -2818,7 +2934,7 @@ const INITIAL = {
       "title": "6.2 数量积、向量积与平行/垂直判别",
       "chapter": "第6章 空间几何",
       "freq": 2,
-      "brief": "点积=0判垂直；叉积=0（成比例）判平行；叉积得公垂向量",
+      "brief": "口诀：点积为零判垂直，叉积为零判平行，叉积顺手得公垂向量",
       "body": "<div class=\"req\"><b>考纲要求：</b>熟练计算点积与叉积，掌握垂直、平行与夹角公式。</div><div class=\"formula-box\">\\[\\boldsymbol a\\cdot\\boldsymbol b=a_xb_x+a_yb_y+a_zb_z=|\\boldsymbol a||\\boldsymbol b|\\cos\\theta\\]\\[\\boldsymbol a\\times\\boldsymbol b=\\begin{vmatrix}\\boldsymbol i&\\boldsymbol j&\\boldsymbol k\\\\a_x&a_y&a_z\\\\b_x&b_y&b_z\\end{vmatrix},\\quad |\\boldsymbol a\\times\\boldsymbol b|=|\\boldsymbol a||\\boldsymbol b|\\sin\\theta\\]</div><ul class=\"notes\"><li>垂直 \\(\\iff \\boldsymbol a\\cdot\\boldsymbol b=0\\)；平行 \\(\\iff \\dfrac{a_x}{b_x}=\\dfrac{a_y}{b_y}=\\dfrac{a_z}{b_z}\\)。</li><li>几何意义：\\(|\\boldsymbol a\\times\\boldsymbol b|\\) 是两向量张成的平行四边形面积，\\(\\frac12|\\boldsymbol a\\times\\boldsymbol b|\\) 是三角形面积。</li></ul>",
       "pitfall": "展开三阶行列式求叉积时，第二项 \\(\\boldsymbol j\\) 前面<b>必须带负号</b>！",
       "example": "<div class=\"ex-q\">例：求同时垂直于 \\(\\boldsymbol a=(1,1,0)\\) 与 \\(\\boldsymbol b=(0,1,1)\\) 的一个非零向量。</div><details><summary>查看解析</summary><div class=\"ex-a\">直接求叉积 \\(\\boldsymbol a\\times\\boldsymbol b=(1\\cdot1-0, -(1\\cdot1-0), 1\\cdot1-0)=(1,-1,1)\\)。</div></details>",
@@ -2828,7 +2944,7 @@ const INITIAL = {
       "title": "6.3 平面方程、两平面关系与点到平面距离",
       "chapter": "第6章 空间几何",
       "freq": 2,
-      "brief": "一点+法向量写点法式；一般式系数即法向量",
+      "brief": "口诀：一点加法向量写点法式，一般式xyz系数直接是法向量",
       "body": "<div class=\"req\"><b>考纲要求：</b>会求平面方程，判定两平面平行/垂直，计算点到平面距离。</div><ul class=\"notes\"><li>点法式：过 \\((x_0,y_0,z_0)\\)、法向量 \\(\\boldsymbol n=(A,B,C)\\) → \\(A(x-x_0)+B(y-y_0)+C(z-z_0)=0\\)。</li><li>一般式 \\(Ax+By+Cz+D=0\\) 中缺哪个变量就平行于哪条轴（如缺 \\(z\\) 平行于 \\(z\\) 轴），\\(D=0\\) 过原点。</li><li>点 \\((x_1,y_1,z_1)\\) 到平面距离：\\(d=\\dfrac{|Ax_1+By_1+Cz_1+D|}{\\sqrt{A^2+B^2+C^2}}\\)。</li></ul>",
       "pitfall": "求两平行平面距离时，忘了先把两方程的 \\(A,B,C\\) 系数化为相同，直接套 \\(|D_1-D_2|/\\sqrt{A^2+B^2+C^2}\\)。",
       "example": "<div class=\"ex-q\">例：求过点 \\((1,2,-1)\\) 且平行于平面 \\(2x-y+3z-5=0\\) 的平面方程。</div><details><summary>查看解析</summary><div class=\"ex-a\">法向量相同 \\(\\boldsymbol n=(2,-1,3)\\)：\\(2(x-1)-(y-2)+3(z+1)=0\\Rightarrow 2x-y+3z+3=0\\)。</div></details>",
@@ -2838,7 +2954,7 @@ const INITIAL = {
       "title": "6.4 空间直线方程及线线、线面位置关系",
       "chapter": "第6章 空间几何",
       "freq": 2,
-      "brief": "点向式/参数式；线面平行看 s·n=0，线面垂直看 s∥n",
+      "brief": "口诀：线面平行s·n=0，线面垂直s∥n，方向法向关系别反背",
       "body": "<div class=\"req\"><b>考纲要求：</b>会求点向式、参数式直线方程，熟练判别线线与线面位置关系。</div><ul class=\"notes\"><li>点向式：\\(\\dfrac{x-x_0}{m}=\\dfrac{y-y_0}{n}=\\dfrac{z-z_0}{p}\\)；参数式：\\(x=x_0+mt,\\ y=y_0+nt,\\ z=z_0+pt\\)。</li><li>一般式（两平面交线）化点向式：方向向量 \\(\\boldsymbol s=\\boldsymbol n_1\\times\\boldsymbol n_2\\)，再任找一交点。</li><li><b>线面关系（极易反！）：</b>直线方向 \\(\\boldsymbol s\\)、平面法向 \\(\\boldsymbol n\\)：<br>① 线面平行 \\(\\iff \\boldsymbol s\\perp\\boldsymbol n\\ (\\boldsymbol s\\cdot\\boldsymbol n=0)\\)；<br>② 线面垂直 \\(\\iff \\boldsymbol s\\parallel\\boldsymbol n\\)（分量成比例）。</li></ul>",
       "pitfall": "线面关系和线线关系弄反！因为平面用的是<b>法向量</b>（垂直于平面），所以线面平行反而要 \\(\\boldsymbol s\\cdot\\boldsymbol n=0\\)！",
       "example": "<div class=\"ex-q\">例：求过点 \\((1,0,-2)\\) 且垂直于平面 \\(3x-y+2z=7\\) 的直线方程。</div><details><summary>查看解析</summary><div class=\"ex-a\">线面垂直 ⇒ 直线方向向量取平面法向量 \\(\\boldsymbol s=(3,-1,2)\\)，方程为 \\(\\dfrac{x-1}{3}=\\dfrac{y}{-1}=\\dfrac{z+2}{2}\\)。</div></details>",
@@ -2878,7 +2994,7 @@ const INITIAL = {
       "title": "1.4 词义/句义猜测题",
       "chapter": "阅读理解",
       "freq": 2,
-      "brief": "找上下文定义、同反义对比、举例与因果线索，代回检验",
+      "brief": "口诀：生词不猜靠上下文，定义对比举例因果，代回原句验通顺",
       "body": "<div class=\"req\"><b>常见题干：</b>The underlined word \"...\" in Paragraph X is closest in meaning to ___.</div><ul class=\"notes\"><li>五大猜词线索：① 标点解释（破折号/括号/同位语）；② 对比转折（unlike/while/however/instead）；③ 并列同义（and/or/as well as）；④ 举例（such as/for instance）；⑤ 词根词缀（un-/dis-/re-/-less）。</li><li>熟词僻义题：<b>千万别选最熟悉的日常义</b>，必须把选项代入原句看语境通不通。</li></ul>",
       "pitfall": "看到认识的词（如 address、novel、company）直接凭第一印象选“地址/小说/公司”，忽略了它在语境中的“解决/新颖的/陪伴”含义。",
       "example": "<div class=\"ex-q\">例：Unlike his <u>gregarious</u> sister who loves parties, Tom prefers staying alone. 猜测 gregarious 词义。</div><details><summary>查看解析</summary><div class=\"ex-a\">Unlike 表反义对比，与 prefers staying alone 相反且 love parties，故意为 <b>sociable（爱交际的）</b>。</div></details>",
@@ -2888,7 +3004,7 @@ const INITIAL = {
       "title": "1.5 观点态度题",
       "chapter": "阅读理解",
       "freq": 2,
-      "brief": "抓形容词/副词/情态动词色彩；区分作者态度与他人观点",
+      "brief": "口诀：态度盯紧形容副词，分清作者与他人口吻，极端词多是坑",
       "body": "<div class=\"req\"><b>常见题干：</b>What is the author's attitude towards...? / The tone of the passage is ___.</div><ul class=\"notes\"><li>必背态度词：<br>① 正面：<b>positive, supportive, favorable, approving, optimistic</b>；<br>② 负面：<b>negative, critical, doubtful, skeptical, concerned, disapproving</b>；<br>③ 中立：<b>objective, neutral, impartial</b>。</li><li>常见陪跑干扰词（极少为正确答案）：indifferent（漠不关心）、biased（有偏见的）、subjective（主观的）、puzzled（困惑的）。</li></ul>",
       "pitfall": "把文章里引用的“某专家观点”当成了“作者本人态度”！看清作者有没有在后面用 However 反转。",
       "example": "<div class=\"ex-q\">技巧：若文章先列举优点，再用 However/Unfortunately 大篇幅谈弊端，作者态度多为 critical / concerned / skeptical。</div><details><summary>查看示范</summary><div class=\"ex-a\">若文章正反两面均等陈述且无感情褒贬词（多为科普说明文），答案通常选 <b>objective（客观的）</b>。</div></details>",
@@ -2958,7 +3074,7 @@ const INITIAL = {
       "title": "3.3 英译汉：长句拆分与汉语重组",
       "chapter": "翻译",
       "freq": 2,
-      "brief": "找主干（谁做什么）→ 拆定状从句 → 按汉语习惯顺译",
+      "brief": "口诀：先抓主干谁干啥，再拆定状各从句，按汉语顺手重组",
       "body": "<div class=\"req\"><b>题型说明：</b>短文中划线 5 句，每题 3 分共 15 分，侧重理解准确与汉语通顺。</div><ul class=\"notes\"><li><b>三步法：</b>① 找谓语动词定主谓宾主干；② 把介词短语、定语从句、状语从句切分出来；③ 按汉语“时间/条件/原因在前，结果/主干在后”重组。</li><li>定语从句：短的前置译为“……的”，长的拆成独立分句顺译。</li><li>英语被动（is considered / is made by）常转为汉语主动或“被/由/人们认为”。</li></ul>",
       "pitfall": "逐词硬译成“翻译腔”，或把长的后置定语全塞在名词前面导致句子不通顺；遇到生词切忌留空，结合上下文推意。",
       "example": "<div class=\"ex-q\">例：The book that I bought yesterday is very useful for students who are preparing for the exam.</div><details><summary>查看参考译文</summary><div class=\"ex-a\">我昨天买的那本书对正在备考的学生非常有用。（前一个定语短前置，后一个定语可前置或拆句）。</div></details>",
@@ -2988,7 +3104,7 @@ const INITIAL = {
       "title": "4.3 应用文格式（书信与通知）",
       "chapter": "写作",
       "freq": 2,
-      "brief": "书信称呼+目的+正文+祝愿落款；通知写清时间地点事项",
+      "brief": "口诀：书信称呼目的加祝愿，通知时间地点事写全，格式不丢印象分",
       "body": "<div class=\"req\"><b>常考体裁：</b>邀请信、感谢信、道歉信、建议信、求职信、投诉信、校园活动通知。</div><ul class=\"notes\"><li><b>书信标准格式：</b><br>称呼：Dear Sir/Madam, / Dear Professor Li,<br>开头：I am writing to invite you to... / express my sincere gratitude for... / offer some practical suggestions on...<br>结尾：I would appreciate it if you could... / I am looking forward to your early reply.<br>落款：Yours sincerely, Li Hua（右下或左下对齐）。</li><li><b>通知标准格式：</b>居中标题 <b>Notice</b>；正文必须交代<b>活动名称、时间、地点、参加对象、报名方式/注意事项</b>；落款主办方（如 Student Union）与日期。</li></ul>",
       "pitfall": "① 书信忘了写称呼或落款直接扣格式分；② 题干规定署名 Li Hua 却写了自己的真实姓名（违规！）或漏写活动时间地点。",
       "example": "<div class=\"ex-q\">道歉信万能开头：<i>I am writing to express my sincere apology for failing to attend ... due to an unexpected event.</i></div><details><summary>查看建议信万能句</summary><div class=\"ex-a\"><i>First of all, it would be a good idea if you could... Besides, I strongly recommend that you (should)...</i></div></details>",
@@ -3008,7 +3124,7 @@ const INITIAL = {
       "title": "5.2 被动语态",
       "chapter": "核心语法",
       "freq": 2,
-      "brief": "be + 过去分词；不及物动词（happen/appear/rise）无被动",
+      "brief": "口诀：be加过去分词表被动，happen appear rise不及物无被动",
       "body": "<div class=\"req\"><b>考查方式：</b>完形填空的动词形式、汉译英无主语句、英译汉主被动转换。</div><ul class=\"notes\"><li>基本构成：<b>be + done</b>（be 随时态变化：is done / was done / will be done / has been done / is being done）。</li><li><b>严禁加被动的常见词：</b>happen, occur, take place, appear, disappear, belong to, consist of, rise, break out。</li></ul>",
       "pitfall": "写出 <i>was happened / is belonged to</i> 等中式英语错句，是翻译与写作高频扣分点。",
       "example": "<div class=\"ex-q\">例：这座新图书馆明年将建成。</div><details><summary>查看译文</summary><div class=\"ex-a\">The new library <b>will be completed</b> next year.</div></details>",
@@ -3028,7 +3144,7 @@ const INITIAL = {
       "title": "5.4 情态动词与虚拟语气",
       "chapter": "核心语法",
       "freq": 2,
-      "brief": "与现在相反 did/were；与过去相反 had done；建议命令用 (should) do",
+      "brief": "口诀：虚拟现用did were，过去had done，建议命令should可省",
       "body": "<div class=\"req\"><b>高频考点：</b>if 条件虚拟、suggest 类从句虚拟、情态动词表推测（must have done / should have done）。</div><ul class=\"notes\"><li><b>if 虚拟三公式：</b><br>① 与现在相反：If + did/were, 主语 + would/could + do；<br>② 与过去相反：If + had done, 主语 + would/could + have done；<br>③ 与将来相反：If + did / should do / were to do, 主语 + would + do。</li><li><b>“一坚持二命令三建议四要求”：</b>insist, order/command, suggest/advise/recommend, require/demand/request/propose 后的宾语从句用 <b>(should) + 动词原形</b>。</li><li><b>情态动词+have done：</b>should have done（本该做却没做）；needn't have done（本不必做却做了）。</li></ul>",
       "pitfall": "suggest 表“暗示、表明”时不用虚拟（如 <i>His smile suggested that he was happy</i>）；只有表“建议”时才用 (should) do。",
       "example": "<div class=\"ex-q\">例：如果我早点出发，我就不会错过火车了。</div><details><summary>查看译文</summary><div class=\"ex-a\">If I <b>had set off</b> earlier, I <b>would not have missed</b> the train.（与过去事实相反）。</div></details>",
@@ -3038,7 +3154,7 @@ const INITIAL = {
       "title": "5.5 定语从句",
       "chapter": "核心语法",
       "freq": 2,
-      "brief": "先看从句缺不缺主/宾：缺用关系代词，不缺用关系副词",
+      "brief": "口诀：定从先看缺不缺主宾，缺用代词which that，不缺用副词where when",
       "body": "<div class=\"req\"><b>核心考点：</b>关系代词与关系副词辨析、非限制性定语从句（, which）。</div><ul class=\"notes\"><li><b>关系代词（在从句中作主/宾/定）：</b>who, whom, whose, which, that。</li><li><b>关系副词（在从句中作状语，= 介词+which）：</b>when, where, why。</li><li><b>严禁用 that 的两大场合：</b>① 逗号后的非限制性定语从句；② 介词后面（如 in which, for whom）。</li></ul>",
       "pitfall": "看到先行词是地点（如 the factory）就无脑选 where！必须看从句缺什么：<i>the factory <b>that/which</b> we visited</i>（缺宾语）vs <i>the factory <b>where</b> we worked</i>（不缺成分，缺地点状语）。",
       "example": "<div class=\"ex-q\">例：He failed the exam, ___ made his parents disappointed.</div><details><summary>查看解析</summary><div class=\"ex-a\">逗号隔开且指代前面整件事，填 <b>which</b>（绝不能用 that）。</div></details>",
@@ -3048,7 +3164,7 @@ const INITIAL = {
       "title": "5.6 名词性从句（主/宾/表/同位语从句）",
       "chapter": "核心语法",
       "freq": 2,
-      "brief": "what在从句中作成分；that只连接不作成分；从句用陈述语序",
+      "brief": "口诀：what从句当成分，that只连不占位，所有从句陈述语序",
       "body": "<div class=\"req\"><b>高频辨析：</b>that vs what、whether vs if、同位语从句 vs 定语从句。</div><ul class=\"notes\"><li><b>that vs what：</b>从句成分完整且不缺词义用 <b>that</b>（宾语从句可省，主语/表语/同位语从句不可省）；从句缺主/宾/表且意为“……的东西/事情”用 <b>what</b>。</li><li><b>whether vs if：</b>介词后、主语从句句首、与 or not 直接连用时只能用 <b>whether</b>。</li><li><b>所有名词性从句一律用陈述语序</b>（主语在谓语前）。</li></ul>",
       "pitfall": "宾语从句误用疑问语序（如误写 <i>I don't know where does he live</i>，正确为 <i>where he lives</i>）。",
       "example": "<div class=\"ex-q\">例：___ we need now is more practice.</div><details><summary>查看解析</summary><div class=\"ex-a\">主语从句中 need 缺宾语，意为“我们现在所需要的东西”，填 <b>What</b>。</div></details>",
@@ -3058,7 +3174,7 @@ const INITIAL = {
       "title": "5.7 状语从句",
       "chapter": "核心语法",
       "freq": 2,
-      "brief": "时间/条件主将从现；although不与but连用；辨析逻辑连词",
+      "brief": "口诀：时间条件主将从现，although不配but，逻辑连词看前后",
       "body": "<div class=\"req\"><b>考查重点：</b>完形与翻译中的逻辑连词选择及“主将从现”时态配合。</div><ul class=\"notes\"><li>时间：when, while, as soon as, until, since；条件：if, unless（=if not）, as long as（只要）。</li><li>让步：although / though / even though / even if（<b>不能与 but 同时出现</b>）；原因：because / since / as。</li><li>目的：so that / in order that；结果：so + adj./adv. + that / such + n. + that。</li><li><b>主将从现：</b>时间、条件状语从句中用一般现在时代替一般将来时。</li></ul>",
       "pitfall": "受汉语“虽然……但是……”影响，同时写出 <i>Although ..., but ...</i> 或 <i>Because ..., so ...</i>！英文二者只能留其一。",
       "example": "<div class=\"ex-q\">例：除非下雨，否则我们明天去爬山。</div><details><summary>查看译文</summary><div class=\"ex-a\">We will go climbing tomorrow <b>unless it rains</b>.（主句将来，unless 从句一般现在）。</div></details>",
@@ -3068,7 +3184,7 @@ const INITIAL = {
       "title": "5.8 倒装、强调、主谓一致与比较结构",
       "chapter": "核心语法",
       "freq": 2,
-      "brief": "否定词/Only+状语置句首部分倒装；强调句去掉框架仍完整",
+      "brief": "口诀：否定Only置句首必部分倒装，强调去掉it is that仍完整",
       "body": "<div class=\"req\"><b>加分语法：</b>汉译英与作文提分利器，也是完形高频陷阱。</div><ul class=\"notes\"><li><b>部分倒装（助动词/情态动词提前）：</b>否定词（never, seldom, hardly, little, not only, not until）或 <b>Only + 状语</b> 位于句首时触发。</li><li><b>强调句：</b>It is/was + 被强调部分 + that/who + 其余部分（检验法：删去 It is/was 和 that/who 后句子仍完整）。</li><li><b>主谓一致：</b>就远原则（with, together with, as well as, besides 看前面主语）；就近原则（either...or, neither...nor, not only...but also, there be）。</li><li><b>比较级：</b>as + 原级 + as；the + 比较级..., the + 比较级...。</li></ul>",
       "pitfall": "Only 后面修饰的是<b>主语</b>时不倒装（如 <i>Only Tom knows the truth</i>）；只有 Only + 状语才倒装！",
       "example": "<div class=\"ex-q\">例：直到昨晚他才告诉我真相。（用倒装或强调句）</div><details><summary>查看两种高分译法</summary><div class=\"ex-a\">① 倒装：<b>Not until last night did he tell</b> me the truth.<br>② 强调：<b>It was not until last night that</b> he told me the truth.</div></details>",
@@ -3078,7 +3194,7 @@ const INITIAL = {
       "title": "6.1 考场时间分配与做题顺序",
       "chapter": "考场策略",
       "freq": 2,
-      "brief": "阅读60分 + 综合30分 + 翻译30分 + 写作30分（共150分钟）",
+      "brief": "口诀：阅读60综合30，翻译30写作30，150分钟卡表不恋战",
       "body": "<div class=\"req\"><b>官方考试时长：</b>150 分钟，满分 150 分（下午 14:30–17:00，无听力）。</div><ul class=\"notes\"><li><b>推荐节奏：</b>阅读理解 55–60 分钟（4 篇阅读约 40 分 + 七选五 8 分 + 十五选十 10 分）→ 综合测试 25–30 分钟 → 翻译 25–30 分钟 → 写作 30 分钟 → 预留 5 分钟涂卡与核对。</li><li><b>防翻车建议：</b>如果平时容易作文写不完，可以在发卷后先审作文题打草稿，或严格到点切题，绝不在单道阅读/完形题上卡壳超过 2 分钟。</li></ul>",
       "pitfall": "在“十五选十”或“完形填空”上耗时 40 分钟，导致最后 30 分的作文仓促写 60 词草草收场——性价比极低！",
       "example": "<div class=\"ex-q\">分值性价比提醒：阅读 4 篇选择题（40 分）+ 作文（30 分）+ 翻译（30 分）合计 100 分，占全卷三分之二！</div><details><summary>查看考场执行表</summary><div class=\"ex-a\">14:30–15:25 阅读理解；15:25–15:55 综合测试；15:55–16:25 翻译；16:25–16:55 写作；16:55–17:00 复查涂卡与作文语法。</div></details>",
@@ -3088,7 +3204,7 @@ const INITIAL = {
       "title": "6.2 每日与每周高效复习循环",
       "chapter": "考场策略",
       "freq": 1,
-      "brief": "词汇滚动 + 长难句精析 + 限时真题 + 每周作文动笔",
+      "brief": "口诀：天天滚词析长句，周周限时刷真题，每周动笔写一篇",
       "body": "<div class=\"req\"><b>备考节奏：</b>以浙江省教育考试院考纲词汇表与近 10 年真题为核心素材。</div><ul class=\"notes\"><li><b>每日（30–40 min）：</b>高频词滚动背诵（艾宾浩斯复习）+ 2 篇限时阅读（18 分钟内完成并精翻错题段）。</li><li><b>每周（2–3 次）：</b>专项突破（七选五 / 十五选十 / 完形 / 翻译轮换）+ 亲手写 1 篇完整作文并对照范文改写 3 个好句。</li><li><b>考前 1 个月：</b>每周至少 2 套完整真题全真限时模考（14:30–17:00），建立自己的错题错因本。</li></ul>",
       "pitfall": "只背单词不做阅读、只背作文模板不亲手默写——到考场往往拼写全错、提笔忘词。",
       "example": "<div class=\"ex-q\">错题本四类标签：标清错因是 ①生词 ②定位偏 ③语法漏 ④粗心看反，考前一周只刷高频错因！</div><details><summary>查看提分优先级</summary><div class=\"ex-a\">基础薄弱优先抓：阅读细节定位 + 作文三段模板 + 汉译英高频句型；冲 120+ 重点攻：推理题 + 完形上下文 + 十五选十词性。</div></details>",
@@ -3098,7 +3214,7 @@ const INITIAL = {
       "title": "6.3 考场抢分与终审清单",
       "chapter": "考场策略",
       "freq": 1,
-      "brief": "选择不空涂；问答≤10词；翻译先主干；作文留3分钟查语法",
+      "brief": "口诀：选择不空问答十词内，翻译先主干，作文留三分钟查语法",
       "body": "<div class=\"req\"><b>考场最后 5 分钟检查清单：</b>每一条都能稳稳捡回 3–8 分！</div><ul class=\"notes\"><li><b>客观题：</b>核对答题卡题号不错位，选择题不倒扣，绝不留空。</li><li><b>篇章问答：</b>逐题数词数，严格 ≤ 10 词，首字母大写，时态与人称匹配问句。</li><li><b>翻译：</b>不会的生词换同义简单词绕过去，绝不留白；先保主谓宾和时态正确。</li><li><b>作文 3 分钟终审：</b>专查五项硬伤——① 动词三单/过去式；② 名词单复数；③ 冠词 a/an/the；④ 拼写；⑤ 字数是否达标（约 120 词）。</li></ul>",
       "pitfall": "交卷前沉迷改选择题答案（第一直觉往往更准），却没检查作文里随手写错的 <i>he go / informations / becuase</i> 等低级错误。",
       "example": "<div class=\"ex-q\">卷面分提醒：英语主观题（问答+翻译+写作）共 70 分，字迹工整、段落首行缩进/空行清晰、少涂改，天然多拿印象分！</div><details><summary>查看涂改规范</summary><div class=\"ex-a\">写错单词时只需用一条清晰横线划掉，切忌涂成大黑团。</div></details>",
@@ -3118,7 +3234,7 @@ const INITIAL = {
       "title": "2.13 抽象复合函数求导与分段点可导性",
       "chapter": "第2章 一元微分",
       "freq": 2,
-      "brief": "抽象函数记清 f' 位置再二阶求导；分段点必用定义查左右导数",
+      "brief": "口诀：抽象复合记清f'位置再二阶导，分段点可导必用定义查左右",
       "body": "<div class=\"req\"><b>机构押题高频：</b>抽象复合函数一/二阶导数（如 \\(y=f(x^2)+f(e^x)\\)）与分段函数在分段点处可导求参数。</div><ul class=\"notes\"><li><b>抽象二阶导数：</b>设 \\(y=f(u(x))\\)，先算 \\(y'=f'(u)\\cdot u'\\)，再按乘积与链式法则得 \\(y''=f''(u)(u')^2+f'(u)u''\\)。</li><li><b>分段点求导：</b>绝不可直接对两段分别求导再代入！必须先验证连续性，再用导数定义 \\(\\lim\\limits_{x\\to x_0^\\pm}\\dfrac{f(x)-f(x_0)}{x-x_0}\\) 算左右导数。</li></ul>",
       "pitfall": "求 \\(y=f(e^x)\\) 的二阶导数时，错把 \\([f'(e^x)]'\\) 写成 \\(f''(e^x)\\) 而漏乘内层导数 \\(e^x\\)！",
       "example": "<div class=\"ex-q\">例：设 \\(f\\) 二阶可导，\\(y=f(x^2)\\)，求 \\(y''\\)。</div><details><summary>查看解析</summary><div class=\"ex-a\">\\(y'=2x\\,f'(x^2)\\)；再对 \\(x\\) 求导：\\(y''=2f'(x^2)+2x\\cdot f''(x^2)\\cdot 2x=2f'(x^2)+4x^2 f''(x^2)\\)。</div></details>",
@@ -3128,7 +3244,7 @@ const INITIAL = {
       "title": "2.14 方程根的个数与参数范围讨论（综合题）",
       "chapter": "第2章 一元微分",
       "freq": 2,
-      "brief": "参变分离 a=g(x) 画草图；或求极值判与 x 轴交点数",
+      "brief": "口诀：方程根数参变分离a=g(x)画草图，极值定与x轴交点个数",
       "body": "<div class=\"req\"><b>真题综合母题：</b>讨论方程 \\(f(x)=a\\) 或 \\(f(x,a)=0\\) 在指定区间内实根的个数，或求有 2/3 个实根时参数 \\(a\\) 的取值范围。</div><ul class=\"notes\"><li><b>方法一（参变分离法，首选）：</b>把参数 \\(a\\) 单独分离到一边 \\(a=g(x)\\)，研究 \\(g(x)\\) 的单调性、极值与端点/无穷极限，看水平线 \\(y=a\\) 与曲线交点个数。</li><li><b>方法二（直接法）：</b>求 \\(f'(x)=0\\) 找极值点，结合区间端点值符号与零点定理逐段统计实根数。</li></ul>",
       "pitfall": "用参变分离法画 \\(g(x)\\) 草图时，漏算 \\(x\\to\\pm\\infty\\) 或定义域断点的极限趋势，导致参数范围漏掉开闭端点！",
       "example": "<div class=\"ex-q\">例：讨论方程 \\(x^3-3x-a=0\\) 实根的个数。</div><details><summary>查看解析</summary><div class=\"ex-a\">分离为 \\(a=x^3-3x=g(x)\\)。\\(g'(x)=3(x^2-1)\\)，极大值 \\(g(-1)=2\\)，极小值 \\(g(1)=-2\\)。故：\\(|a|>2\\) 时 1 个根；\\(a=\\pm2\\) 时 2 个根；\\(-2<a<2\\) 时 3 个根。</div></details>",
@@ -3138,7 +3254,7 @@ const INITIAL = {
       "title": "2.15 压轴证明：柯西定理、双中值与辅助函数还原法",
       "chapter": "第2章 一元微分",
       "freq": 1,
-      "brief": "双中值分开用两次定理；还原法把 ξ 换 x 逆推辅助函数 F(x)",
+      "brief": "口诀：双中值分开用两次定理，辅助函数把ξ换x逆推还原F(x)",
       "body": "<div class=\"req\"><b>近五年压轴趋势（第 26 题）：</b>证明含 \\(\\xi\\)（或双中值 \\(\\xi,\\eta\\)）的等式，是浙江专升本高数拉开 135+ 高分的核心题型。</div><ul class=\"notes\"><li><b>还原法构造辅助函数：</b>将结论中的 \\(\\xi\\) 改写为 \\(x\\)，整理为可分离或一阶线性微分方程，求出通解 \\(H(x,y)=C\\)，左端即为辅助函数 \\(F(x)\\)！</li><li><b>柯西中值定理：</b>结论出现 \\(\\dfrac{f'(\\xi)}{g'(\\xi)}=\\dfrac{f(b)-f(a)}{g(b)-g(a)}\\) 或含两函数之比时优先使用。</li><li><b>双中值 \\(\\xi,\\eta\\)：</b>① 不要求 \\(\\xi\\ne\\eta\\) 时，在同区间分别用拉氏/柯西定理；② 要求 \\(\\xi\\ne\\eta\\) 时，找中间点 \\(c\\in(a,b)\\) 将区间一分为二 \\([a,c],[c,b]\\) 分别用定理。</li></ul>",
       "pitfall": "死背几个固定辅助函数模板，遇到稍变形的式子（如 \\(x f'(x)+2f(x)=0\\) 对应 \\(F(x)=x^2 f(x)\\)）就卡壳——掌握“微分方程还原法”可通杀 90% 构造题！",
       "example": "<div class=\"ex-q\">例：设 \\(f(x)\\) 在 \\([0,1]\\) 连续，\\((0,1)\\) 可导，\\(f(0)=0, f(1)=1\\)，证存在 \\(\\xi\\ne\\eta\\in(0,1)\\) 使 \\(\\dfrac{1}{f'(\\xi)}+\\dfrac{1}{f'(\\eta)}=2\\)。</div><details><summary>查看解析</summary><div class=\"ex-a\">因 \\(f(0)=0, f(1)=1\\)，由介值定理存在 \\(c\\in(0,1)\\) 使 \\(f(c)=\\frac12\\)。在 \\([0,c]\\) 和 \\([c,1]\\) 上分别用拉格朗日定理：\\(f'(\\xi)=\\frac{1/2}{c},\\ f'(\\eta)=\\frac{1/2}{1-c}\\)，倒数相加得 \\(2c+2(1-c)=2\\)！</div></details>",
@@ -3148,7 +3264,7 @@ const INITIAL = {
       "title": "3.14 含 x 变限积分换元与积分方程求解",
       "chapter": "第3章 一元积分",
       "freq": 2,
-      "brief": "被积函数含(x-t)先令u=x-t；积分方程设常数A或两边求导",
+      "brief": "口诀：积分含(x−t)先令u=x−t换元，积分方程设常数A或两边求导",
       "body": "<div class=\"req\"><b>文亮/库课网课必讲专题：</b>两类高阶变限积分题型，在计算题与综合题中反复出现。</div><ul class=\"notes\"><li><b>类型一（被积函数含 \\(x\\)）：</b>① 可拆乘积（如 \\(\\int_0^x (x-t)f(t)dt\\)）拆成两项再提 \\(x\\)；② 不可拆（如 \\(\\int_0^x f(x-t)dt\\)）先令 \\(u=x-t\\) 换元（同步换限！）化为 \\(\\int_0^x f(u)du\\) 再求导。</li><li><b>类型二（定积分方程）：</b>\\(f(x)=g(x)+\\int_a^b f(t)dt\\) → 设常数 \\(A=\\int_a^b f(t)dt\\)，两边在 \\([a,b]\\) 上同时积分算出 \\(A\\)。</li><li><b>类型三（变限积分方程）：</b>\\(f(x)=g(x)+\\int_a^x f(t)dt\\) → 两边对 \\(x\\) 求导化为微分方程，同时代入 \\(x=a\\) 提取隐含初值 \\(f(a)=g(a)\\)！</li></ul>",
       "pitfall": "对 \\(\\int_0^x f(x-t)dt\\) 不换元直接套公式求导，或者解变限积分方程时忘记代入下限 \\(x=a\\) 求初值定常数 \\(C\\)！",
       "example": "<div class=\"ex-q\">例：设连续函数 \\(f(x)\\) 满足 \\(f(x)=x+2\\int_0^1 f(t)\\,dt\\)，求 \\(f(x)\\)。</div><details><summary>查看解析</summary><div class=\"ex-a\">令 \\(A=\\int_0^1 f(t)dt\\)，则 \\(f(x)=x+2A\\)。两边在 \\([0,1]\\) 积分：\\(A=\\int_0^1(x+2A)dx=\\frac12+2A\\Rightarrow A=-\\frac12\\)，故 \\(f(x)=x-1\\)。</div></details>",
@@ -3158,7 +3274,7 @@ const INITIAL = {
       "title": "3.15 定积分不等式证明与积分中值定理",
       "chapter": "第3章 一元积分",
       "freq": 1,
-      "brief": "被积函数放缩；变上限积分构造函数求导；积分中值去积分号",
+      "brief": "口诀：定积分不等式先放缩或变上限构函数，积分中值巧去积分号",
       "body": "<div class=\"req\"><b>综合证明题高频：</b>利用定积分保号性、变限积分单调性与积分中值定理证明积分不等式。</div><ul class=\"notes\"><li><b>积分中值定理：</b>\\(f(x)\\) 在 \\([a,b]\\) 连续 \\(\\implies \\exists\\xi\\in[a,b]\\) 使 \\(\\int_a^b f(x)dx=f(\\xi)(b-a)\\)。</li><li><b>三大证法：</b>① 若上下限相同，直接比较被积函数大小（如 \\([0,1]\\) 上 \\(x^2\\le x\\)）；② 若积分上限含变量 \\(x\\)，直接设 \\(F(x)=\\text{左}-\\text{右}\\) 求导证单调；③ 含单调/凹凸条件，用中值定理或拉格朗日把积分转化为导数。</li></ul>",
       "pitfall": "比较两个定积分大小时，忘了检查积分区间是 \\(a<b\\)（若 \\(a>b\\) 不等号方向要反转！）。",
       "example": "<div class=\"ex-q\">例：证明当 \\(x>0\\) 时，\\(\\int_0^x \\ln(1+t)\\,dt < \\dfrac{x^2}{2}\\)。</div><details><summary>查看解析</summary><div class=\"ex-a\">令 \\(F(x)=\\frac{x^2}{2}-\\int_0^x\\ln(1+t)dt\\)，则 \\(F(0)=0\\)，且 \\(F'(x)=x-\\ln(1+x)\\)。当 \\(x>0\\) 时 \\(x>\\ln(1+x)\\)，即 \\(F'(x)>0\\)，故 \\(F(x)>F(0)=0\\)，得证。</div></details>",
@@ -3168,7 +3284,7 @@ const INITIAL = {
       "title": "3.16 几何综合与经济最优化应用（切线+面积+体积+边际）",
       "chapter": "第3章 一元积分",
       "freq": 1,
-      "brief": "切线+面积+旋转体体积三连考；经管类掌握边际成本=边际收益",
+      "brief": "口诀：切线面积旋转体三连算，经济最优化抓边际成本等于边际收益",
       "body": "<div class=\"req\"><b>浙江真题综合大题经典模板：</b>一道 10 分综合题常分两问——第一问求切线/面积，第二问求旋转体体积或最值。</div><ul class=\"notes\"><li><b>几何联动三步：</b>① 写出切线方程并求与坐标轴交点；② 画草图分块求平面面积 \\(S\\)；③ 用 \\(\\pi\\int(y_上^2-y_下^2)dx\\) 或大圆锥减曲边旋转体算体积 \\(V\\)。</li><li><b>经管类经济应用：</b>总成本 \\(C(Q)\\)、总收益 \\(R(Q)=P\\cdot Q\\)、总利润 \\(L(Q)=R(Q)-C(Q)\\)；最大利润必要条件为 <b>\\(L'(Q)=0\\iff R'(Q)=C'(Q)\\)（边际收益 = 边际成本）</b>。</li></ul>",
       "pitfall": "算切线与曲线围成的旋转体体积时，容易漏减下方三角形旋转形成的圆锥体积（\\(V_{\\text{圆锥}}=\\frac13\\pi r^2 h\\) 直接减最省事！）。",
       "example": "<div class=\"ex-q\">例：求曲线 \\(y=\\ln x\\) 在点 \\((e,1)\\) 处的切线，以及该切线、曲线与 \\(x\\) 轴围成图形的面积。</div><details><summary>查看解析</summary><div class=\"ex-a\">切线斜率 \\(k=1/e\\)，切线 \\(y=\\frac{x}{e}\\)（过原点）。面积用 Y 型更简单：\\(S=\\int_0^1(e^y-ey)dy=\\left[e^y-\\frac e2 y^2\\right]_0^1=e-\\frac e2-1=\\dfrac e2-1\\)。</div></details>",
@@ -3178,7 +3294,7 @@ const INITIAL = {
       "title": "4.8 逆用幂级数求数项级数的和（机构押题高频）",
       "chapter": "第4章 无穷级数",
       "freq": 1,
-      "brief": "把常数级数还原成幂级数 S(x)，求出和函数后代入特定 x 值",
+      "brief": "口诀：数项求和逆推成幂级数S(x)，求出和函数再代回特定x",
       "body": "<div class=\"req\"><b>强化提分点：</b>计算题或填空压轴常考“求数项级数 \\(\\sum u_n\\) 的和”，核心是逆用五大麦克劳林展开式或逐项求导/积分。</div><ul class=\"notes\"><li>看到 \\(\\dfrac{a^n}{n!}\\) → 联想 \\(e^x\\) 代入 \\(x=a\\)；</li><li>看到 \\(\\dfrac{(-1)^n a^{2n+1}}{(2n+1)!}\\) → 联想 \\(\\sin x\\)；看到 \\(\\dfrac{(-1)^{n-1}a^n}{n}\\) → 联想 \\(\\ln(1+x)\\)；</li><li>看到 \\(n\\cdot q^n\\) → 先求 \\(S(x)=\\sum n x^n=\\dfrac{x}{(1-x)^2}\\ (|x|<1)\\)，再代入 \\(x=q\\)。</li></ul>",
       "pitfall": "套用展开式求和时，务必核对<b>起始下标 \\(n\\)</b>（是从 \\(n=0\\) 还是 \\(n=1\\) 开始），少算或多算首项是最常见丢分点！",
       "example": "<div class=\"ex-q\">例：求数项级数 \\(\\sum_{n=1}^\\infty\\dfrac{n}{2^n}\\) 的和。</div><details><summary>查看解析</summary><div class=\"ex-a\">构造 \\(S(x)=\\sum_{n=1}^\\infty n x^n=x\\left(\\sum_{n=0}^\\infty x^n\\right)'=\\dfrac{x}{(1-x)^2}\\ (|x|<1)\\)。代入 \\(x=\\frac12\\) 得 \\(S\\left(\\frac12\\right)=\\dfrac{1/2}{(1/2)^2}=2\\)。</div></details>",
@@ -3188,7 +3304,7 @@ const INITIAL = {
       "title": "5.6 微分方程与几何/变限积分综合应用",
       "chapter": "第5章 微分方程",
       "freq": 2,
-      "brief": "先翻译几何/积分条件列方程 → 找隐含初值 → 求解特解",
+      "brief": "口诀：几何积分条件先译成微分方程，挖出隐含初值求特解",
       "body": "<div class=\"req\"><b>近五年综合题高频：</b>把“切线斜率/截距、法线、面积或变限积分等式”转化为一阶或二阶微分方程求曲线 \\(y=f(x)\\)。</div><ul class=\"notes\"><li><b>几何条件翻译：</b>切线斜率即 \\(y'\\)；点 \\((x,y)\\) 处切线在 \\(y\\) 轴截距为 \\(y-xy'\\)，在 \\(x\\) 轴截距为 \\(x-y/y'\\)。</li><li><b>积分条件翻译：</b>两边对 \\(x\\) 求导消去积分号（遇二次积分求导两次），同时代入积分下限提取初值 \\(y(x_0), y'(x_0)\\)。</li></ul>",
       "pitfall": "求出通解含 \\(C\\) 后忘了回到原题干（如“过点 (1,0)”或积分等式代入下限）去解出常数 \\(C\\)！",
       "example": "<div class=\"ex-q\">例：设 \\(f(x)\\) 连续且满足 \\(f(x)+\\int_0^x f(t)\\,dt=e^x\\)，求 \\(f(x)\\)。</div><details><summary>查看解析</summary><div class=\"ex-a\">先代 \\(x=0\\) 得初值 \\(f(0)=1\\)。两边求导：\\(f'(x)+f(x)=e^x\\)（一阶线性，\\(P=1,Q=e^x\\)）。通解 \\(f(x)=e^{-x}(\\int e^{2x}dx+C)=\\frac12 e^x+Ce^{-x}\\)。代入 \\(f(0)=1\\Rightarrow C=\\frac12\\)，故 \\(f(x)=\\frac12(e^x+e^{-x})\\)。</div></details>",
@@ -3198,7 +3314,7 @@ const INITIAL = {
       "title": "1.8 例证题与指代题（近年阅读高频细分）",
       "chapter": "阅读理解",
       "freq": 2,
-      "brief": "例证题看例子前后的论点句；指代题就近往前找主语/事件",
+      "brief": "口诀：例证看例子前后论点句，指代就近往前找主语或整件事",
       "body": "<div class=\"req\"><b>常见题干：</b>Why does the author mention ... in Paragraph X? / The example of ... is used to show ___. / What does \"it/this\" in Line X refer to?</div><ul class=\"notes\"><li><b>例证题铁律：</b>例子本身绝不是答案！答案一定在<b>例子前面的主题句</b>（常含 for example / such as 前一句）或<b>例子后面的总结句</b>。</li><li><b>指代题铁律：</b>先确认代词单复数（it/this 指单数名词或前句整件事；they/these/those 指复数名词），从画线处往前 1–2 句就近锁定，代入验证语义通顺。</li></ul>",
       "pitfall": "做例证题时被选项里照搬例子细节的干扰项吸引（“就事论事”选项必错，必须选抽象概括的论点！）。",
       "example": "<div class=\"ex-q\">例：原文“Technology can save lives. For instance, smart watches now detect irregular heartbeats.” 问提及 smart watches 的目的。</div><details><summary>查看解析</summary><div class=\"ex-a\">目的是证明前句观点：<b>To show how technology helps save lives.</b>（绝不是为了介绍某款手表的功能）。</div></details>",
@@ -3208,7 +3324,7 @@ const INITIAL = {
       "title": "1.9 段落结构与文章出处题",
       "chapter": "阅读理解",
       "freq": 1,
-      "brief": "结构看举例/对比/因果信号词；出处看文体与口吻",
+      "brief": "口诀：结构盯紧举例对比因果词，出处看文体口吻定报刊指南",
       "body": "<div class=\"req\"><b>常见题干：</b>How is Paragraph X developed? / Where is this passage most probably taken from?</div><ul class=\"notes\"><li><b>段落展开方式高频词：</b>by giving examples（举例）、by making comparisons（对比）、by listing figures/data（列数据）、by analyzing causes and effects（因果）、in time order（时间顺序）。</li><li><b>文章出处速判：</b>科普研究 → science magazine / research journal；新闻事件 → newspaper / news report；旅游景点 → travel brochure / guidebook；生活建议 → lifestyle website / column。</li></ul>",
       "pitfall": "看到文章里出现了一个年份就错选 in time order；必须全段按多个时间节点推进才算时间顺序。",
       "example": "<div class=\"ex-q\">技巧：段落中反复出现 <i>however, while, unlike, in contrast, compared with</i>，直接锁定 <b>by making comparisons</b>。</div><details><summary>查看示范</summary><div class=\"ex-a\">若段落出现多个百分比、统计数字（30%, two million, survey shows），则锁定 <b>by providing data / statistics</b>。</div></details>",
@@ -3218,7 +3334,7 @@ const INITIAL = {
       "title": "1.10 高频熟词僻义与一词多性（十五选十/完形必背）",
       "chapter": "阅读理解",
       "freq": 2,
-      "brief": "address解决｜cover涵盖/报道｜observe遵守｜novel新颖的｜mirror反映",
+      "brief": "口诀：address解决cover涵盖，observe遵守novel新颖，熟词僻义天天过",
       "body": "<div class=\"req\"><b>机构真题统计：</b>浙江专升本十五选十与完形高频考“认识单词的第二个义项或第二词性”。</div><ul class=\"notes\"><li><b>必背 12 个熟词僻义：</b><br>① <b>address</b> v. 解决（问题）、演讲；② <b>cover</b> v. 覆盖、报道、支付、走完（路程）；<br>③ <b>observe</b> v. 观察、<b>遵守（规则）</b>、庆祝；④ <b>novel</b> adj. <b>新颖的</b>；<br>⑤ <b>desert</b> v. 抛弃；⑥ <b>develop</b> v. 养成（习惯）、患（病）；<br>⑦ <b>mirror</b> v. 反映；⑧ <b>promise</b> v. 预示、有……的希望；<br>⑨ <b>stand</b> v. 忍受；⑩ <b>value</b> v. 重视；⑪ <b>bridge</b> v. 消除（隔阂）；⑫ <b>fuel</b> v. 助长、刺激。</li></ul>",
       "pitfall": "在十五选十中只把 <i>bridge, mirror, fuel, value</i> 标成名词 n.，结果动词空找不到词填！",
       "example": "<div class=\"ex-q\">例：Measures must be taken to ___ the problem of air pollution.（备选词含 address）</div><details><summary>查看解析</summary><div class=\"ex-a\">填 <b>address</b>（此处作动词，意为“解决、处理”，等同于 solve / deal with）。</div></details>",
@@ -3258,7 +3374,7 @@ const INITIAL = {
       "title": "6.4 2022–2026 浙江真题与机构模拟卷科学刷题法",
       "chapter": "考场策略",
       "freq": 1,
-      "brief": "真题精刷3遍吃透命题规律；机构模拟卷练限时节奏与新热点",
+      "brief": "口诀：真题精刷三遍摸规律，模拟限时练节奏，错题归仓不二错",
       "body": "<div class=\"req\"><b>网课 + 刷题黄金配比：</b>真题（2022–2026）为主干，各大机构（文亮/西培/新东方/中公/库课等）模拟卷为实战补充。</div><ul class=\"notes\"><li><b>真题三遍法：</b><br>① 第 1 遍：严格 150 分钟全真限时模考，暴露真实时间短板；<br>② 第 2 遍：逐篇精析错题——阅读划出同义替换句，十五选十补齐词性表，翻译/作文对照高分范文重写；<br>③ 第 3 遍（考前 2 周）：只刷错题与高频生词本，固化考场肌肉记忆。</li><li><b>机构模拟卷用法：</b>用来训练“遇到陌生题材如何稳住心态”和补充年度热点翻译/写作语料；个别模拟卷偏难怪题不必过度焦虑，一切难度以2022–2026 浙江真题为准。</li></ul>",
       "pitfall": "盲目追求刷完 50 套模拟卷却从不复盘错因，结果同一类语法错误（如非谓语、定从）在考场上反复踩坑！",
       "example": "<div class=\"ex-q\">建议配比：考前 60 天内，近 5–8 年真题占 70% 精力（吃透每道题），高质量机构模拟卷占 30% 精力（每周 1 套限时拉练）。</div><details><summary>查看复盘四问</summary><div class=\"ex-a\">每套卷做完问自己：① 哪一块超时最严重？② 错了几个单词/搭配？③ 错了几个语法点？④ 作文有没有提前 3 分钟查出低级错误？</div></details>",
@@ -3297,7 +3413,7 @@ let examTrack = prefs.examTrack || 'science';
 let examDateStr = prefs.examDateStr || '2027-04-18';
 let filterMode = 'all';
 let searchKw = '';
-let selectedPath = null;
+let selectedPath = null; activeTodayPaths = null;
 let editorAction = null;
 let zoom = window.innerWidth < 840 ? 0.66 : 0.82;
 let collapsedChapters = {};
@@ -3309,7 +3425,12 @@ let jumpLockUntil = 0;
 let jumpLockedId = null;
 let scrollSpyRaf = 0;
 let drawerSessionNextPath = null;
+const LIVE_QR_MATRIX = ["111111100100101101111001001111111", "100000100011100111111111101000001", "101110101110101110000010101011101", "101110100111000110110010001011101", "101110100010011101110111001011101", "100000100100001100011101101000001", "111111101010101010101010101111111", "000000001110110001100100100000000", "111011111011010101000100111000100", "011010000011000010001110101001001", "001011101100001010100000100001011", "000111011001010001101110100011010", "100101110000110111011101101001001", "011100001101111010001100001001101", "001100100001100011001110001110011", "111000011110110001000100100101010", "011001110011010101000110101000011", "000100000101000011001000101000101", "000000110010000001000100101111011", "110010011101011011111100100111010", "100001101000110111011101101100011", "001011000111100001000000101000101", "100110101101100010000010001001011", "011100010100110111010111101010010", "101010110101001011010100111111000", "000000001101000010001001100010011", "111111101100010001001101101011011", "100000101011000001110110100010000", "101110101110100001010110111111001", "101110100111110000001000010111110", "101110101011101000000101010110111", "100000101000111111101111110000010", "111111101001001111100100101000011"];
+const LIVE_SHORT_URL = 'wxinyany1130-eng.github.io/wxy-rose-kingdom-3d/zjzsb.html';
 let revealedRecitePaths = new Set();
+let reciteSession = { ok: [], forgot: [] };
+let activeTodayPaths = null;
+let trackLastSubject = prefs.trackLastSubject || { science: 'math', econ: 'math', agri: 'math', med: 'math', arts: 'english', edu: 'english' };
 const HOT_SEARCH_WORDS = ['洛必达', '分部积分', '中值定理', '幂级数', '虚拟语气', '倒装', '七选五', '作文'];
 
 function countMatchesInSubject(targetSub, kw) {
@@ -3345,7 +3466,7 @@ function loadPrefs() {
 function savePrefs() {
   try {
     const savedView = viewMode === 'stats' ? 'list' : viewMode;
-    localStorage.setItem(PREF_KEY, JSON.stringify({ subject, mode, viewMode: savedView, theme, reciteMode, examTrack, examDateStr }));
+    localStorage.setItem(PREF_KEY, JSON.stringify({ subject, mode, viewMode: savedView, theme, reciteMode, examTrack, examDateStr, trackLastSubject }));
   } catch (e) {}
 }
 
@@ -3462,12 +3583,13 @@ function saveState() {
   catch (e) { toast('本地存储空间不足，请先导出备份'); }
 }
 
+function clearToast() { clearTimeout(toast._t); const el = $('#toast'); if (el) el.classList.remove('show'); }
 function toast(msg) {
   const el = $('#toast');
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => el.classList.remove('show'), 1900);
+  toast._t = setTimeout(() => el.classList.remove('show'), 1750);
 }
 
 function esc(s) {
@@ -3497,10 +3619,9 @@ function setMastery(node, path, val) {
   if (!state.mastery) state.mastery = {};
   const prev = state.mastery[key] || 'todo';
   if (val === 'todo') delete state.mastery[key];
-  else {
-    state.mastery[key] = val;
-    if (val !== prev) recordStudyActivity(1);
-  }
+  else state.mastery[key] = val;
+  if (val === 'mastered' && prev !== 'mastered') recordMasteryForStreak(key, true);
+  else if (prev === 'mastered' && val !== 'mastered') recordMasteryForStreak(key, false);
   saveState();
 }
 
@@ -3608,21 +3729,35 @@ function getLocalDateKey(offsetDays = 0) {
   return `${y}-${m}-${day}`;
 }
 
-function recordStudyActivity(delta = 1) {
+function dayLogCount(val) {
+  if (Array.isArray(val)) return val.length;
+  return Number(val) || 0;
+}
+
+function recordMasteryForStreak(pointKey, isMastered) {
   if (!state.studyLog || typeof state.studyLog !== 'object') state.studyLog = {};
   const today = getLocalDateKey(0);
-  state.studyLog[today] = (state.studyLog[today] || 0) + delta;
+  let entry = state.studyLog[today];
+  if (!Array.isArray(entry)) entry = [];
+  const idx = entry.indexOf(pointKey);
+  if (isMastered) {
+    if (idx === -1) entry.push(pointKey);
+  } else {
+    if (idx !== -1) entry.splice(idx, 1);
+  }
+  if (entry.length) state.studyLog[today] = entry;
+  else delete state.studyLog[today];
 }
 
 function getStudyStreakStats() {
   const log = (state && state.studyLog && typeof state.studyLog === 'object') ? state.studyLog : {};
   const todayKey = getLocalDateKey(0);
-  const todayCount = log[todayKey] || 0;
+  const todayCount = dayLogCount(log[todayKey]);
   let streak = 0;
   let startOffset = todayCount > 0 ? 0 : -1;
   for (let i = startOffset; i >= -365; i--) {
     const k = getLocalDateKey(i);
-    if ((log[k] || 0) > 0) streak++;
+    if (dayLogCount(log[k]) > 0) streak++;
     else break;
   }
   const last7 = [];
@@ -3632,18 +3767,27 @@ function getStudyStreakStats() {
     const d = new Date();
     d.setDate(d.getDate() + i);
     const k = getLocalDateKey(i);
-    const c = log[k] || 0;
+    const c = dayLogCount(log[k]);
     weekCount += c;
     last7.push({ key: k, label: i === 0 ? '今' : wdNames[d.getDay()], count: c });
   }
-  return { streak, todayCount, weekCount, last7 };
+  const streakLabel = streak === 0 ? '今日尚未打卡' : (streak === 1 ? '打卡第 1 天' : `连续打卡 ${streak} 天`);
+  return { streak, streakLabel, todayCount, weekCount, last7 };
 }
 
 function getCountdownDays() {
-  const target = new Date((examDateStr || '2027-04-18') + 'T09:00:00');
+  const parts = String(examDateStr || '2027-04-18').split('-').map(Number);
+  if (parts.length !== 3) return 0;
   const now = new Date();
-  const diff = Math.ceil((target.getTime() - now.getTime()) / 86400000);
+  const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const targetMid = new Date(parts[0], parts[1] - 1, parts[2]);
+  const diff = Math.round((targetMid.getTime() - todayMid.getTime()) / 86400000);
   return Number.isFinite(diff) ? Math.max(0, diff) : 0;
+}
+function getCountdownStage(days) {
+  if (days > 90) return '打基础期';
+  if (days >= 30) return '强化刷题期';
+  return '考前冲刺期';
 }
 
 function getCurrentTrack() {
@@ -3974,6 +4118,10 @@ function applyThemeAndPrefs() {
   $('#themeBtn').textContent = theme === 'dark' ? '☀️' : '🌙';
   $('#reciteToggleBtn').textContent = reciteMode ? '👁 关闭背诵遮罩模式' : '👁 开启背诵遮罩模式';
   $('#brandIcon').textContent = subject === 'math' ? '数' : '英';
+  const curTr = getCurrentTrack();
+  $('#subMath').textContent = curTr.full ? '高数' : '语文(筹备)';
+  $('#subMath').classList.toggle('disabled-sub', !curTr.full);
+  if (!curTr.full && subject === 'math') subject = 'english';
   $('#subMath').classList.toggle('on', subject === 'math');
   $('#subEng').classList.toggle('on', subject === 'english');
   $('#modeChapter').classList.toggle('on', mode === 'chapter');
@@ -4203,25 +4351,25 @@ function renderListView() {
     `;
   }).join('');
 
-  // P0 #6: Track & Coverage Bar
+  // P0 #5 (#23, #51, #54): Ultra-compact 1-line Track + Countdown strip
   const curTrack = getCurrentTrack();
+  const daysLeft = getCountdownDays();
+  const stageTxt = getCountdownStage(daysLeft);
+  const streakInfo = getStudyStreakStats();
+  const todayPlan = getOrCreateTodayPlan(subject);
+  const todayDone = todayPlan.items.filter(it => getMastery(it.node, it.path) === 'mastered').length;
+
   const trackBarHtml = `
-    <div class="track-bar">
-      <div class="track-badge">
-        <span class="track-pill">${esc(curTrack.name)}</span>
-        <span>${curTrack.full ? '当前覆盖：高数 + 英语（共 ' + totalAllPts + ' 个核心考点）' : '当前覆盖：仅大学英语（大学语文暂未覆盖）'}</span>
+    <div class="slim-meta-bar">
+      <div class="slim-meta-left">
+        <button class="track-btn" id="openTrackBtn" style="padding:2px 8px">${esc(curTrack.name)} · ${curTrack.full ? '高数+英语' : '英语(语文筹备)'} ▾</button>
+        <span style="color:var(--sub)">${esc(stageTxt)}</span>
       </div>
-      <button class="track-btn" id="openTrackBtn">切换报考类别 ▾</button>
-      ${!curTrack.full ? `
-        <div class="track-warn">
-          <span>⚠ ${esc(curTrack.note)}</span>
-          ${subject === 'math' ? '<button class="track-btn" id="jumpEngBtn">切到大学英语 →</button>' : ''}
-        </div>
-      ` : ''}
+      <button class="slim-cd-btn" id="editExamDateBtn" title="点击修改目标考试日期">⏳ 距考 ${daysLeft} 天 ✎</button>
     </div>
   `;
 
-  // P0 #4: Mutually exclusive filter counts (全部 = 未学 + 复习中 + 已掌握)
+  // P0 #4: Mutually exclusive filter counts + integrated Recite Self-Test chip (saves 1 full row!)
   const mobileFiltersHtml = `
     <div class="mobile-filter-strip" id="mobileFilterStrip">
       <button class="chip ${filterMode==='all'?'on':''}" data-mfilter="all">全部 (${stats.total})</button>
@@ -4229,36 +4377,36 @@ function renderListView() {
       <button class="chip ${filterMode==='reviewing'?'on':''}" data-mfilter="reviewing">复习中 (${stats.reviewing})</button>
       <button class="chip ${filterMode==='high'?'on':''}" data-mfilter="high">高频★★★ (${stats.highTotal})</button>
       <button class="chip ${filterMode==='noted'?'on':''}" data-mfilter="noted">有笔记 (${stats.noted})</button>
+      <button class="chip ${reciteMode?'on':''}" id="listReciteQuick">${reciteMode ? '退出背诵' : '👁 背诵自测'}</button>
     </div>
   `;
 
-  // P0 #8: Mission Hero (Countdown + Today's Positive Task + High-Freq Entry)
-  const daysLeft = getCountdownDays();
-  const streakInfo = getStudyStreakStats();
-  const estDays = Math.max(1, Math.ceil((stats.todo + stats.reviewing) / 5));
+  // Slim 1-strip Mission Hero (saves ~140px vertical space so 3+ full cards show on first screen!)
   const highRemain = Math.max(0, stats.highTotal - stats.highMastered);
-  const dailyTarget = Math.min(5, stats.todo + stats.reviewing);
   const quickHeroHtml = (!searchKw && filterMode === 'all') ? `
-    <div class="mission-hero">
-      <div class="mission-top">
-        <span class="countdown-chip" id="editExamDateBtn" title="点击修改目标考试日期">⏳ 距考试还有 ${daysLeft} 天（${esc(examDateStr)}）✎</span>
-        <span style="font-size:11.5px;opacity:.92;font-weight:700">已掌握 ${stats.mastered}/${stats.total} · 未学 ${stats.todo} · 复习中 ${stats.reviewing}</span>
+    <div class="slim-hero">
+      <div class="slim-hero-info">
+        <div class="slim-hero-title">⚡ 今日任务 ${todayDone}/${todayPlan.items.length} · 🔥 ${esc(streakInfo.streakLabel)}</div>
+        <div class="slim-hero-sub">${subject==='math'?'高数':'英语'}已掌握 ${stats.mastered}/${stats.total} · 高频剩余 ${highRemain} 个</div>
       </div>
-      <div class="mission-title">${subject==='math'?'📐 高等数学':'🔤 大学英语'} · ${dailyTarget ? `今日建议先攻 ${dailyTarget} 个考点` : '本科目已全部掌握 🎉'}</div>
-      <div class="mission-sub">${highRemain ? `高频必考还剩 ${highRemain}/${stats.highTotal} 个 · 每天 5 个约 ${estDays} 天过完本科目一轮` : `高频必考 ${stats.highTotal}/${stats.highTotal} 已全部拿下，继续巩固剩余考点！`}</div>
-      <div class="streak-strip">
-        <span>🔥 连续打卡 <b>${streakInfo.streak}</b> 天 · 今日 <b>${streakInfo.todayCount}</b> 次 · 本周 <b>${streakInfo.weekCount}</b> 次</span>
-        <span class="streak-dots">${streakInfo.last7.map(d => `<span class="sdot ${d.count > 0 ? 'on' : ''}" title="${d.key}: ${d.count}次">${d.label}</span>`).join('')}</span>
-      </div>
-      <div class="mission-actions">
-        <button class="mission-btn solid" id="quickReviewBtn">⚡ 今日任务</button>
-        <button class="mission-btn" id="highFreqStartBtn">🔥 先攻高频 (${highRemain || stats.highTotal})</button>
-        <button class="mission-btn" id="heroShareBtn" style="flex:0 0 auto;min-width:auto;padding:0 12px">📤 晒进度</button>
+      <div class="slim-hero-btns">
+        <button class="slim-btn solid" id="openTodayModalBtn">今日任务</button>
+        <button class="slim-btn" id="highFreqStartBtn">🔥 先攻高频</button>
+        <button class="slim-btn" id="heroShareBtn" title="生成进度分享图">📤</button>
       </div>
     </div>
   ` : '';
 
-  // P0 #2 & #4 + v8 Cross-subject search banner & hot search chips
+  // Recite session progress bar (only when reciteMode is ON)
+  const reciteTested = reciteSession.ok.length + reciteSession.forgot.length;
+  const reciteBarHtml = reciteMode ? `
+    <div class="recite-session-bar">
+      <span>👁 背诵自测：本轮已测 <b>${reciteTested}</b> 题（记得 ${reciteSession.ok.length} · 忘了 ${reciteSession.forgot.length}）</span>
+      <button class="icon-btn primary" id="openReciteSettleBtn" style="height:26px;font-size:11.5px">📊 本轮结算</button>
+    </div>
+  ` : '';
+
+  // Cross-subject search banner & hot search chips (avoid duplicate switch button when empty #62)
   let bannerHtml = '';
   const otherSub = subject === 'math' ? 'english' : 'math';
   const otherSubName = otherSub === 'math' ? '高等数学' : '大学英语';
@@ -4274,11 +4422,11 @@ function renderListView() {
     </div>`;
   } else if (mode === 'type') {
     bannerHtml = `<div class="search-banner">
-      <span>按题型反查：共 <b>${stats.total}</b> 个唯一考点（跨题型展开 ${totalVisibleEntries} 条，同考点进度全局同步只计 1 次）</span>
+      <span>按题型反查：共 <b>${stats.total}</b> 个唯一考点（按题型展开 ${totalVisibleEntries} 条，跨题型重复只计 1 次）</span>
     </div>`;
   }
 
-  if (searchKw && otherMatchCnt > 0) {
+  if (searchKw && otherMatchCnt > 0 && visibleUniqueKeys.size > 0) {
     bannerHtml += `<div class="cross-sub-banner">
       <span>💡 另一科<b>「${otherSubName}」</b>中也有 <b>${otherMatchCnt}</b> 个匹配「${esc(searchKw)}」的考点</span>
       <button class="icon-btn primary" id="crossSubSwitchBtn" style="height:28px;font-size:12px">切到${otherSubName}查看 →</button>
@@ -4292,19 +4440,7 @@ function renderListView() {
     </div>
   ` : '';
 
-  // P0 #9 (#18): Subject-specific toolbar hint (English does NOT say "看公式")
-  const subjectHint = subject === 'math'
-    ? '点卡片看口诀、公式与真题 · 点右侧圆标快速打卡'
-    : '点卡片看口诀、真题解析与答题模板 · 点右侧圆标快速打卡';
-  const toolbarHtml = !searchKw && filterMode === 'all' ? `
-    <div class="list-toolbar">
-      <div class="list-toolbar-left">${reciteMode ? '👁 背诵自测中：点卡片原地揭晓 → 点「记得 / 忘了」回写进度' : subjectHint}</div>
-      <div class="list-toolbar-right">
-        <button class="icon-btn" id="listReciteQuick" style="height:28px;font-size:11.8px">${reciteMode ? '退出背诵' : '👁 背诵自测'}</button>
-        <button class="icon-btn" id="listToggleAll" style="height:28px;font-size:11.8px">折叠/展开</button>
-      </div>
-    </div>
-  ` : '';
+  const toolbarHtml = reciteBarHtml;
 
   // Build Jump Bar strictly 1-to-1 from rendered visible chapters
   const jumpBar = $('#jumpBar');
@@ -4336,19 +4472,9 @@ function renderListView() {
 
   if ($('#openTrackBtn')) $('#openTrackBtn').addEventListener('click', openTrackModal);
   if ($('#jumpEngBtn')) $('#jumpEngBtn').addEventListener('click', () => { subject = 'english'; savePrefs(); resetScrollAndJump(); render(); });
-  if ($('#editExamDateBtn')) {
-    $('#editExamDateBtn').addEventListener('click', () => {
-      const val = prompt('请输入目标考试日期（格式 YYYY-MM-DD，例如 2027-04-18）：', examDateStr);
-      if (val && /^\d{4}-\d{2}-\d{2}$/.test(val.trim())) {
-        examDateStr = val.trim();
-        savePrefs();
-        render();
-        toast('目标考试日期已更新 ✓');
-      } else if (val !== null) {
-        toast('日期格式不正确，请按 YYYY-MM-DD 输入');
-      }
-    });
-  }
+  if ($('#editExamDateBtn')) $('#editExamDateBtn').addEventListener('click', openExamDateModal);
+  if ($('#openTodayModalBtn')) $('#openTodayModalBtn').addEventListener('click', openTodayModal);
+  if ($('#openReciteSettleBtn')) $('#openReciteSettleBtn').addEventListener('click', openReciteSettleModal);
   if ($('#highFreqStartBtn')) $('#highFreqStartBtn').addEventListener('click', startHighFreqReview);
   if ($('#heroShareBtn')) $('#heroShareBtn').addEventListener('click', () => openProgressShareCard());
   $$('[data-chap-quiz]').forEach(btn => {
@@ -4442,14 +4568,25 @@ function renderListView() {
       if (act === 'detail') { openDrawer(p); return; }
       const n = getNode(p);
       if (!n) return;
+      const xTitle = info(n).title;
+      const k = nodeKey(n, p);
+      reciteSession.ok = reciteSession.ok.filter(i => i.key !== k);
+      reciteSession.forgot = reciteSession.forgot.filter(i => i.key !== k);
       if (act === 'ok') {
         setMastery(n, p, 'mastered');
-        toast('太棒了！已记为「已掌握 ✓」');
+        reciteSession.ok.push({ key: k, path: p, title: xTitle });
+        toast('已记为「已掌握 ✓」');
       } else if (act === 'forgot') {
         setMastery(n, p, 'reviewing');
-        toast('已加入「复习中 ◐」，稍后再巩固');
+        reciteSession.forgot.push({ key: k, path: p, title: xTitle });
+        toast('已加入「复习中 ◐」');
       }
       render();
+      // Auto-scroll smoothly to next unrevealed card (#40)
+      requestAnimationFrame(() => {
+        const nextCard = Array.from(document.querySelectorAll('.pcard')).find(el => !revealedRecitePaths.has(el.dataset.path));
+        if (nextCard) nextCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
     });
   });
   $$('.status-dot').forEach(btn => {
@@ -4483,8 +4620,9 @@ function renderPointCard(pt, pPath, dupMap = {}, isSub = false) {
         <div class="pcard-title">${isSub ? '↳ ' : ''}${hl(x.title)}</div>
         <button class="status-dot" data-st="${st}" data-st-path="${pPath}" title="点击切换掌握状态">${statusLabel(st)}</button>
       </div>
-      <div class="pcard-brief">${hl(x.brief || '点击查看详细考纲与典型例题')}</div>
-      <div class="recite-tap-hint">👆 点一下原地揭晓口诀</div>
+      ${(reciteMode && !isRevealed)
+        ? '<div class="pcard-brief-mask">🔒 点击原地揭晓口诀与答案</div>'
+        : `<div class="pcard-brief">${hl(x.brief || '点击查看详细考纲与典型例题')}</div>`}
       ${isRevealed ? `
         <div class="recite-judge-bar">
           <button class="rj-btn ok" data-rj-path="${pPath}" data-rj-act="ok">✓ 记得（标已掌握）</button>
@@ -4564,7 +4702,7 @@ function renderStatsView() {
           <span class="stats-kpi"><b>${s.noted}</b>有笔记</span>
         </div>
         <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">
-          <button class="icon-btn primary" id="statsQuickBtn" style="flex:1;height:36px">⚡ 继续刷题</button>
+          <button class="icon-btn primary" id="statsQuickBtn" style="flex:1;height:36px">⚡ 继续复习</button>
           <button class="icon-btn" id="statsShareBtn" style="height:36px">📤 晒进度图</button>
           <button class="icon-btn" id="statsBackupBtn" style="height:36px">💾 备份</button>
         </div>
@@ -4574,7 +4712,7 @@ function renderStatsView() {
     <div class="stats-card">
       <h3>🔥 连续学习打卡（近 7 天活跃记录）</h3>
       <div class="stats-streak-row">
-        <div class="stats-streak-box"><b>${streakInfo.streak} 天</b><span>当前连续打卡</span></div>
+        <div class="stats-streak-box"><b>${esc(streakInfo.streakLabel)}</b><span>打卡状态（完成考点计次）</span></div>
         <div class="stats-streak-box"><b>${streakInfo.todayCount} 次</b><span>今日打卡学习</span></div>
         <div class="stats-streak-box"><b>${streakInfo.weekCount} 次</b><span>本周累计完成</span></div>
       </div>
@@ -4933,12 +5071,14 @@ function renderDrawer(path) {
   $('#drawerCrumb').textContent = compactCrumb.replace(/（.*?）/g, '');
   $('#drawerTitle').textContent = x.title;
 
-  const idx = visiblePointPaths.indexOf(path);
+  const navList = (activeTodayPaths && activeTodayPaths.includes(path)) ? activeTodayPaths : visiblePointPaths;
+  const isTodayNav = !!(activeTodayPaths && activeTodayPaths.includes(path));
+  const idx = navList.indexOf(path);
   if (point && idx !== -1) {
     $('#drawerNavBar').classList.remove('hidden');
     $('#drawerPrevBtn').disabled = idx <= 0;
-    $('#drawerNextBtn').disabled = idx >= visiblePointPaths.length - 1;
-    $('#drawerIndexInfo').textContent = visiblePointPaths.length === 1 ? '当前筛选仅 1 个' : `${idx + 1}/${visiblePointPaths.length}`;
+    $('#drawerNextBtn').disabled = idx >= navList.length - 1;
+    $('#drawerIndexInfo').textContent = isTodayNav ? `今日任务 ${idx + 1}/${navList.length}` : (navList.length === 1 ? '当前筛选仅 1 个' : `${idx + 1}/${navList.length}`);
   } else if (point && drawerSessionNextPath && visiblePointPaths.includes(drawerSessionNextPath)) {
     $('#drawerNavBar').classList.remove('hidden');
     $('#drawerPrevBtn').disabled = true;
@@ -4999,9 +5139,7 @@ function renderDrawer(path) {
         <span class="note-status" id="noteStatus">输入即自动保存</span>
       </div>
       <textarea id="drawerNoteInput" placeholder="记录自己的易错点、口诀或真题题号……">${esc(x.note || '')}</textarea>
-      <div style="display:flex;justify-content:flex-end;margin-top:7px">
-        <button class="icon-btn primary" id="drawerSaveNote" style="height:30px;font-size:12px">保存笔记</button>
-      </div>
+
     </div>
   `;
 
@@ -5028,16 +5166,7 @@ function renderDrawer(path) {
     btn.addEventListener('click', () => openDrawer(btn.dataset.subPath));
   });
 
-  $('#drawerSaveNote').addEventListener('click', () => {
-    x.note = $('#drawerNoteInput').value.trim();
-    saveState();
-    $('#noteStatus').textContent = '已保存 ✓';
-    updateProgress();
-    visiblePointPaths = collectCurrentVisiblePoints();
-    if (viewMode === 'list') renderListView();
-    else if (viewMode === 'map') renderMapView();
-    toast('笔记已保存');
-  });
+
 
   $('#drawerNoteInput').addEventListener('input', e => {
     $('#noteStatus').textContent = '保存中…';
@@ -5059,7 +5188,8 @@ function renderDrawer(path) {
 
 function goStep(delta) {
   if (!selectedPath) return;
-  const idx = visiblePointPaths.indexOf(selectedPath);
+  const navList = (activeTodayPaths && activeTodayPaths.includes(selectedPath)) ? activeTodayPaths : visiblePointPaths;
+  const idx = navList.indexOf(selectedPath);
   if (idx === -1) {
     if (delta > 0 && drawerSessionNextPath && visiblePointPaths.includes(drawerSessionNextPath)) {
       openDrawer(drawerSessionNextPath);
@@ -5067,8 +5197,8 @@ function goStep(delta) {
     return;
   }
   const nextIdx = idx + delta;
-  if (nextIdx >= 0 && nextIdx < visiblePointPaths.length) {
-    openDrawer(visiblePointPaths[nextIdx]);
+  if (nextIdx >= 0 && nextIdx < navList.length) {
+    openDrawer(navList[nextIdx]);
   }
 }
 $('#drawerPrevBtn').addEventListener('click', () => goStep(-1));
@@ -5163,6 +5293,7 @@ function openBlueprintModal() {
 function toggleReciteMode() {
   reciteMode = !reciteMode;
   revealedRecitePaths.clear();
+  reciteSession = { ok: [], forgot: [] };
   savePrefs();
   $('#moreMenu').classList.remove('show');
   render();
@@ -5175,8 +5306,14 @@ function resetScrollAndJump() {
   if ($('#jumpBar')) $('#jumpBar').scrollLeft = 0;
   window.scrollTo(0, 0);
 }
-$('#subMath').addEventListener('click', () => { subject = 'math'; savePrefs(); closeDrawer(); resetScrollAndJump(); render(); });
-$('#subEng').addEventListener('click', () => { subject = 'english'; savePrefs(); closeDrawer(); resetScrollAndJump(); render(); });
+$('#subMath').addEventListener('click', () => {
+  const tr = getCurrentTrack();
+  if (!tr.full) { toast(`${tr.name}统考大学语文+英语（不考高数），语文板块筹备中`); return; }
+  subject = 'math'; trackLastSubject[examTrack] = subject; clearToast(); savePrefs(); closeDrawer(); resetScrollAndJump(); render();
+});
+$('#subEng').addEventListener('click', () => {
+  subject = 'english'; trackLastSubject[examTrack] = subject; clearToast(); savePrefs(); closeDrawer(); resetScrollAndJump(); render();
+});
 $('#modeChapter').addEventListener('click', () => { mode = 'chapter'; if (viewMode === 'stats') viewMode = 'list'; savePrefs(); closeDrawer(); resetScrollAndJump(); render(); });
 $('#modeType').addEventListener('click', () => { mode = 'type'; if (viewMode === 'stats') viewMode = 'list'; savePrefs(); closeDrawer(); resetScrollAndJump(); render(); });
 $('#viewList').addEventListener('click', () => { viewMode = 'list'; savePrefs(); render(); });
@@ -5237,10 +5374,42 @@ if ($('#drawerManageBtn')) {
 $('#drawerBackdrop').addEventListener('click', closeDrawer);
 $('#drawerAddChild').addEventListener('click', () => { if (selectedPath) openEditorModal('add', selectedPath); });
 $('#drawerEditNode').addEventListener('click', () => { if (selectedPath) openEditorModal('edit', selectedPath); });
-function cleanupMasterySubtree(node, basePath) {
-  if (!node || !state.mastery) return;
-  if (node.custom && node.id) delete state.mastery[node.id];
-  (node.children || []).forEach((c, i) => cleanupMasterySubtree(c, basePath + '.' + i));
+function collectSubtreeIds(node, idSet) {
+  if (!node) return;
+  if (node.id) idSet.add(node.id);
+  if (node.custom && node.ref) idSet.add(node.ref);
+  (node.children || []).forEach(c => collectSubtreeIds(c, idSet));
+}
+
+function purgeIdsFromTree(root, idSet) {
+  if (!root || !Array.isArray(root.children)) return;
+  root.children = root.children.filter(c => !(c && ((c.id && idSet.has(c.id)) || (c.custom && c.ref && idSet.has(c.ref)))));
+  root.children.forEach(c => purgeIdsFromTree(c, idSet));
+}
+
+function purgeNodeGlobally(removedNode) {
+  const idSet = new Set();
+  collectSubtreeIds(removedNode, idSet);
+  if (!idSet.size) return;
+  // Purge across ALL 4 trees (math/english x chapter/type) so zero cross-subject ghosting!
+  ['math', 'english'].forEach(s => {
+    ['chapter', 'type'].forEach(m => {
+      if (state.trees && state.trees[s] && state.trees[s][m]) {
+        purgeIdsFromTree(state.trees[s][m], idSet);
+      }
+    });
+  });
+  // Purge from mastery, studyLog, and todayPlan
+  idSet.forEach(id => {
+    if (state.mastery) delete state.mastery[id];
+    if (state.studyLog) {
+      Object.keys(state.studyLog).forEach(dk => {
+        if (Array.isArray(state.studyLog[dk])) {
+          state.studyLog[dk] = state.studyLog[dk].filter(x => x !== id);
+        }
+      });
+    }
+  });
 }
 
 $('#drawerDeleteNode').addEventListener('click', () => {
@@ -5251,17 +5420,17 @@ $('#drawerDeleteNode').addEventListener('click', () => {
   const targetNode = getNode(pathSnapshot);
   if (!targetNode) { toast('删除失败：未找到该节点'); return; }
   const targetName = info(targetNode).title;
-  showConfirm('删除节点', `确定删除「${targetName}」及其全部子分支吗？删除后不可恢复，建议先备份进度。`, () => {
+  const savedScrollY = window.scrollY;
+  showConfirm('删除节点', `确定彻底删除「${targetName}」及其全部子分支吗？全视图同步清除，删除后不可恢复。`, () => {
     try {
       const idx = parts.pop();
-      // CRITICAL FIX (P0 #1 / #70): slice(1) to skip leading root '0' just like getNode()
       const parent = parts.slice(1).reduce((n, i) => (n && n.children ? n.children[i] : null), currentRoot());
       if (!parent || !Array.isArray(parent.children) || idx < 0 || idx >= parent.children.length) {
         toast('删除失败：节点路径无效');
         return;
       }
       const [removed] = parent.children.splice(idx, 1);
-      cleanupMasterySubtree(removed, pathSnapshot);
+      purgeNodeGlobally(removed);
       saveState();
       const parentPath = parts.join('.');
       render();
@@ -5270,7 +5439,8 @@ $('#drawerDeleteNode').addEventListener('click', () => {
       } else {
         closeDrawer();
       }
-      toast(`已删除「${targetName}」✓`);
+      requestAnimationFrame(() => window.scrollTo(0, savedScrollY));
+      toast(`已彻底删除「${targetName}」✓`);
     } catch (err) {
       toast('删除失败，请刷新页面后重试');
     }
@@ -5322,6 +5492,149 @@ function fallbackCopy(txt) {
   document.body.removeChild(ta);
 }
 
+
+
+/* === v10: Today 5-Point Task Checklist Engine (P0 #4 / #25-26) === */
+function getOrCreateTodayPlan(sub, forceRefresh = false) {
+  const today = getLocalDateKey(0);
+  const allPts = collectSubjectPoints(sub);
+  const byKey = {};
+  allPts.forEach(it => { byKey[it.key] = it; });
+
+  if (!state.todayPlans) state.todayPlans = {};
+  const saved = state.todayPlans[sub];
+  if (!forceRefresh && saved && saved.date === today && Array.isArray(saved.keys) && saved.keys.length) {
+    const items = saved.keys.map(k => byKey[k]).filter(Boolean);
+    if (items.length) return { date: today, items };
+  }
+  const rev = allPts.filter(it => (state.mastery[it.key] || 'todo') === 'reviewing');
+  const highTodo = allPts.filter(it => (state.mastery[it.key] || 'todo') === 'todo' && Number((info(it.node) || {}).freq) === 3);
+  const otherTodo = allPts.filter(it => (state.mastery[it.key] || 'todo') === 'todo' && Number((info(it.node) || {}).freq) !== 3);
+  const picked = [];
+  const addFrom = (arr, limit) => {
+    for (const it of arr) {
+      if (picked.length >= 5 || picked.length >= limit) break;
+      if (!picked.some(p => p.key === it.key)) picked.push(it);
+    }
+  };
+  addFrom(rev, 2);
+  addFrom(highTodo, 5);
+  addFrom(otherTodo, 5);
+  if (picked.length < 5) addFrom(allPts, 5);
+  state.todayPlans[sub] = { date: today, keys: picked.map(it => it.key) };
+  saveState();
+  return { date: today, items: picked };
+}
+
+function openTodayModal() {
+  const plan = getOrCreateTodayPlan(subject);
+  const doneCnt = plan.items.filter(it => getMastery(it.node, it.path) === 'mastered').length;
+  $('#todayModalTitle').textContent = `⚡ ${subject === 'math' ? '高等数学' : '大学英语'} · 今日任务（${doneCnt}/${plan.items.length}）`;
+  $('#todayModalSub').textContent = '优先安排复习中与高频未学考点。点任意条目直接学习，抽屉内「下一考点」将按本清单顺序推进。';
+  $('#todayTaskList').innerHTML = plan.items.map((it, i) => {
+    const x = info(it.node);
+    const st = getMastery(it.node, it.path);
+    return `
+      <button class="today-item ${st === 'mastered' ? 'done' : ''}" data-today-path="${it.path}">
+        <div class="today-item-left">
+          <div class="today-item-title">${i + 1}. ${esc(x.title)}</div>
+          <div class="today-item-sub">${esc(x.brief || '')}</div>
+        </div>
+        <span class="tag">${statusLabel(st)}</span>
+      </button>
+    `;
+  }).join('');
+  $$('#todayTaskList [data-today-path]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      mode = 'chapter'; viewMode = 'list';
+      activeTodayPaths = plan.items.map(it => it.path);
+      $('#todayModal').classList.remove('show');
+      render();
+      openDrawer(btn.dataset.todayPath);
+    });
+  });
+  $('#todayStartFirstBtn').onclick = () => {
+    const first = plan.items.find(it => getMastery(it.node, it.path) !== 'mastered') || plan.items[0];
+    if (!first) return;
+    mode = 'chapter'; viewMode = 'list';
+    activeTodayPaths = plan.items.map(it => it.path);
+    $('#todayModal').classList.remove('show');
+    render();
+    openDrawer(first.path);
+  };
+  $('#todayModal').classList.add('show');
+}
+$('#todayCloseBtn').addEventListener('click', () => $('#todayModal').classList.remove('show'));
+$('#todayModal').addEventListener('click', e => { if (e.target === $('#todayModal')) $('#todayModal').classList.remove('show'); });
+$('#todayRefreshBtn').addEventListener('click', () => {
+  getOrCreateTodayPlan(subject, true);
+  openTodayModal();
+  toast('已刷新今日 5 个建议考点 ✓');
+});
+
+/* === v10: Exam Date Picker Modal (P0 #6 / #18-22) === */
+function openExamDateModal() {
+  $('#examDateInput').value = examDateStr || '2027-04-18';
+  $('#examDateModal').classList.add('show');
+}
+$$('[data-preset-date]').forEach(btn => {
+  btn.addEventListener('click', () => { $('#examDateInput').value = btn.dataset.presetDate; });
+});
+$('#examDateCancelBtn').addEventListener('click', () => $('#examDateModal').classList.remove('show'));
+$('#examDateModal').addEventListener('click', e => { if (e.target === $('#examDateModal')) $('#examDateModal').classList.remove('show'); });
+$('#examDateSaveBtn').addEventListener('click', () => {
+  const val = ($('#examDateInput').value || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) { toast('请选择有效日期'); return; }
+  examDateStr = val;
+  savePrefs();
+  $('#examDateModal').classList.remove('show');
+  render();
+  toast(`目标考试日期已保存为 ${val} ✓`);
+});
+
+/* === v10: Recite Round Settlement Modal (P0 #9 / #41) === */
+function openReciteSettleModal() {
+  const okN = reciteSession.ok.length;
+  const fgN = reciteSession.forgot.length;
+  const tot = okN + fgN;
+  const rate = tot ? Math.round((okN / tot) * 100) : 0;
+  $('#reciteSettleBody').innerHTML = tot === 0
+    ? '<p style="font-size:13px;color:var(--sub);margin:6px 0">本轮还没有判定任何卡片。先点击卡片揭晓口诀，再点「记得 / 忘了」即可自动统计！</p>'
+    : `
+      <div class="quiz-summary">
+        <div style="font-size:32px;margin-bottom:4px">${rate >= 80 ? '🎉' : '💪'}</div>
+        <h4>本轮共自测 ${tot} 个考点 · 记忆率 ${rate}%</h4>
+        <p>记得 <b>${okN}</b> 个（已标已掌握） · 忘了 <b>${fgN}</b> 个（已自动加入「复习中」）</p>
+        ${fgN ? `<div style="text-align:left;background:var(--rev-bg);border:1px solid var(--rev-bd);border-radius:10px;padding:9px 11px;margin-bottom:10px;font-size:12px;color:var(--rev-ink)"><b>本轮忘了的考点：</b><br>${reciteSession.forgot.map(i => '• ' + esc(i.title)).join('<br>')}</div>` : ''}
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          ${fgN ? '<button class="icon-btn primary" id="retestForgotBtn">🔁 立即重测忘了的</button>' : ''}
+          <button class="icon-btn" id="resetReciteRoundBtn">重置本轮计数</button>
+        </div>
+      </div>
+    `;
+  if ($('#retestForgotBtn')) {
+    $('#retestForgotBtn').addEventListener('click', () => {
+      filterMode = 'reviewing';
+      revealedRecitePaths.clear();
+      reciteSession = { ok: [], forgot: [] };
+      $('#reciteSettleModal').classList.remove('show');
+      render();
+      toast('已切到「复习中」重测忘了的考点');
+    });
+  }
+  if ($('#resetReciteRoundBtn')) {
+    $('#resetReciteRoundBtn').addEventListener('click', () => {
+      revealedRecitePaths.clear();
+      reciteSession = { ok: [], forgot: [] };
+      $('#reciteSettleModal').classList.remove('show');
+      render();
+      toast('本轮背诵计数已清零');
+    });
+  }
+  $('#reciteSettleModal').classList.add('show');
+}
+$('#reciteSettleCloseBtn').addEventListener('click', () => $('#reciteSettleModal').classList.remove('show'));
+$('#reciteSettleModal').addEventListener('click', e => { if (e.target === $('#reciteSettleModal')) $('#reciteSettleModal').classList.remove('show'); });
 
 /* === v9: Chapter Self-Test Quiz Engine (#40/#95) === */
 let activeQuiz = null;
@@ -5479,6 +5792,24 @@ function canvasWrapText(ctx, text, x, y, maxW, lineH, maxLines = 6) {
   return y + lines.length * lineH;
 }
 
+
+function drawRealQR(ctx, x, y, size) {
+  const n = LIVE_QR_MATRIX.length;
+  const pad = 8;
+  const cell = Math.floor((size - pad * 2) / n);
+  const realSize = cell * n + pad * 2;
+  canvasRoundRect(ctx, x, y, realSize, realSize, 12);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.fillStyle = '#0f172a';
+  for (let r = 0; r < n; r++) {
+    const row = LIVE_QR_MATRIX[r];
+    for (let c = 0; c < n; c++) {
+      if (row[c] === '1') ctx.fillRect(x + pad + c * cell, y + pad + r * cell, cell, cell);
+    }
+  }
+}
+
 function openProgressShareCard(customBadge = '') {
   const ms = getSubjectStats('math'), es = getSubjectStats('english');
   const curS = getSubjectStats(subject);
@@ -5511,7 +5842,8 @@ function openProgressShareCard(customBadge = '') {
   // Header
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 42px "PingFang SC","Microsoft YaHei",sans-serif';
-  ctx.fillText('浙江专升本 · 备考战绩卡', 48, 92);
+  const totalDoneAll = ms.mastered + es.mastered;
+  ctx.fillText(totalDoneAll < 5 ? '浙江专升本 · 备考起步打卡' : '浙江专升本 · 备考战绩卡', 48, 92);
   ctx.fillStyle = 'rgba(255,255,255,0.88)';
   ctx.font = '600 24px "PingFang SC","Microsoft YaHei",sans-serif';
   ctx.fillText(`${today}  ·  距目标考试还有 ${daysLeft} 天`, 48, 136);
@@ -5598,11 +5930,15 @@ function openProgressShareCard(customBadge = '') {
   ctx.font = '500 20px "PingFang SC","Microsoft YaHei",sans-serif';
   ctx.fillText('2022–2026 浙江专升本真题考点图谱 · 理工类（高数 + 英语）', 104, 780);
 
-  // Footer
-  ctx.fillStyle = 'rgba(255,255,255,0.9)';
-  ctx.textAlign = 'center';
-  ctx.font = '600 22px "PingFang SC","Microsoft YaHei",sans-serif';
-  ctx.fillText('浙江专升本考点图谱 · 微信/手机随时刷', W / 2, 902);
+  // Footer with real scannable QR code + link (#97)
+  drawRealQR(ctx, 594, 846, 114);
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 23px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText('扫码免费刷浙江专升本 93 个核心考点 →', 48, 892);
+  ctx.fillStyle = 'rgba(255,255,255,0.86)';
+  ctx.font = '500 17px monospace';
+  ctx.fillText(LIVE_SHORT_URL, 48, 926);
 
   lastShareDataUrl = cv.toDataURL('image/png');
   lastShareFilename = `浙江专升本战绩卡-${today}.png`;
@@ -5693,11 +6029,15 @@ function openMnemonicShareCard(node, path) {
   ctx.font = '500 23px "PingFang SC","Microsoft YaHei",sans-serif';
   canvasWrapText(ctx, pitTxt, 104, pitY + 84, 542, 36, 3);
 
-  // Footer
-  ctx.fillStyle = 'rgba(255,255,255,0.88)';
-  ctx.textAlign = 'center';
-  ctx.font = '600 22px "PingFang SC","Microsoft YaHei",sans-serif';
-  ctx.fillText('2022–2026 浙江专升本考点图谱 · 每天背一卡，上岸不迷路', W / 2, 902);
+  // Footer with real scannable QR code + link (#97)
+  drawRealQR(ctx, 594, 846, 114);
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 22px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText('扫码免费刷浙江专升本考点图谱 →', 48, 892);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.font = '500 17px monospace';
+  ctx.fillText(LIVE_SHORT_URL, 48, 926);
 
   lastShareDataUrl = cv.toDataURL('image/png');
   lastShareFilename = `口诀卡-${x.title.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 24)}.png`;
@@ -5708,7 +6048,10 @@ function openMnemonicShareCard(node, path) {
 }
 
 $('#shareCloseBtn').addEventListener('click', () => $('#shareModal').classList.remove('show'));
-$('#shareModal').addEventListener('click', e => { if (e.target === $('#shareModal')) $('#shareModal').classList.remove('show'); });
+$('#shareModal').addEventListener('click', e => { if (e.target === $('#shareModal')) $('#shareModal').classList.remove('show');
+    $('#todayModal').classList.remove('show');
+    $('#examDateModal').classList.remove('show');
+    $('#reciteSettleModal').classList.remove('show'); });
 $('#shareDownloadBtn').addEventListener('click', () => {
   if (!lastShareDataUrl) return;
   if (isWeChat) {
@@ -5726,31 +6069,37 @@ $('#shareCopyTextBtn').addEventListener('click', () => {
 });
 
 /* === P0 #6: Exam Track Modal === */
+let pendingTrackId = examTrack;
 function openTrackModal() {
   $('#moreMenu').classList.remove('show');
-  $('#trackGrid').innerHTML = EXAM_TRACKS.map(t => `
-    <button class="track-opt ${t.id === examTrack ? 'on' : ''}" data-track-id="${t.id}">
-      <b>${esc(t.name)}</b>
-      <span>考：${esc(t.exams)}</span>
-      <span class="${t.full ? 'cov-ok' : 'cov-part'}">${t.full ? '✓ 本图谱完整覆盖' : '⚠ 仅覆盖大学英语'}</span>
-    </button>
-  `).join('');
-  $$('#trackGrid [data-track-id]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      examTrack = btn.dataset.trackId;
-      savePrefs();
-      const chosen = getCurrentTrack();
-      if (!chosen.full && subject === 'math') subject = 'english';
-      $('#trackModal').classList.remove('show');
-    $('#quizModal').classList.remove('show');
-    $('#shareModal').classList.remove('show');
-      render();
-      toast(`已切换至：${chosen.name}`);
+  pendingTrackId = examTrack;
+  const renderGrid = () => {
+    $('#trackGrid').innerHTML = EXAM_TRACKS.map(t => `
+      <button class="track-opt ${t.id === pendingTrackId ? 'on' : ''}" data-track-id="${t.id}">
+        <b>${esc(t.name)}</b>
+        <span>考：${esc(t.exams)}</span>
+        <span class="${t.full ? 'cov-ok' : 'cov-part'}">${t.full ? '✓ 本图谱完整覆盖' : '⚠ 仅覆盖英语（语文筹备中）'}</span>
+      </button>
+    `).join('');
+    $$('#trackGrid [data-track-id]').forEach(btn => {
+      btn.addEventListener('click', () => { pendingTrackId = btn.dataset.trackId; renderGrid(); });
     });
-  });
+  };
+  renderGrid();
   $('#trackModal').classList.add('show');
 }
-$('#trackClose').addEventListener('click', () => $('#trackModal').classList.remove('show'));
+$('#trackCancel').addEventListener('click', () => $('#trackModal').classList.remove('show'));
+$('#trackConfirm').addEventListener('click', () => {
+  trackLastSubject[examTrack] = subject;
+  examTrack = pendingTrackId;
+  const chosen = getCurrentTrack();
+  if (!chosen.full) subject = 'english';
+  else subject = trackLastSubject[examTrack] || 'math';
+  savePrefs();
+  $('#trackModal').classList.remove('show');
+  closeDrawer(); resetScrollAndJump(); render();
+  toast(chosen.full ? `已切换至 ${chosen.name}（进度全部保留）` : `已切至 ${chosen.name}（当前专攻英语，语文筹备中）`);
+});
 $('#trackModal').addEventListener('click', e => { if (e.target === $('#trackModal')) $('#trackModal').classList.remove('show'); });
 if ($('#openTrackMenuBtn')) $('#openTrackMenuBtn').addEventListener('click', openTrackModal);
 
@@ -5807,7 +6156,7 @@ function buildCompactBackupCode() {
   });
   const payloadObj = {
     v: 2,
-    t: new Date().toISOString().slice(0, 10),
+    t: getLocalDateKey(0),
     d: examDateStr,
     k: examTrack,
     m: state.mastery || {},
@@ -5880,9 +6229,14 @@ function parseBackupInput(rawText) {
     metaTrack = obj.k || null;
     metaExamDate = obj.d || null;
   } else {
-    // Backward-compatible legacy JSON restore
-    const parsed = JSON.parse(txt);
-    if (!parsed || !parsed.trees || !parsed.library) throw new Error('JSON 格式不正确：缺少图谱数据字段');
+    // Backward-compatible legacy JSON restore with Chinese human-friendly error (#3)
+    let parsed;
+    try {
+      parsed = JSON.parse(txt);
+    } catch (e) {
+      throw new Error('这段备份码格式不完整或有缺字，请重新完整复制整段后再粘贴');
+    }
+    if (!parsed || !parsed.trees || !parsed.library) throw new Error('这段备份码缺少图谱数据，请检查是否复制完整');
     restored = mergeWithInitial(parsed);
     backupDate = 'JSON 备份文件';
   }
@@ -5937,6 +6291,7 @@ function switchBackupTab(tab) {
     $('#bkpPreviewBox').className = 'bkp-preview';
     $('#bkpPreviewBox').innerHTML = '';
     $('#bkpConfirmRestoreBtn').disabled = true;
+    refreshUndoRestoreBtn();
   }
 }
 
@@ -5985,7 +6340,7 @@ $('#bkpDownloadBtn').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `浙江专升本考点图谱-备份-${new Date().toISOString().slice(0,10)}.json`;
+  a.download = `浙江专升本考点图谱-备份-${getLocalDateKey(0)}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
   toast('JSON 备份文件已导出 ✓');
@@ -6008,8 +6363,16 @@ $('#importFile').addEventListener('change', async e => {
   e.target.value = '';
 });
 
+const UNDO_RESTORE_KEY = 'zjzsb_undo_restore_v1';
+function refreshUndoRestoreBtn() {
+  const hasUndo = !!localStorage.getItem(UNDO_RESTORE_KEY);
+  const row = $('#bkpUndoRow');
+  if (row) row.classList.toggle('hidden', !hasUndo);
+}
 $('#bkpConfirmRestoreBtn').addEventListener('click', () => {
   if (!pendingRestoreState) return;
+  // Auto-backup current state before overwriting so user can undo (#5)
+  try { localStorage.setItem(UNDO_RESTORE_KEY, JSON.stringify({ state, examTrack, examDateStr })); } catch (e) {}
   state = pendingRestoreState.restored;
   if (pendingRestoreState.metaTrack) examTrack = pendingRestoreState.metaTrack;
   if (pendingRestoreState.metaExamDate) examDateStr = pendingRestoreState.metaExamDate;
@@ -6018,9 +6381,28 @@ $('#bkpConfirmRestoreBtn').addEventListener('click', () => {
   pendingRestoreState = null;
   closeDrawer();
   render();
+  refreshUndoRestoreBtn();
   $('#backupTextModal').classList.remove('show');
-  toast('进度与笔记已成功恢复 ✓');
+  toast('进度已恢复 ✓（如需反悔可在恢复页一键撤销）');
 });
+if ($('#bkpUndoRestoreBtn')) {
+  $('#bkpUndoRestoreBtn').addEventListener('click', () => {
+    try {
+      const raw = localStorage.getItem(UNDO_RESTORE_KEY);
+      if (!raw) { toast('暂无可撤销的恢复记录'); return; }
+      const snap = JSON.parse(raw);
+      if (snap && snap.state) {
+        state = mergeWithInitial(snap.state);
+        if (snap.examTrack) examTrack = snap.examTrack;
+        if (snap.examDateStr) examDateStr = snap.examDateStr;
+        localStorage.removeItem(UNDO_RESTORE_KEY);
+        savePrefs(); saveState(); closeDrawer(); render(); refreshUndoRestoreBtn();
+        $('#backupTextModal').classList.remove('show');
+        toast('已撤销上次恢复，还原原有进度 ✓');
+      }
+    } catch (e) { toast('撤销失败'); }
+  });
+}
 
 $('#resetProgressBtn').addEventListener('click', () => {
   $('#moreMenu').classList.remove('show');
@@ -6096,8 +6478,19 @@ render();
     let cssOk = false, jsOk = false, failed = false;
     const check = () => {
       if (cssOk && jsOk && window.katex) {
-        window.__katexReady = true;
-        if (typeof window.__onKatexLoaded === 'function') window.__onKatexLoaded();
+        const activate = () => {
+          window.__katexReady = true;
+          if (typeof window.__onKatexLoaded === 'function') window.__onKatexLoaded();
+        };
+        if (document.fonts && typeof document.fonts.load === 'function') {
+          Promise.all([
+            document.fonts.load('16px KaTeX_Main'),
+            document.fonts.load('16px KaTeX_Math'),
+            document.fonts.load('16px KaTeX_Size2')
+          ]).then(activate).catch(() => {});
+        } else {
+          activate();
+        }
       }
     };
     const onFail = () => { if (!failed) { failed = true; tryIdx(i + 1); } };
