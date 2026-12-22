@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2563eb">
 <meta name="format-detection" content="telephone=no,email=no,address=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>浙江专升本 · 可编辑考点图谱</title>
+<title>浙江专升本考点图谱</title>
 <script>
 // 国内多节点 KaTeX 极速加载器（微信内置浏览器友好，断网时自动回退内置公式美化）
 (function(){
@@ -584,7 +584,17 @@ body.recite-mode .node:hover .node-brief>span:first-child{filter:none}
   padding:14px 18px 11px;border-bottom:1px solid var(--border);
   display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-shrink:0;
 }
-.drawer-crumb{font-size:11.5px;color:var(--sub);margin-bottom:3px;line-height:1.4}
+.drawer-crumb{
+  font-size:11.5px;color:var(--sub);margin-bottom:3px;line-height:1.35;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.drawer-head-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.drawer-manage-btn{
+  display:none;height:34px;padding:0 9px;border-radius:10px;
+  background:var(--surface);color:var(--ink-2);font-size:12px;font-weight:700;
+  align-items:center;justify-content:center;
+}
+.drawer-manage-btn.on{background:var(--soft);color:var(--main)}
 .drawer-title{font-size:17.5px;font-weight:800;color:var(--ink);margin:0;line-height:1.38}
 .drawer-close{
   width:34px;height:34px;border-radius:10px;background:var(--surface);color:var(--ink-2);
@@ -633,8 +643,14 @@ body[data-theme="dark"] .pitfall-box b{color:#fb7185}
 .example-box .ex-q{color:var(--ink);font-weight:650;margin-bottom:7px}
 .example-box details summary{
   cursor:pointer;color:var(--main);font-weight:750;font-size:13px;
-  padding:5px 0;user-select:none;
+  padding:7px 12px;margin-top:4px;border-radius:9px;
+  background:var(--soft);border:1px solid var(--line);
+  display:inline-flex;align-items:center;gap:6px;user-select:none;
+  list-style:none;transition:background .15s;
 }
+.example-box details summary::-webkit-details-marker{display:none}
+.example-box details summary::before{content:'▸';font-size:12px;transition:transform .16s}
+.example-box details[open] summary::before{transform:rotate(90deg)}
 .example-box .ex-a{
   margin-top:8px;padding:10px 11px;background:var(--card);border:1px dashed var(--line);
   border-radius:9px;color:var(--ink-2);font-size:13.4px;line-height:1.68;
@@ -709,17 +725,76 @@ body[data-theme="dark"] .pitfall-box b{color:#fb7185}
 body[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .hidden{display:none!important}
-.katex{font-size:1.02em}
+.katex{font-size:1.03em}
 .katex-display{margin:.55em 0!important;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+
+/* Built-in Instant Textbook Math Typography (0ms, zero-CDN, WeChat-safe) */
+.mf-math{
+  font-family:'Cambria Math','STIX Two Math',Georgia,'Times New Roman',serif;
+  font-size:1.04em;color:var(--ink);white-space:normal;letter-spacing:.01em;
+}
+.mf-inline{display:inline;padding:0 1.5px}
+.mf-block{
+  display:block;text-align:center;margin:8px 0;padding:8px 10px;
+  overflow-x:auto;-webkit-overflow-scrolling:touch;line-height:1.85;
+}
+.mf-var{font-style:italic}
+.mf-fn{font-style:normal;padding:0 1px}
+.mf-op{font-style:normal;padding:0 2px}
+.mf-vec{font-style:normal;font-weight:800}
+.mf-text{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-style:normal;font-size:.92em}
+.mf-frac{
+  display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;
+  margin:0 2.5px;line-height:1.15;font-size:.9em;
+}
+.mf-num{padding:0 3px 1.5px;border-bottom:1.15px solid currentColor;text-align:center}
+.mf-den{padding:1.5px 3px 0;text-align:center}
+.mf-sqrt{display:inline-flex;align-items:stretch;vertical-align:middle;margin:0 1.5px}
+.mf-sqrt-idx{font-size:.66em;line-height:1;align-self:flex-start;margin-right:-2px;margin-top:1px}
+.mf-sqrt-sign{font-size:1.08em;line-height:1.05;padding-right:1px}
+.mf-sqrt-body{border-top:1.15px solid currentColor;padding:0 2.5px;line-height:1.2}
+.mf-lim{
+  display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;
+  margin:0 2px;line-height:1.08;
+}
+.mf-lim-top{font-size:.68em;line-height:1.05}
+.mf-lim-main{font-style:normal;font-size:1.02em}
+.mf-lim-sub{font-size:.68em;line-height:1.08}
+.mf-bigsym{font-size:1.22em;line-height:1}
+.mf-stackrel{
+  display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;
+  margin:0 3px;line-height:.92;
+}
+.mf-stackrel-top{font-size:.64em;font-weight:700;color:var(--main)}
+.mf-cases{
+  display:inline-flex;align-items:stretch;vertical-align:middle;margin:2px 4px;text-align:left;
+}
+.mf-cases-brace{
+  font-size:1.9em;line-height:1;display:flex;align-items:center;padding-right:3px;font-weight:300;
+}
+.mf-cases-rows{display:inline-flex;flex-direction:column;gap:3px;justify-content:center}
+.mf-vmatrix{
+  display:inline-table;vertical-align:middle;border-left:1.4px solid currentColor;
+  border-right:1.4px solid currentColor;padding:1px 6px;margin:0 4px;border-collapse:separate;border-spacing:8px 2px;
+}
+.mf-aligned{display:inline-flex;flex-direction:column;gap:5px;text-align:left;max-width:100%}
+.mf-math sup,.mf-math sub{font-size:.72em;line-height:0}
+.mf-space{display:inline-block;width:.7em}
+.mf-qspace{display:inline-block;width:1.2em}
 
 /* ==================== MOBILE-FIRST LAYOUT (< 840px) ==================== */
 @media(max-width:839px){
   :root{--header-h:52px}
   .desktop-only{display:none!important}
   .mobile-only{display:inline-flex!important}
-  .top{padding:8px 12px}
+  .top{padding:8px 10px}
   .top-inner{gap:0}
-  .brand h1{font-size:15px}
+  .brand{gap:7px}
+  .brand-icon{width:27px;height:27px;font-size:13px;border-radius:8px}
+  .brand h1{font-size:13.8px}
+  .top-actions{gap:5px}
+  .seg button{padding:5px 9px;font-size:12px}
+  .icon-btn{padding:0 8px}
   .top-row2,.top-row3{display:none}
   .top.search-open .top-row2{display:flex;margin-top:8px}
   .top.search-open .desktop-seg{display:none}
@@ -748,9 +823,12 @@ body[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   }
   .drawer.show{transform:translateY(0)}
   .drawer-handle-area{display:block}
-  .drawer-head{padding:4px 16px 10px}
-  .drawer-body{padding:12px 16px 20px}
-  .drawer-title{font-size:16.5px}
+  .drawer-head{padding:4px 14px 10px}
+  .drawer-body{padding:12px 14px 18px}
+  .drawer-title{font-size:16.2px}
+  .drawer-manage-btn{display:inline-flex}
+  .drawer-foot{display:none}
+  .drawer.manage-open .drawer-foot{display:flex}
 }
 </style>
 </head>
@@ -866,7 +944,10 @@ body[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       <div class="drawer-crumb" id="drawerCrumb"></div>
       <h2 class="drawer-title" id="drawerTitle"></h2>
     </div>
-    <button class="drawer-close" id="drawerClose" aria-label="关闭详情">×</button>
+    <div class="drawer-head-actions">
+      <button class="drawer-manage-btn" id="drawerManageBtn" title="编辑或删除当前节点">管理</button>
+      <button class="drawer-close" id="drawerClose" aria-label="关闭详情">×</button>
+    </div>
   </div>
   <div class="drawer-body" id="drawerBody"></div>
   <div class="drawer-nav-bar" id="drawerNavBar">
@@ -3183,79 +3264,241 @@ function matchesFilterAndSearch(node, path) {
   return true;
 }
 
-function texToReadableHTML(tex) {
-  let t = tex
-    .replace(/\\begin\{aligned\}|\\end\{aligned\}|\\begin\{cases\}|\\end\{cases\}/g, '')
-    .replace(/\\begin\{vmatrix\}|\\end\{vmatrix\}/g, '|')
-    .replace(/&amp;|&/g, ' ')
-    .replace(/\\\\/g, '<br>')
-    .replace(/\\limits|\\left|\\right|\\big|\\Big|\\,|\\!|\\;|\\quad|\\qquad/g, ' ')
-    .replace(/\\text\{([^}]*)\}/g, '$1')
-    .replace(/\\boldsymbol\s*([a-zA-Z0-9])/g, '<b>$1</b>')
-    .replace(/\\(?:d)?frac\{([^{}]+)\}\{([^{}]+)\}/g, '<span class="math-frac"><span>$1</span><span>$2</span></span>')
-    .replace(/\\sqrt\{([^{}]+)\}/g, '√($1)')
-    .replace(/\\lim/g, 'lim').replace(/\\int/g, '∫').replace(/\\sum/g, '∑')
-    .replace(/\\infty/g, '∞').replace(/\\to/g, '→').replace(/\\iff/g, '⇔')
-    .replace(/\\implies/g, '⇒').replace(/\\Rightarrow/g, '⇒').replace(/\\exists/g, '∃')
-    .replace(/\\le/g, '≤').replace(/\\ge/g, '≥').replace(/\\ne/g, '≠')
-    .replace(/\\pm/g, '±').replace(/\\cdot/g, '·').replace(/\\times/g, '×')
-    .replace(/\\sim/g, '∼').replace(/\\perp/g, '⊥').replace(/\\parallel/g, '∥')
-    .replace(/\\in/g, '∈').replace(/\\pi/g, 'π').replace(/\\alpha/g, 'α')
-    .replace(/\\beta/g, 'β').replace(/\\gamma/g, 'γ').replace(/\\theta/g, 'θ')
-    .replace(/\\lambda/g, 'λ').replace(/\\xi/g, 'ξ').replace(/\\eta/g, 'η')
-    .replace(/\\rho/g, 'ρ').replace(/\\varphi/g, 'φ').replace(/\\psi/g, 'ψ')
-    .replace(/\\omega/g, 'ω').replace(/\\Delta/g, 'Δ').replace(/\\square/g, '□')
-    .replace(/\\(sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|ln|log|exp)/g, '$1')
-    .replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>').replace(/\^([a-zA-Z0-9\-\+])/g, '<sup>$1</sup>')
-    .replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>').replace(/_([a-zA-Z0-9])/g, '<sub>$1</sub>')
-    .replace(/[{}]/g, '');
-  return t;
+/* Built-in Recursive Brace-Balanced LaTeX -> Textbook HTML Renderer (0ms, WeChat/Offline 100% safe) */
+const TEX_SYM = {
+  infty:'∞', to:'→', rightarrow:'→', iff:'⇔', implies:'⇒', Rightarrow:'⇒', exists:'∃',
+  le:'≤', ge:'≥', ne:'≠', pm:'±', cdot:'·', times:'×', sim:'∼', perp:'⊥', parallel:'∥',
+  in:'∈', cup:'∪', cdots:'⋯', pi:'π', alpha:'α', beta:'β', gamma:'γ', theta:'θ',
+  lambda:'λ', xi:'ξ', eta:'η', rho:'ρ', varphi:'φ', psi:'ψ', omega:'ω', Delta:'Δ', square:'□'
+};
+const TEX_FNS = new Set(['sin','cos','tan','cot','sec','csc','arcsin','arccos','arctan','ln','log','exp']);
+
+function texReadGroup(s, i) {
+  while (i < s.length && s[i] === ' ') i++;
+  if (i >= s.length) return { content: '', next: i };
+  if (s[i] === '{') {
+    let depth = 0, start = i + 1;
+    for (let j = i; j < s.length; j++) {
+      if (s[j] === '\\' && j + 1 < s.length) { j++; continue; }
+      if (s[j] === '{') depth++;
+      else if (s[j] === '}') {
+        depth--;
+        if (depth === 0) return { content: s.slice(start, j), next: j + 1 };
+      }
+    }
+    return { content: s.slice(start), next: s.length };
+  }
+  if (s[i] === '\\') {
+    let j = i + 1;
+    while (j < s.length && /[a-zA-Z]/.test(s[j])) j++;
+    if (j === i + 1 && j < s.length) j++;
+    return { content: s.slice(i, j), next: j };
+  }
+  return { content: s[i], next: i + 1 };
 }
 
-function renderMathFallback(el) {
-  if (!el || el.dataset.fbDone === '1') return;
-  el.dataset.fbDone = '1';
-  el.innerHTML = el.innerHTML
-    .replace(/\\\[([\s\S]*?)\\\]/g, (_, tex) => `<span class="math-fb-block">${texToReadableHTML(tex)}</span>`)
-    .replace(/\\\(([\s\S]*?)\\\)/g, (_, tex) => `<span class="math-fb">${texToReadableHTML(tex)}</span>`);
+function texReadOpt(s, i) {
+  while (i < s.length && s[i] === ' ') i++;
+  if (s[i] !== '[') return null;
+  let depth = 0, start = i + 1;
+  for (let j = i; j < s.length; j++) {
+    if (s[j] === '[') depth++;
+    else if (s[j] === ']') {
+      depth--;
+      if (depth === 0) return { content: s.slice(start, j), next: j + 1 };
+    }
+  }
+  return null;
+}
+
+function texReadScripts(s, i) {
+  let sub = null, sup = null;
+  while (i < s.length) {
+    let j = i;
+    while (j < s.length && s[j] === ' ') j++;
+    if (s.slice(j, j + 7) === '\\limits') { i = j + 7; continue; }
+    if (s[j] === '_' && sub === null) {
+      const g = texReadGroup(s, j + 1);
+      sub = g.content; i = g.next;
+    } else if (s[j] === '^' && sup === null) {
+      const g = texReadGroup(s, j + 1);
+      sup = g.content; i = g.next;
+    } else break;
+  }
+  return { sub, sup, next: i };
+}
+
+function texParse(raw) {
+  let s = String(raw || '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  let out = '', i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === '\\') {
+      const nextCh = s[i + 1];
+      if (nextCh === '\\') { out += '<br>'; i += 2; continue; }
+      if (nextCh === ',' || nextCh === ';') { out += '<span style="display:inline-block;width:.18em"></span>'; i += 2; continue; }
+      if (nextCh === '!') { i += 2; continue; }
+      if (nextCh === ' ') { out += ' '; i += 2; continue; }
+      if (nextCh === '{' || nextCh === '}' || nextCh === '|' || nextCh === '%') { out += esc(nextCh); i += 2; continue; }
+      let j = i + 1;
+      while (j < s.length && /[a-zA-Z]/.test(s[j])) j++;
+      const cmd = s.slice(i + 1, j);
+      i = j;
+
+      if (cmd === 'left' || cmd === 'right' || cmd === 'big' || cmd === 'Big' || cmd === 'limits') {
+        if (s[i] === '.') i++;
+        continue;
+      }
+      if (cmd === 'quad') { out += '<span class="mf-space"></span>'; continue; }
+      if (cmd === 'qquad') { out += '<span class="mf-qspace"></span>'; continue; }
+
+      if (cmd === 'begin') {
+        const envG = texReadGroup(s, i);
+        const env = envG.content.trim();
+        const endTag = '\\end{' + env + '}';
+        const endIdx = s.indexOf(endTag, envG.next);
+        const inner = endIdx !== -1 ? s.slice(envG.next, endIdx) : s.slice(envG.next);
+        i = endIdx !== -1 ? endIdx + endTag.length : s.length;
+        const rows = inner.split('\\\\').map(r => r.trim()).filter(Boolean);
+        if (env === 'cases') {
+          const rHtml = rows.map(r => {
+            const cols = r.split('&').map(c => texParse(c.trim()));
+            return `<span>${cols.join('<span class="mf-space"></span>')}</span>`;
+          }).join('');
+          out += `<span class="mf-cases"><span class="mf-cases-brace">{</span><span class="mf-cases-rows">${rHtml}</span></span>`;
+        } else if (env === 'vmatrix') {
+          const rHtml = rows.map(r => `<tr>${r.split('&').map(c => `<td style="text-align:center">${texParse(c.trim())}</td>`).join('')}</tr>`).join('');
+          out += `<table class="mf-vmatrix"><tbody>${rHtml}</tbody></table>`;
+        } else {
+          const rHtml = rows.map(r => `<div>${r.split('&').map(c => texParse(c.trim())).join(' ')}</div>`).join('');
+          out += `<span class="mf-aligned">${rHtml}</span>`;
+        }
+        continue;
+      }
+
+      if (cmd === 'frac' || cmd === 'dfrac') {
+        const num = texReadGroup(s, i);
+        const den = texReadGroup(s, num.next);
+        i = den.next;
+        out += `<span class="mf-frac"><span class="mf-num">${texParse(num.content)}</span><span class="mf-den">${texParse(den.content)}</span></span>`;
+        continue;
+      }
+
+      if (cmd === 'sqrt') {
+        const opt = texReadOpt(s, i);
+        const idxHtml = opt ? `<sup class="mf-sqrt-idx">${texParse(opt.content)}</sup>` : '';
+        const body = texReadGroup(s, opt ? opt.next : i);
+        i = body.next;
+        out += `<span class="mf-sqrt">${idxHtml}<span class="mf-sqrt-sign">√</span><span class="mf-sqrt-body">${texParse(body.content)}</span></span>`;
+        continue;
+      }
+
+      if (cmd === 'stackrel') {
+        const top = texReadGroup(s, i);
+        const base = texReadGroup(s, top.next);
+        i = base.next;
+        out += `<span class="mf-stackrel"><span class="mf-stackrel-top">${texParse(top.content)}</span><span>${texParse(base.content)}</span></span>`;
+        continue;
+      }
+
+      if (cmd === 'text') {
+        const g = texReadGroup(s, i);
+        i = g.next;
+        out += `<span class="mf-text">${esc(g.content)}</span>`;
+        continue;
+      }
+
+      if (cmd === 'boldsymbol') {
+        const g = texReadGroup(s, i);
+        i = g.next;
+        out += `<b class="mf-vec">${texParse(g.content)}</b>`;
+        continue;
+      }
+
+      if (cmd === 'mathbb') {
+        const g = texReadGroup(s, i);
+        i = g.next;
+        const mapBB = { R:'ℝ', N:'ℕ', Z:'ℤ', Q:'ℚ', C:'ℂ' };
+        out += `<span class="mf-fn">${mapBB[g.content.trim()] || esc(g.content)}</span>`;
+        continue;
+      }
+
+      if (cmd === 'lim' || cmd === 'sum' || cmd === 'int') {
+        const sc = texReadScripts(s, i);
+        i = sc.next;
+        const sym = cmd === 'lim' ? 'lim' : (cmd === 'sum' ? '<span class="mf-bigsym">∑</span>' : '<span class="mf-bigsym">∫</span>');
+        if (sc.sub !== null || sc.sup !== null) {
+          out += `<span class="mf-lim">${sc.sup !== null ? `<span class="mf-lim-top">${texParse(sc.sup)}</span>` : ''}<span class="mf-lim-main">${sym}</span>${sc.sub !== null ? `<span class="mf-lim-sub">${texParse(sc.sub)}</span>` : ''}</span>`;
+        } else {
+          out += `<span class="mf-fn">${sym}</span>`;
+        }
+        continue;
+      }
+
+      if (TEX_FNS.has(cmd)) { out += `<span class="mf-fn">${cmd}</span>`; continue; }
+      if (TEX_SYM[cmd]) { out += `<span class="mf-op">${TEX_SYM[cmd]}</span>`; continue; }
+      out += esc(cmd);
+      continue;
+    }
+
+    if (ch === '^') {
+      const g = texReadGroup(s, i + 1);
+      i = g.next;
+      out += `<sup>${texParse(g.content)}</sup>`;
+      continue;
+    }
+    if (ch === '_') {
+      const g = texReadGroup(s, i + 1);
+      i = g.next;
+      out += `<sub>${texParse(g.content)}</sub>`;
+      continue;
+    }
+    if (ch === '{') {
+      const g = texReadGroup(s, i);
+      i = g.next;
+      out += texParse(g.content);
+      continue;
+    }
+    if (ch === '}') { i++; continue; }
+    if (ch === '&') { out += ' '; i++; continue; }
+    if (ch === '-' && (i === 0 || '(=<>,[+·× '.includes(s[i - 1]))) { out += '−'; i++; continue; }
+    if ('=+-<>'.includes(ch)) { out += `<span class="mf-op">${ch === '-' ? '−' : esc(ch)}</span>`; i++; continue; }
+    if (/[a-zA-Z]/.test(ch)) { out += `<i class="mf-var">${ch}</i>`; i++; continue; }
+    out += esc(ch);
+    i++;
+  }
+  return out;
+}
+
+function renderTexSegment(tex, displayMode) {
+  if (window.katex && typeof window.katex.renderToString === 'function') {
+    try {
+      return window.katex.renderToString(tex, { displayMode: !!displayMode, throwOnError: false });
+    } catch (e) {}
+  }
+  const inner = texParse(tex);
+  return displayMode
+    ? `<span class="mf-math mf-block">${inner}</span>`
+    : `<span class="mf-math mf-inline">${inner}</span>`;
+}
+
+function renderMathInHTML(htmlStr) {
+  if (!htmlStr) return '';
+  return String(htmlStr)
+    .replace(/\\\[([\s\S]*?)\\\]/g, (_, tex) => renderTexSegment(tex, true))
+    .replace(/\\\(([\s\S]*?)\\\)/g, (_, tex) => renderTexSegment(tex, false));
 }
 
 function renderMath(el) {
-  if (!el) return;
-  if (window.renderMathInElement) {
-    try {
-      window.renderMathInElement(el, {
-        delimiters: [
-          {left: '\\(', right: '\\)', display: false},
-          {left: '\\[', right: '\\]', display: true},
-          {left: '$$', right: '$$', display: true}
-        ],
-        throwOnError: false
-      });
-      return;
-    } catch (e) {}
-  }
-  // If KaTeX hasn't loaded yet, wait briefly then fallback to readable HTML math
-  setTimeout(() => {
-    if (window.renderMathInElement) {
-      try {
-        window.renderMathInElement(el, {
-          delimiters: [
-            {left: '\\(', right: '\\)', display: false},
-            {left: '\\[', right: '\\]', display: true},
-            {left: '$$', right: '$$', display: true}
-          ],
-          throwOnError: false
-        });
-      } catch (e) {}
-    } else {
-      renderMathFallback(el);
-    }
-  }, 1600);
+  // Math is already rendered synchronously via renderMathInHTML before DOM insertion
+  return;
 }
 
 window.__onKatexLoaded = function() {
-  if (selectedPath) renderDrawer(selectedPath);
+  const activeTag = document.activeElement && document.activeElement.tagName;
+  if (selectedPath && activeTag !== 'TEXTAREA' && activeTag !== 'INPUT') {
+    renderDrawer(selectedPath);
+  }
 };
 
 function freqBadge(freq) {
@@ -3920,7 +4163,8 @@ function closeDrawer() {
   drawerSessionNextPath = null;
   document.body.classList.remove('drawer-open');
   $('#drawerBackdrop').classList.remove('show');
-  $('#detailDrawer').classList.remove('show');
+  $('#detailDrawer').classList.remove('show', 'manage-open');
+  if ($('#drawerManageBtn')) $('#drawerManageBtn').classList.remove('on');
   $('#detailDrawer').style.transform = '';
   $('#detailDrawer').setAttribute('aria-hidden', 'true');
   $$('#tree .node.selected').forEach(x => x.classList.remove('selected'));
@@ -3958,7 +4202,9 @@ function renderDrawer(path) {
   const point = isPointNode(n);
   const st = getMastery(n, path);
 
-  $('#drawerCrumb').textContent = crumb(path).join(' › ');
+  const cParts = crumb(path);
+  const compactCrumb = cParts.length > 2 ? cParts.slice(1, -1).join(' › ') : (cParts.length > 1 ? cParts[0] : cParts.join(' › '));
+  $('#drawerCrumb').textContent = compactCrumb.replace(/（.*?）/g, '');
   $('#drawerTitle').textContent = x.title;
 
   const idx = visiblePointPaths.indexOf(path);
@@ -3996,19 +4242,19 @@ function renderDrawer(path) {
   }
 
   if (x.body) {
-    html += `<div class="sec-label">核心要点与公式</div><div class="content-box">${x.body}</div>`;
+    html += `<div class="sec-label">核心要点与公式</div><div class="content-box">${renderMathInHTML(x.body)}</div>`;
   } else if (!point) {
-    html += `<p style="font-size:13.5px;color:var(--sub)">这是一个章节/题型分类节点，包含 ${(n.children||[]).length} 个下级分支。你可以点击下方“＋ 添加子考点”补充新内容，或记录本板块复习心得。</p>`;
+    html += `<p style="font-size:13.5px;color:var(--sub)">这是一个章节/题型分类节点，包含 ${(n.children||[]).length} 个下级分支。你可以点击“管理”或下方“＋ 添加子考点”补充新内容，或记录本板块复习心得。</p>`;
   } else if (x.brief) {
-    html += `<div class="sec-label">速记摘要</div><div class="content-box"><p>${esc(x.brief)}</p></div>`;
+    html += `<div class="sec-label">速记摘要</div><div class="content-box"><p>${renderMathInHTML(esc(x.brief))}</p></div>`;
   }
 
   if (x.pitfall) {
-    html += `<div class="pitfall-box"><b>⚠ 高频易错避坑：</b>${x.pitfall}</div>`;
+    html += `<div class="pitfall-box"><b>⚠ 高频易错避坑：</b>${renderMathInHTML(x.pitfall)}</div>`;
   }
 
   if (x.example) {
-    html += `<div class="sec-label">典型例题 / 实战模板</div><div class="example-box">${x.example}</div>`;
+    html += `<div class="sec-label">典型例题 / 实战模板</div><div class="example-box">${renderMathInHTML(x.example)}</div>`;
   }
 
   if (point && n.children && n.children.length) {
@@ -4245,6 +4491,12 @@ $$('#filterPills .chip').forEach(btn => {
 });
 
 $('#drawerClose').addEventListener('click', closeDrawer);
+if ($('#drawerManageBtn')) {
+  $('#drawerManageBtn').addEventListener('click', () => {
+    const on = $('#detailDrawer').classList.toggle('manage-open');
+    $('#drawerManageBtn').classList.toggle('on', on);
+  });
+}
 $('#drawerBackdrop').addEventListener('click', closeDrawer);
 $('#drawerAddChild').addEventListener('click', () => { if (selectedPath) openEditorModal('add', selectedPath); });
 $('#drawerEditNode').addEventListener('click', () => { if (selectedPath) openEditorModal('edit', selectedPath); });
