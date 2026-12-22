@@ -388,6 +388,16 @@ body.on-start-screen #season-pill,body.photo-mode #season-pill{display:none!impo
 .v20-card b{color:#ffe699;font-size:12.5px}
 .v20-row{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#101b2d;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:8px 10px;margin-bottom:7px;font-size:11.5px}
 body.on-start-screen #buff-bar,body.photo-mode #buff-bar,body.on-start-screen #glide-pill,body.photo-mode #glide-pill{display:none!important}
+
+/* === V21 STYLES === */
+#bow-charge-wrap{position:fixed;left:50%;top:calc(50% + 26px);transform:translateX(-50%);width:76px;height:6px;background:rgba(8,14,24,.72);border:1px solid rgba(255,220,120,.65);border-radius:999px;overflow:hidden;z-index:20;display:none;pointer-events:none}
+#bow-charge-fill{height:100%;width:0%;background:linear-gradient(90deg,#ffd452,#ff6b35);transition:width .04s linear}
+#bow-charge-lbl{position:fixed;left:50%;top:calc(50% + 36px);transform:translateX(-50%);font-size:10.5px;font-weight:700;color:#ffe699;text-shadow:0 1px 3px #000;z-index:20;display:none;pointer-events:none;white-space:nowrap}
+.siege-prog-track{height:5px;background:rgba(0,0,0,.45);border-radius:999px;overflow:hidden;margin-top:4px}
+.siege-prog-fill{height:100%;width:100%;background:linear-gradient(90deg,#ff6b6b,#ffd452);transition:width .25s ease}
+.ench-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:8px}
+.ench-card{background:#121e33;border:1px solid rgba(180,150,255,.35);border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1}
+.ench-card b{color:#e0c3ff;font-size:12px}
 </style>
 </head>
 <body class="on-start-screen">
@@ -450,6 +460,7 @@ body.on-start-screen #buff-bar,body.photo-mode #buff-bar,body.on-start-screen #g
   <button class="mini-btn" id="btn-workshop" style="border-color:#8fd8ff;color:#e0f6ff;background:rgba(20,52,78,.84)" aria-label="打开烹饪、钓鱼、跑商与试炼塔">🍳 工坊与跑商</button>
   <button class="mini-btn" id="btn-glider" style="border-color:#c6b3ff;color:#f0ebff;background:rgba(48,34,88,.84)" aria-label="切换滑翔翼模式">🪂 滑翔翼 Z</button>
   <button class="mini-btn" id="btn-bgm" style="border-color:#f9a8d4;color:#ffe6f2;background:rgba(70,26,56,.84)" aria-label="开启或关闭动态背景音乐">🎵 音乐:关</button>
+  <button class="mini-btn" id="btn-siege-start" style="border-color:#ff8a80;color:#ffe0dc;background:rgba(78,24,24,.84)" aria-label="发起暗影攻城战演练">🛡️ 攻城战</button>
   <button class="mini-btn" id="btn-gov" aria-label="打开王国政务与营建">🏛️ 政务 L</button>
   <button class="mini-btn" id="btn-army" aria-label="打开王座觐见与战士军团">⚔️ 军团 U</button>
   <button class="mini-btn" id="btn-diplo" aria-label="打开附属国外交与朝贡">🤝 外交 O</button>
@@ -497,7 +508,9 @@ body.on-start-screen #buff-bar,body.photo-mode #buff-bar,body.on-start-screen #g
 
 <div id="minimap-wrap" aria-label="小地图雷达"><canvas id="minimap" width="96" height="96"></canvas><div id="minimap-label">指南针</div></div>
 <div id="ow-compass" aria-label="开放世界方向罗盘"><span id="ow-heading">北</span><span id="ow-target">晨光王都 64m</span><span id="ow-exp" style="color:#7ef0a6">探索 4%</span></div>
-<div id="siege-bar" aria-live="polite">暗影攻城战：<span id="siege-text">第 1/3 波 · 剩余 0</span></div>
+<div id="bow-charge-wrap"><div id="bow-charge-fill"></div></div>
+<div id="bow-charge-lbl">按住蓄力中…</div>
+<div id="siege-bar" aria-live="polite">暗影攻城战：<span id="siege-text">第 1/3 波 · 剩余 0</span><div class="siege-prog-track"><div class="siege-prog-fill" id="siege-prog-fill"></div></div></div>
 <div id="combo-badge" aria-live="polite">0 连斩</div>
 <div id="dmg-pop-layer"></div>
 <div id="royal-skills">
@@ -813,6 +826,25 @@ body.on-start-screen #buff-bar,body.photo-mode #buff-bar,body.on-start-screen #g
     <div class="row">
       <button class="btn" id="btn-ench-eff" aria-label="附魔效率或锋利">效率 I / 锋利 I（耗 2 级）</button>
       <button class="btn sec" id="btn-ench-unb" aria-label="附魔耐久">耐久 I（耗 2 级）</button>
+    </div>
+    <div class="ench-grid">
+      <div class="ench-card"><b>🔥 火焰附加</b><span>近战额外 +3 灼烧伤害</span><button class="btn" style="padding:4px 8px;font-size:11px;margin-top:3px" id="btn-ench-fire">附魔 (2 级)</button></div>
+      <div class="ench-card"><b>🦢 鹈鹕祝福</b><span>击杀额外掉落绿宝石</span><button class="btn" style="padding:4px 8px;font-size:11px;margin-top:3px" id="btn-ench-pelican">附魔 (2 级)</button></div>
+      <div class="ench-card"><b>🏹 力量箭锋</b><span>弓箭基础伤害 +4</span><button class="btn" style="padding:4px 8px;font-size:11px;margin-top:3px" id="btn-ench-power">附魔 (2 级)</button></div>
+    </div>
+    <div class="setting-row" style="margin-top:12px;background:rgba(18,30,52,.7);padding:8px 10px;border-radius:8px">
+      <span>⚒️ 锻造强化（当前 <b id="lbl-forge-lv">+0</b>，失败不碎装）</span>
+      <button class="btn" style="padding:4px 12px;font-size:11px" id="btn-forge-up">强化 (10 💎)</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="siege-result-overlay">
+  <div class="panel" style="max-width:460px;text-align:center">
+    <h2 style="margin:0 0 8px;color:#ffe699">🏆 暗影攻城战 · 大捷结算</h2>
+    <div id="siege-result-body" style="font-size:12.5px;color:#dbeafe;line-height:1.85;background:rgba(10,18,32,.65);border:1px solid rgba(255,216,130,.32);border-radius:10px;padding:12px;margin:10px 0;text-align:left"></div>
+    <div class="row" style="justify-content:center">
+      <button class="btn" id="btn-close-siege-result">凯旋收下</button>
     </div>
   </div>
 </div>
@@ -6001,10 +6033,14 @@ function startSiegeEvent(){
 function updateSiegeHUD(){
   const sb=document.getElementById("siege-bar");
   const st=document.getElementById("siege-text");
+  const pf=document.getElementById("siege-prog-fill");
   if(!sb||!st)return;
   if(S.siege.active){
     sb.style.display="block";
+    const total=S.siege.wave===2?6:(S.siege.wave===3?5:5);
+    const pct=Math.max(0,Math.min(100,Math.round((S.siege.remaining/total)*100)));
     st.textContent=`第 ${S.siege.wave}/${S.siege.maxWaves} 波 · 剩余敌军 ${S.siege.remaining}${S.siege.wave===3?"（含暗影督军首领）":""}`;
+    if(pf)pf.style.width=pct+"%";
   }else{
     sb.style.display="none";
   }
@@ -6014,11 +6050,17 @@ function onSiegeEnemyDefeated(){
   S.siege.remaining=Math.max(0,S.siege.remaining-1);
   if(S.siege.remaining<=0){
     if(S.siege.wave<S.siege.maxWaves){
+      const wDone=S.siege.wave;
+      const wRew=wDone===1?8:12;
+      const wXp=wDone===1?18:28;
+      S.inv[IT.EMERALD]=(S.inv[IT.EMERALD]||0)+wRew;
+      S.xp=(S.xp||0)+wXp;
+      if(typeof triggerCamShake==="function")triggerCamShake(0.25);
       S.siege.wave++;
       S.siege.remaining=S.siege.wave===2?6:5;
       if(S.siege.wave===3)S.siege.bossHp=120;
       spawnSiegeWave(S.siege.remaining,S.siege.wave);
-      if(typeof toast==="function")toast(`暗影攻城战第 ${S.siege.wave} 波来袭！${S.siege.wave===3?"暗影督军亲自登场！":""}`);
+      if(typeof toast==="function")toast(`✅ 第 ${wDone} 波守城成功！+${wRew} 💎、+${wXp} XP · 第 ${S.siege.wave} 波来袭！`);
     }else{
       S.siege.active=false;
       S.siege.clears=(S.siege.clears||0)+1;
@@ -6029,6 +6071,7 @@ function onSiegeEnemyDefeated(){
       S.kingdom.prosperity=Math.min(100,S.kingdom.prosperity+10);
       S.villageRep=(S.villageRep||0)+2;
       if(typeof logChronicle==="function")logChronicle(`第${S.day}日：击退全部 3 波暗影攻城战！国库 +100，获赐钻石与下界合金碎片`);
+      if(typeof v21ShowSiegeResult==="function")v21ShowSiegeResult();
       if(typeof sfxLute==="function")sfxLute();
       if(typeof toast==="function")toast("大捷！击退 3 波暗影攻城战！+25 绿宝石 / +3 钻石 / +100 国库");
       saveGame(true);
@@ -6706,6 +6749,9 @@ function calcMeleeDamage(heldId, ench, isFalling){
   const m=heldId&&ITEMS[heldId];
   let base=(m&&m.dmg)||1;
   if(ench==="sharp")base+=2;
+  if(ench==="fire")base+=3;
+  const fLv=(typeof v21GetForgeLv==="function")?v21GetForgeLv(heldId):0;
+  if(fLv>0)base+=Math.round(fLv*1.5);
   if(typeof S!=="undefined"&&S.roseBuffTimer>0)base=Math.round(base*1.35);
   const crit=!!isFalling;
   return {dmg:crit?Math.round(base*1.5):base,crit};
@@ -6717,22 +6763,51 @@ function consumeDurability(slot, rngVal=Math.random()){
   return slot.dur<=0;
 }
 const arrows=[];
-function fireArrow(){
+function fireArrow(chargeFrac=0.75){
   let arrowCount=S.inv[IT.ARROW]||0;
   if(arrowCount<=0){toast("没有箭矢，请先在背包锻造箭");return false;}
   S.inv[IT.ARROW]--;if(S.inv[IT.ARROW]<=0)delete S.inv[IT.ARROW];
   for(let i=0;i<9;i++){if(S.hotbar[i].id===IT.ARROW){S.hotbar[i].n--;if(S.hotbar[i].n<=0)S.hotbar[i]={id:0,n:0,dur:0,ench:null};break;}}
+  const cf=Math.max(0.25,Math.min(1,chargeFrac));
   const dir=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(S.pitch,S.yaw,0,"YXZ")).normalize();
-  const m=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.06,0.65),new THREE.MeshBasicMaterial({color:0xf0e6d2}));
+  // Gentle mobile/desktop aim assist toward nearest hostile within 12° cone
+  if(typeof mobs!=="undefined"&&mobs.length>0){
+    const origin=new THREE.Vector3(S.pos.x,S.pos.y+1.52,S.pos.z);
+    let bestDot=0.97,bestVec=null;
+    for(const mb of mobs){
+      if(!mb||mb.hp<=0||!(mb.hostile||HOSTILE_TYPES.has(mb.type))||!mb.m)continue;
+      const toM=new THREE.Vector3(mb.m.position.x-origin.x,(mb.m.position.y+0.9)-origin.y,mb.m.position.z-origin.z);
+      const dist=toM.length();
+      if(dist>28||dist<1.2)continue;
+      toM.normalize();
+      const d=toM.dot(dir);
+      if(d>bestDot){bestDot=d;bestVec=toM;}
+    }
+    if(bestVec)dir.lerp(bestVec,0.45).normalize();
+  }
+  const spd=18+cf*20;
+  const held=S.hotbar[S.sel];
+  const powerBonus=(held&&held.ench==="power")?4:0;
+  const arrowColor=cf>=0.92?0xffd452:(cf>=0.65?0xffeec2:0xf0e6d2);
+  const m=new THREE.Mesh(new THREE.BoxGeometry(0.065,0.065,0.72),new THREE.MeshBasicMaterial({color:arrowColor}));
   m.position.set(S.pos.x,S.pos.y+1.52,S.pos.z).addScaledVector(dir,0.7);
   scene.add(m);
-  arrows.push({m,vx:dir.x*26,vy:dir.y*26+1.2,vz:dir.z*26,life:4.5,stuck:false});
-  const held=S.hotbar[S.sel];
+  arrows.push({m,vx:dir.x*spd,vy:dir.y*spd+1.2+cf*0.8,vz:dir.z*spd,life:5.0,stuck:false,dmg:Math.round((5+cf*9)+powerBonus),crit:cf>=0.92});
   if(consumeDurability(held)){toast("弓已损坏");S.hotbar[S.sel]={id:0,n:0,dur:0,ench:null};}
+  if(cf>=0.92&&typeof showDmgPopup==="function")showDmgPopup("⚡ 满蓄力强箭！","#ffd452");
   renderHotbar();sfxBow();return true;
 }
 function stepArrow(a, dt){
-  if(a.stuck){a.life-=dt;return;}
+  if(a.stuck){
+    a.life-=dt;
+    if(typeof S!=="undefined"&&a.life>0.2&&a.m&&Math.hypot(a.m.position.x-S.pos.x,a.m.position.z-S.pos.z)<1.6&&Math.abs(a.m.position.y-(S.pos.y+0.8))<1.8){
+      S.inv[IT.ARROW]=(S.inv[IT.ARROW]||0)+1;
+      a.life=0;
+      if(typeof sfxPlace==="function")sfxPlace();
+      if(typeof toast==="function")toast("↩️ 回收了 1 支箭矢");
+    }
+    return;
+  }
   a.vy-=16*dt;
   a.m.position.x+=a.vx*dt;a.m.position.y+=a.vy*dt;a.m.position.z+=a.vz*dt;
   a.m.lookAt(a.m.position.x+a.vx,a.m.position.y+a.vy,a.m.position.z+a.vz);
@@ -7891,6 +7966,7 @@ function animate(now){
   if(typeof mpTick==="function")mpTick(dt,now);
   if(typeof v19Tick==="function")v19Tick(dt,now);
   if(typeof v20Tick==="function")v20Tick(dt,now);
+  if(typeof v21Tick==="function")v21Tick(dt,now);
   drawMinimap();
 
   renderer.render(scene,camera);
@@ -10684,6 +10760,179 @@ requestAnimationFrame(animate);
       const beat = mood==="battle" ? 0.42 : 0.95;
       bgmTimer += dt;
       if(bgmTimer >= beat){ bgmTimer = 0; playBgmNote(); }
+    }
+  };
+})();
+</script>
+
+<script>
+/* === V21: Bow Charge & Parabolic Arc Preview, Extra Enchantments & Safe Forging (+1..+10), Shadow Siege Start & Victory Report === */
+(function(){
+  const V21_LS = "pelican_v21_forge_v1";
+  let forgeMap = {};
+  try{ const r=localStorage.getItem(V21_LS); if(r) forgeMap=JSON.parse(r)||{}; }catch(_){}
+  function saveForge(){ try{ localStorage.setItem(V21_LS, JSON.stringify(forgeMap)); }catch(_){} }
+
+  window.v21GetForgeLv = function(itemId){
+    return (itemId && forgeMap[itemId]) ? forgeMap[itemId] : 0;
+  };
+
+  function syncForgeLabel(){
+    const el=document.getElementById("lbl-forge-lv");
+    const btn=document.getElementById("btn-forge-up");
+    if(!el||typeof S==="undefined")return;
+    const held=S.hotbar[S.sel];
+    const lv=held&&held.id?window.v21GetForgeLv(held.id):0;
+    el.textContent=`+${lv}`;
+    if(btn){
+      const cost=10+lv*6;
+      btn.textContent=lv>=10?"已满级":`强化 (${cost} 💎)`;
+      btn.disabled=lv>=10||!(held&&held.id);
+    }
+  }
+
+  function applyExtraEnchant(kind, label){
+    if(typeof S==="undefined")return;
+    const held=S.hotbar[S.sel];
+    if(!held||!held.id){toast("请先在快捷栏手持装备或工具");return;}
+    if((S.lv||0)<2){toast("需要至少 Lv.2 经验等级才能附魔");return;}
+    S.lv-=2;
+    held.ench=kind;
+    if(typeof sfxAch==="function")sfxAch();
+    if(typeof renderHotbar==="function")renderHotbar();
+    if(typeof updateHud==="function")updateHud();
+    if(typeof openEnchant==="function")openEnchant();
+    syncForgeLabel();
+    toast(`✨ 已为手持装备附魔【${label}】！`);
+  }
+
+  const bind=(id,fn)=>{const el=document.getElementById(id);if(el)el.addEventListener("click",fn);};
+  bind("btn-ench-fire", ()=>applyExtraEnchant("fire","火焰附加"));
+  bind("btn-ench-pelican", ()=>applyExtraEnchant("pelican","鹈鹕祝福"));
+  bind("btn-ench-power", ()=>applyExtraEnchant("power","力量箭锋"));
+  bind("btn-forge-up", ()=>{
+    if(typeof S==="undefined")return;
+    const held=S.hotbar[S.sel];
+    if(!held||!held.id){toast("请先手持要强化的武器或工具");return;}
+    const lv=window.v21GetForgeLv(held.id);
+    if(lv>=10){toast("已达到 +10 满级强化");return;}
+    const cost=10+lv*6;
+    if(!S.creative && (S.emeralds||0)<cost){toast(`绿宝石不足（强化需 ${cost} 💎）`);return;}
+    if(!S.creative) S.emeralds-=cost;
+    const okChance=Math.max(0.45, 1 - lv*0.06);
+    if(Math.random()<=okChance){
+      forgeMap[held.id]=lv+1; saveForge();
+      if(typeof sfxAch==="function")sfxAch();
+      toast(`⚒️ 强化成功！武器升至 +${lv+1}（伤害永久提升）`);
+    }else{
+      if(lv>0){ forgeMap[held.id]=lv-1; saveForge(); }
+      toast(`⚒️ 强化未成（不碎装保护生效，当前 +${forgeMap[held.id]||0}）`);
+    }
+    if(typeof updateHud==="function")updateHud();
+    syncForgeLabel();
+  });
+
+  // Update forge label whenever enchant modal opens
+  const origOpenEnch=window.openEnchant;
+  if(typeof origOpenEnch==="function"){
+    window.openEnchant=function(){ origOpenEnch(); syncForgeLabel(); };
+  }
+
+  // Pelican Blessing bonus loot on kill check
+  window.v21OnMobKill = function(){
+    if(typeof S==="undefined")return;
+    const held=S.hotbar[S.sel];
+    if(held&&held.ench==="pelican"){
+      S.emeralds=(S.emeralds||0)+2;
+      if(typeof showDmgPopup==="function")showDmgPopup("🦢 +2 绿宝石","#6ef07a");
+    }
+  };
+
+  // Shadow Siege Victory Report Modal
+  window.v21ShowSiegeResult = function(){
+    const ov=document.getElementById("siege-result-overlay");
+    const bd=document.getElementById("siege-result-body");
+    if(!ov||!bd||typeof S==="undefined")return;
+    if(typeof exitPointer==="function")exitPointer();
+    if(typeof triggerSlowMo==="function")triggerSlowMo(0.4);
+    bd.innerHTML=`✅ <b>守城战绩</b>：成功击退全部 3 波暗影攻城战（含暗影督军首领）<br>`
+      +`💎 <b>个人奖励</b>：+25 绿宝石（含波次奖累计 +45）、+3 钻石、+1 下界合金碎片<br>`
+      +`🏛️ <b>王国奖励</b>：国库 +100、繁荣度 +10、村庄声望 +2<br>`
+      +`🏆 <b>累计守城大捷</b>：第 ${S.siege.clears||1} 次`;
+    ov.style.display="flex";
+  };
+  bind("btn-close-siege-result", ()=>{ document.getElementById("siege-result-overlay").style.display="none"; });
+
+  // One-click Siege Start / Practice button
+  bind("btn-siege-start", ()=>{
+    if(typeof S==="undefined"||!S.siege)return;
+    if(S.siege.active){ toast("暗影攻城战已在进行中！"); return; }
+    S.siege.active=true; S.siege.wave=1; S.siege.maxWaves=3; S.siege.remaining=5;
+    if(typeof spawnSiegeWave==="function") spawnSiegeWave(5, 1);
+    if(typeof updateSiegeHUD==="function") updateSiegeHUD();
+    if(typeof toast==="function") toast("🛡️ 暗影攻城战已开始！击退 3 波敌军赢取丰厚王室奖励");
+  });
+
+  // Bow Charge & 3D Parabolic Trajectory Preview (hold F key to charge & release to fire!)
+  let charging=false, chargeT=0, arcLine=null;
+  function clearArc(){
+    if(arcLine && typeof scene!=="undefined"){ scene.remove(arcLine); arcLine=null; }
+    const w=document.getElementById("bow-charge-wrap");
+    const l=document.getElementById("bow-charge-lbl");
+    if(w)w.style.display="none";
+    if(l)l.style.display="none";
+  }
+  function updateArc(cf){
+    if(typeof THREE==="undefined"||typeof scene==="undefined"||typeof S==="undefined")return;
+    const dir=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(S.pitch,S.yaw,0,"YXZ")).normalize();
+    const spd=18+cf*20;
+    let px=S.pos.x,py=S.pos.y+1.52,pz=S.pos.z;
+    let vx=dir.x*spd,vy=dir.y*spd+1.2+cf*0.8,vz=dir.z*spd;
+    const pts=[];
+    for(let i=0;i<16;i++){
+      pts.push(new THREE.Vector3(px,py,pz));
+      const dt=0.06;
+      vy-=16*dt; px+=vx*dt; py+=vy*dt; pz+=vz*dt;
+    }
+    if(!arcLine){
+      const geo=new THREE.BufferGeometry().setFromPoints(pts);
+      const mat=new THREE.LineBasicMaterial({color:0xffd452,transparent:true,opacity:0.75});
+      arcLine=new THREE.Line(geo,mat);
+      scene.add(arcLine);
+    }else{
+      arcLine.geometry.setFromPoints(pts);
+      arcLine.material.color.setHex(cf>=0.92?0xffd452:0x9fd4ff);
+    }
+    const w=document.getElementById("bow-charge-wrap");
+    const f=document.getElementById("bow-charge-fill");
+    const l=document.getElementById("bow-charge-lbl");
+    if(w)w.style.display="block";
+    if(f)f.style.width=`${Math.round(cf*100)}%`;
+    if(l){ l.style.display="block"; l.textContent=cf>=0.92?"⚡ 满蓄力！松开 F 发射":`蓄力 ${Math.round(cf*100)}%（松开 F 发射）`; }
+  }
+
+  window.addEventListener("keydown", e=>{
+    if(e.target&&(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"))return;
+    if((e.key==="f"||e.key==="F")&&!e.repeat&&!charging){
+      if(typeof S!=="undefined"&&!S.paused){
+        charging=true; chargeT=0.2;
+      }
+    }
+  });
+  window.addEventListener("keyup", e=>{
+    if((e.key==="f"||e.key==="F")&&charging){
+      charging=false;
+      const cf=Math.min(1, chargeT);
+      clearArc();
+      if(typeof fireArrow==="function") fireArrow(cf);
+    }
+  });
+
+  window.v21Tick = function(dt, now){
+    if(charging){
+      if(typeof S==="undefined"||S.paused){ charging=false; clearArc(); return; }
+      chargeT=Math.min(1, chargeT+dt*0.95);
+      updateArc(chargeT);
     }
   };
 })();
