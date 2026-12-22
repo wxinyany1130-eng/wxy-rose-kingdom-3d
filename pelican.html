@@ -5532,7 +5532,9 @@ function launchCastleFireworks(bursts=3,fromNet=false){
     });
   }
 }
-function syncSharedCrossWorld(){
+let _syncSharedTimer=null;
+function _flushSharedCrossWorld(){
+  _syncSharedTimer=null;
   try{
     let prev={};
     try{ const raw=localStorage.getItem(SHARED_WORLD_KEY); if(raw)prev=JSON.parse(raw)||{}; }catch(_){}
@@ -5544,6 +5546,10 @@ function syncSharedCrossWorld(){
       wonDragon:!!S.won,dim:S.dim,petals:rs.petals,palaceLv:rs.palaceLv
     })));
   }catch(_){}
+}
+function syncSharedCrossWorld(immediate=false){
+  if(immediate){ if(_syncSharedTimer){clearTimeout(_syncSharedTimer);_syncSharedTimer=null;} _flushSharedCrossWorld(); return; }
+  if(!_syncSharedTimer) _syncSharedTimer=setTimeout(_flushSharedCrossWorld, 180);
 }
 function checkRoseCrossWorldGift(){
   try{
@@ -7886,20 +7892,25 @@ function animate(now){
       const a=arrows[i];stepArrow(a,dt);
       if(!a.stuck){
         let hitWB=false;
-        const _admg=a.dmg||5, _acrit=!!a.crit;
+        const _admg=a.dmg||5, _acrit=!!a.crit, _ax=a.m.position.x, _ay=a.m.position.y, _az=a.m.position.z;
         for(let wbi=worldBosses.length-1;wbi>=0;wbi--){
-          if(a.m.position.distanceTo(worldBosses[wbi].m.position.clone().add(new THREE.Vector3(0,1.6,0)))<2.6){
+          const _bp=worldBosses[wbi].m.position, _dx=_ax-_bp.x, _dy=_ay-(_bp.y+1.6), _dz=_az-_bp.z;
+          if(_dx*_dx+_dy*_dy+_dz*_dz<6.76){
             hitWorldBoss(worldBosses[wbi],wbi,Math.max(7,_admg),_acrit);scene.remove(a.m);arrows.splice(i,1);hitWB=true;break;
           }
         }
         if(hitWB)continue;
-        if(dragon&&a.m.position.distanceTo(dragon.m.position)<3.6){
-          hitDragon(Math.max(6,_admg),_acrit);scene.remove(a.m);arrows.splice(i,1);continue;
+        if(dragon){
+          const _dp=dragon.m.position, _dx=_ax-_dp.x, _dy=_ay-_dp.y, _dz=_az-_dp.z;
+          if(_dx*_dx+_dy*_dy+_dz*_dz<12.96){
+            hitDragon(Math.max(6,_admg),_acrit);scene.remove(a.m);arrows.splice(i,1);continue;
+          }
         }
         let hitMob=false;
         for(let j=mobs.length-1;j>=0;j--){
-          if(Math.hypot(a.m.position.x-mobs[j].m.position.x,a.m.position.z-mobs[j].m.position.z)<0.85&&Math.abs(a.m.position.y-(mobs[j].m.position.y+0.9))<1.1){
-            applyMobHit(mobs[j],j,_admg,_acrit,a.m.position.x,a.m.position.z);hitMob=true;break;
+          const _mp=mobs[j].m.position, _dx=_ax-_mp.x, _dz=_az-_mp.z;
+          if(_dx*_dx+_dz*_dz<0.7225&&Math.abs(_ay-(_mp.y+0.9))<1.1){
+            applyMobHit(mobs[j],j,_admg,_acrit,_ax,_az);hitMob=true;break;
           }
         }
         if(hitMob){scene.remove(a.m);arrows.splice(i,1);continue;}
@@ -10467,7 +10478,11 @@ requestAnimationFrame(animate);
     if(lastWeather !== curW){ lastWeather = curW; syncSettingsUI(); }
     if(rainbowMesh){
       rainbowTimer -= dt;
-      if(rainbowTimer <= 0 || S.dim !== "overworld"){ scene.remove(rainbowMesh); rainbowMesh = null; }
+      if(rainbowTimer <= 0 || S.dim !== "overworld"){
+        scene.remove(rainbowMesh);
+        rainbowMesh.traverse(o=>{ if(o.geometry)o.geometry.dispose(); if(o.material)o.material.dispose(); });
+        rainbowMesh = null;
+      }
     }
     // Ambient particles follow player
     if(ambPts && ambPos){
@@ -10576,11 +10591,16 @@ requestAnimationFrame(animate);
     activeBuffs[id] = {label, left: sec};
     renderBuffBar();
   }
+  let _buffBarEl = null, _lastBuffHtml = "";
   function renderBuffBar(){
-    const bar = document.getElementById("buff-bar");
-    if(!bar) return;
-    const keys = Object.keys(activeBuffs).filter(k => activeBuffs[k].left > 0);
-    bar.innerHTML = keys.map(k => `<div class="buff-pill">${activeBuffs[k].label} ${Math.ceil(activeBuffs[k].left)}s</div>`).join("");
+    if(!_buffBarEl) _buffBarEl = document.getElementById("buff-bar");
+    if(!_buffBarEl) return;
+    let out = "";
+    for(const k in activeBuffs){
+      const b = activeBuffs[k];
+      if(b && b.left > 0) out += `<div class="buff-pill">${b.label} ${Math.ceil(b.left)}s</div>`;
+    }
+    if(out !== _lastBuffHtml){ _lastBuffHtml = out; _buffBarEl.innerHTML = out; }
   }
 
   // Glider / Elytra state
@@ -10856,7 +10876,7 @@ requestAnimationFrame(animate);
 
     // 1. Buff timers + regen effect
     let dirty = false;
-    for(const k of Object.keys(activeBuffs)){
+    for(const k in activeBuffs){
       activeBuffs[k].left -= dt;
       if(activeBuffs[k].left <= 0){ delete activeBuffs[k]; dirty = true; }
     }
@@ -11007,30 +11027,33 @@ requestAnimationFrame(animate);
     if(l)l.style.display="none";
   }
   window.v21ResetCharge = function(){ charging=false; chargeT=0; clearArc(); };
+  const _arcDir=new THREE.Vector3(), _arcEuler=new THREE.Euler(0,0,0,"YXZ");
+  const _arcBuf=new Float32Array(16*3);
+  let _bwEl=null,_bfEl=null,_blEl=null;
   function updateArc(cf){
     if(typeof THREE==="undefined"||typeof scene==="undefined"||typeof S==="undefined")return;
-    const dir=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(S.pitch,S.yaw,0,"YXZ")).normalize();
+    _arcEuler.set(S.pitch,S.yaw,0,"YXZ");
+    _arcDir.set(0,0,-1).applyEuler(_arcEuler).normalize();
     const spd=18+cf*20;
     let px=S.pos.x,py=S.pos.y+1.52,pz=S.pos.z;
-    let vx=dir.x*spd,vy=dir.y*spd+1.2+cf*0.8,vz=dir.z*spd;
-    const pts=[];
+    let vx=_arcDir.x*spd,vy=_arcDir.y*spd+1.2+cf*0.8,vz=_arcDir.z*spd;
     for(let i=0;i<16;i++){
-      pts.push(new THREE.Vector3(px,py,pz));
-      const dt=0.06;
-      vy-=16*dt; px+=vx*dt; py+=vy*dt; pz+=vz*dt;
+      const o=i*3; _arcBuf[o]=px; _arcBuf[o+1]=py; _arcBuf[o+2]=pz;
+      vy-=0.96; px+=vx*0.06; py+=vy*0.06; pz+=vz*0.06;
     }
     if(!arcLine){
-      const geo=new THREE.BufferGeometry().setFromPoints(pts);
-      const mat=new THREE.LineBasicMaterial({color:0xffd452,transparent:true,opacity:0.75});
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute("position",new THREE.BufferAttribute(_arcBuf,3));
+      const mat=new THREE.LineBasicMaterial({color:cf>=0.92?0xffd452:0x9fd4ff,transparent:true,opacity:0.75});
       arcLine=new THREE.Line(geo,mat);
+      arcLine.frustumCulled=false;
       scene.add(arcLine);
     }else{
-      arcLine.geometry.setFromPoints(pts);
+      arcLine.geometry.attributes.position.needsUpdate=true;
       arcLine.material.color.setHex(cf>=0.92?0xffd452:0x9fd4ff);
     }
-    const w=document.getElementById("bow-charge-wrap");
-    const f=document.getElementById("bow-charge-fill");
-    const l=document.getElementById("bow-charge-lbl");
+    if(!_bwEl){ _bwEl=document.getElementById("bow-charge-wrap"); _bfEl=document.getElementById("bow-charge-fill"); _blEl=document.getElementById("bow-charge-lbl"); }
+    const w=_bwEl, f=_bfEl, l=_blEl;
     if(w)w.style.display="block";
     if(f)f.style.width=`${Math.round(cf*100)}%`;
     if(l){ l.style.display="block"; l.textContent=cf>=0.92?"⚡ 满蓄力！松开 F 发射":`蓄力 ${Math.round(cf*100)}%（松开 F 发射）`; }
@@ -11150,15 +11173,15 @@ requestAnimationFrame(animate);
 
   function findNearestHostile(x, z, maxDist){
     if(typeof mobs==="undefined" || !mobs.length) return null;
-    let best = null, bestIdx = -1, bestD = maxDist;
+    let best = null, bestIdx = -1, bestD2 = maxDist * maxDist;
     for(let i=0;i<mobs.length;i++){
       const mb = mobs[i];
       if(!mb || mb.hp<=0 || !mb.m) continue;
       if(!(mb.hostile || (typeof HOSTILE_TYPES!=="undefined" && HOSTILE_TYPES.has(mb.type)))) continue;
-      const d = Math.hypot(mb.m.position.x - x, mb.m.position.z - z);
-      if(d < bestD){ bestD = d; best = mb; bestIdx = i; }
+      const dx = mb.m.position.x - x, dz = mb.m.position.z - z, d2 = dx*dx + dz*dz;
+      if(d2 < bestD2){ bestD2 = d2; best = mb; bestIdx = i; }
     }
-    return best ? {mb:best, idx:bestIdx, dist:bestD} : null;
+    return best ? {mb:best, idx:bestIdx, dist:Math.sqrt(bestD2)} : null;
   }
 
   function getAllyPowerCount(){
@@ -11281,8 +11304,8 @@ requestAnimationFrame(animate);
     const moraleMult = 0.8 + (st.morale / 100) * 0.4;
     const cosY = Math.cos(S.yaw), sinY = Math.sin(S.yaw);
 
-    // 1. Update 3D marching royal guards in formation
-    if(st.guardsOut){
+    // 1. Update 3D marching royal guards in formation (overworld only)
+    if(st.guardsOut && S.dim === "overworld"){
       ensureGuards();
       guardMeshes.forEach((gd, i) => {
         const off = form.offsets[i] || [0, -2.5];
