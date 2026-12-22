@@ -42,9 +42,6 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1522;color:#eef3f
 .pet-card .phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
 .pet-role-btn{background:#1c2d45;color:#e8f2ff;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:4px 8px;font-size:11px;cursor:pointer}
 .pet-role-btn.on{background:#2a6fdb;border-color:#ffd452;color:#fff;font-weight:700}
-.ai-wgrid{display:none!important}
-.ai-wbar{height:4px;background:rgba(0,0,0,.5);border-radius:2px;overflow:hidden;margin-top:2px}
-.ai-wbar i{display:block;height:100%;background:#5bb8ff}
 .ai-mem{font-size:10px;color:#93adc8;background:#0a1220;padding:4px 6px;border-radius:4px;margin:4px 0;line-height:1.45}
 .ai-fb{background:#182b3a;color:#c9ecff;border:1px solid rgba(91,184,255,.35);border-radius:4px;padding:3px 6px;font-size:10px;cursor:pointer}
 .ai-fb:hover{background:#244157}
@@ -2807,18 +2804,6 @@ function isAOBlock(x,y,z){
   const id=getBlock(x,y,z);
   return id>0&&ITEMS[id]&&ITEMS[id].solid&&!ITEMS[id].trans&&!ITEMS[id].custom;
 }
-function calcFaceAO(wx,wy,wz,f){
-  const d=f.d,aos=[];
-  for(const v of f.v){
-    const sx=d[0]?0:(v[0]?1:-1),sy=d[1]?0:(v[1]?1:-1),sz=d[2]?0:(v[2]?1:-1);
-    const nx=wx+d[0],ny=wy+d[1],nz=wz+d[2];
-    const s1=d[0]?isAOBlock(nx,ny+sy,nz):isAOBlock(nx+sx,ny,nz);
-    const s2=d[2]?isAOBlock(nx,ny+sy,nz):isAOBlock(nx,ny,nz+sz);
-    const cr=isAOBlock(nx+sx,ny+sy,nz+sz);
-    aos.push(vertexAO(s1,s2,cr));
-  }
-  return aos;
-}
 const _CHUNK_PAD=CHUNK_SIZE+2;
 const _CHUNK_BUF=new Uint8Array(_CHUNK_PAD*_CHUNK_PAD*CHUNK_H);
 const _TORCH_HALO_MAT=new THREE.MeshBasicMaterial({color:0xff9c33,transparent:true,opacity:.26});
@@ -3059,6 +3044,37 @@ function addItem(id,n=1){
   }
   renderHotbar();
 }
+function getEmeralds(){
+  return (typeof S!=="undefined"&&S.inv&&S.inv[IT.EMERALD])?S.inv[IT.EMERALD]:0;
+}
+function addEmeralds(delta){
+  if(typeof S==="undefined"||!S.inv||!delta)return;
+  if(delta>0){
+    addItem(IT.EMERALD, delta);
+  }else{
+    let rem=Math.min(S.inv[IT.EMERALD]||0, -delta);
+    S.inv[IT.EMERALD]=Math.max(0,(S.inv[IT.EMERALD]||0)-rem);
+    for(let i=0;i<9&&rem>0;i++){
+      if(S.hotbar[i].id===IT.EMERALD){
+        const take=Math.min(S.hotbar[i].n, rem);
+        S.hotbar[i].n-=take; rem-=take;
+        if(S.hotbar[i].n<=0)S.hotbar[i]={id:0,n:0,dur:0,ench:null};
+      }
+    }
+    renderHotbar();
+  }
+  renderStatus();
+  if(typeof syncSharedCrossWorld==="function")syncSharedCrossWorld();
+}
+function updateHud(){
+  renderStatus();
+  renderHotbar();
+  if(typeof updateSiegeHUD==="function")updateSiegeHUD();
+}
+window.getEmeralds=getEmeralds;
+window.addEmeralds=addEmeralds;
+window.updateHud=updateHud;
+window.addChronicle=function(msg){ if(typeof logChronicle==="function")logChronicle(msg); };
 const $id=id=>document.getElementById(id);
 const _MAT_CACHE=new Map();
 function mkMat(col, basic=false, unique=false){
@@ -3597,7 +3613,10 @@ function applyMobHit(mb, i, dmg, crit, srcX, srcZ, fromNet=false){
     else(LOOT[mb.type]||[]).forEach(([id,n])=>drop(id,n));
     if(HOSTILE_TYPES.has(mb.type)){
       if(mb.type!=="skeleton"&&Math.random()<0.45)drop(Math.random()<0.5?IT.IRON_INGOT:IT.EMERALD,1);
-      S.quest.kills++;if(S.siege&&S.siege.active)onSiegeEnemyDefeated();
+      S.quest.kills++;
+      if(typeof v19TrackQuest==="function")v19TrackQuest("hunt",1);
+      if(typeof v21OnMobKill==="function")v21OnMobKill();
+      if(S.siege&&S.siege.active)onSiegeEnemyDefeated();
     }
     const curIdx=mobs.indexOf(mb);
     scene.remove(mb.m);if(curIdx>=0)mobs.splice(curIdx,1);
@@ -3917,13 +3936,6 @@ function openPetModal(){
       <button class="pet-role-btn" data-pet-rename="1">✏️ 给它改名</button>
       <button class="pet-role-btn" data-pet-feed="1">🍎 喂零食 (+15 亲密)</button>
       <button class="pet-role-btn" data-pet-pat="1">🤗 摸摸头 (+8 亲密)</button>
-    </div>
-    <div class="ai-wgrid">
-      <div>进攻${w.combat.toFixed(1)}<div class="ai-wbar"><i style="width:${w.combat*50}%;background:#ef4444"></i></div></div>
-      <div>谨慎${w.caution.toFixed(1)}<div class="ai-wbar"><i style="width:${w.caution*50}%;background:#a855f7"></i></div></div>
-      <div>采矿${w.mining.toFixed(1)}<div class="ai-wbar"><i style="width:${w.mining*50}%;background:#f4b942"></i></div></div>
-      <div>农耕${w.farming.toFixed(1)}<div class="ai-wbar"><i style="width:${w.farming*50}%;background:#2ecc71"></i></div></div>
-      <div>伴随${w.cohesion.toFixed(1)}<div class="ai-wbar"><i style="width:${w.cohesion*50}%;background:#5bb8ff"></i></div></div>
     </div>
     <div class="ai-mem">最近记忆：<br>${memTxt}</div>
     <div style="font-size:10px;color:#9cb3cc;margin-bottom:4px">状态：${pet.status} | 击杀:${pet.kills} 挖矿:${pet.minedCount} 收获:${pet.harvestedCount}</div>`;
@@ -4668,6 +4680,7 @@ function openEnchant(){
   const h=S.hotbar[S.sel];
   document.getElementById("ench-item").textContent=(h&&h.id)?ITEMS[h.id].n:"无";
   document.getElementById("enchant-overlay").classList.add("show");
+  if(typeof window.v21SyncForgeLabel==="function")window.v21SyncForgeLabel();
 }
 function doEnchant(type){
   const h=S.hotbar[S.sel];
@@ -5493,15 +5506,33 @@ function launchCastleFireworks(bursts=3,fromNet=false){
 }
 function syncSharedCrossWorld(){
   try{
+    let prev={};
+    try{ const raw=localStorage.getItem(SHARED_WORLD_KEY); if(raw)prev=JSON.parse(raw)||{}; }catch(_){}
     const rs=ensureRoseState();
     const noble=typeof getNobleRank==="function"?getNobleRank(getNobleScore()).title:"旅人";
-    safeSetLS(SHARED_WORLD_KEY,JSON.stringify({
+    safeSetLS(SHARED_WORLD_KEY,JSON.stringify(Object.assign({},prev,{
       updatedAt:Date.now(),from:"pelican_voxel",noble,lv:S.lv||0,day:S.day||1,
       emeralds:(S.inv&&S.inv[IT.EMERALD])||0,kills:(S.quest&&S.quest.kills)||0,
       wonDragon:!!S.won,dim:S.dim,petals:rs.petals,palaceLv:rs.palaceLv
-    }));
+    })));
   }catch(_){}
 }
+function checkRoseCrossWorldGift(){
+  try{
+    const raw=localStorage.getItem(SHARED_WORLD_KEY);
+    if(!raw)return;
+    const d=JSON.parse(raw);
+    if(!d||!d.roseGiftDay)return;
+    const claimedKey="pelican_rose_gift_claimed_day";
+    if(localStorage.getItem(claimedKey)===String(d.roseGiftDay))return;
+    localStorage.setItem(claimedKey, String(d.roseGiftDay));
+    const bonus=Math.max(1, Number(d.roseGiftEmeralds)||10);
+    addEmeralds(bonus);
+    if(typeof logChronicle==="function")logChronicle(`🌹 收到玫瑰王国每日跨界礼盒：+${bonus} 💎 绿宝石！`);
+    if(typeof toast==="function")toast(`🌹 玫瑰王国跨界礼盒已到账！+${bonus} 💎 绿宝石`);
+  }catch(_){}
+}
+setTimeout(()=>{ if(typeof checkRoseCrossWorldGift==="function")checkRoseCrossWorldGift(); }, 1800);
 function toggleRoseMusicBox(){
   roseBgmOn=!roseBgmOn;
   const btn=$id("btn-rose-bgm");
@@ -7024,8 +7055,10 @@ function updateAtmosphere(dt){
     fog.density=S.inWater?0.09:(S.raining?0.023:0.0135);
     const _surfHere=getSurfaceH(Math.floor(S.pos.x),Math.floor(S.pos.z),S.seedNum,"overworld");
     const _caveDark=Math.max(0,Math.min(1,(_surfHere-S.pos.y-3)/9));
-    sunLight.intensity=(0.14+day*1.02)*(S.raining?0.58:1)*(1-_caveDark*0.92);
-    hemiLight.intensity=(0.40+day*0.48)*(1-_caveDark*0.80);
+    const _nvOn=(typeof v20HasBuff==="function"&&v20HasBuff("nv"));
+    const _cdEff=_nvOn?_caveDark*0.25:_caveDark;
+    sunLight.intensity=(0.14+day*1.02)*(S.raining?0.58:1)*(1-_cdEff*0.92);
+    hemiLight.intensity=Math.max(_nvOn?0.92:0,(0.40+day*0.48)*(1-_cdEff*0.80));
     if(_caveDark>0.15){
       fog.color.lerp(new THREE.Color(0x06080f),_caveDark*0.88);
       fog.density=Math.max(fog.density,0.0135+_caveDark*0.032);
@@ -7631,7 +7664,8 @@ function animate(now){
     S.sneaking=!!(keys.KeyC||keys.ControlLeft||keys.ControlRight)&&!S.flying&&!S.inWater;
     S.sprinting=!!(keys.ShiftLeft||keys.ShiftRight)&&!S.inWater&&!S.sneaking&&mz>0;
     const pres=getRoyalPresenceMods();
-    const spd=(S.flying?11:(S.sneaking?2.3:(S.sprinting?7.2:4.6)))*(S.inWater?0.58:1)*pres.speedMult;
+    const _swiftMult=(typeof v20HasBuff==="function"&&v20HasBuff("swift"))?1.22:1;
+    const spd=(S.flying?11:(S.sneaking?2.3:(S.sprinting?7.2:4.6)))*(S.inWater?0.58:1)*pres.speedMult*_swiftMult;
     const move=_vMove.set(0,0,0).addScaledVector(fwd,mz).addScaledVector(right,mx);
     const moving=move.lengthSq()>0.01;
     if(moving)move.normalize();
@@ -7819,19 +7853,20 @@ function animate(now){
       const a=arrows[i];stepArrow(a,dt);
       if(!a.stuck){
         let hitWB=false;
+        const _admg=a.dmg||5, _acrit=!!a.crit;
         for(let wbi=worldBosses.length-1;wbi>=0;wbi--){
           if(a.m.position.distanceTo(worldBosses[wbi].m.position.clone().add(new THREE.Vector3(0,1.6,0)))<2.6){
-            hitWorldBoss(worldBosses[wbi],wbi,7,false);scene.remove(a.m);arrows.splice(i,1);hitWB=true;break;
+            hitWorldBoss(worldBosses[wbi],wbi,Math.max(7,_admg),_acrit);scene.remove(a.m);arrows.splice(i,1);hitWB=true;break;
           }
         }
         if(hitWB)continue;
         if(dragon&&a.m.position.distanceTo(dragon.m.position)<3.6){
-          hitDragon(6,false);scene.remove(a.m);arrows.splice(i,1);continue;
+          hitDragon(Math.max(6,_admg),_acrit);scene.remove(a.m);arrows.splice(i,1);continue;
         }
         let hitMob=false;
         for(let j=mobs.length-1;j>=0;j--){
           if(Math.hypot(a.m.position.x-mobs[j].m.position.x,a.m.position.z-mobs[j].m.position.z)<0.85&&Math.abs(a.m.position.y-(mobs[j].m.position.y+0.9))<1.1){
-            applyMobHit(mobs[j],j,5,false,a.m.position.x,a.m.position.z);hitMob=true;break;
+            applyMobHit(mobs[j],j,_admg,_acrit,a.m.position.x,a.m.position.z);hitMob=true;break;
           }
         }
         if(hitMob){scene.remove(a.m);arrows.splice(i,1);continue;}
@@ -8017,6 +8052,10 @@ function animate(now){
 
 function damagePlayer(n,reason="生命值归零"){
   if(typeof v19FilterDamage==="function"){n=v19FilterDamage(n,reason);if(n<=0)return;}
+  if(typeof v20HasBuff==="function"){
+    if(v20HasBuff("feast"))n=Math.max(1,Math.round(n*0.75));
+    if(v20HasBuff("fire")&&(S.dim==="nether"||/火|岩浆|烈焰|灼烧|熔岩/.test(reason)))n=Math.max(1,Math.round(n*0.60));
+  }
   if(S.dead||S.invulnTimer>0)return;
   const eff=calcArmorDamage(n,(S.armor?S.armor.def:0)+(S.shieldDef||0));
   S.hp=Math.max(0,S.hp-eff);sfxHurt();renderStatus();
@@ -10064,11 +10103,11 @@ requestAnimationFrame(animate);
     const balkLv = (st.npcAff && st.npcAff.balk) || 1;
     const disc = Math.max(0.65, 1 - (balkLv - 1) * 0.05);
     const cost = S.creative ? 0 : Math.max(4, Math.round(bp.cost * disc));
-    if(!S.creative && (S.emeralds||0) < cost){
+    if(!S.creative && getEmeralds() < cost){
       toast(`绿宝石不足（需要 ${cost} 💎，铁匠好感已享折扣）`);
       return;
     }
-    if(cost > 0) S.emeralds -= cost;
+    if(cost > 0) addEmeralds(-cost);
     const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
     const ox = Math.floor(S.pos.x + fx * 5);
     const oz = Math.floor(S.pos.z + fz * 5);
@@ -10158,7 +10197,7 @@ requestAnimationFrame(animate);
       }
     }
     if(S.kingdom) S.kingdom.prosperity = Math.min(100, (S.kingdom.prosperity||30) + Math.round(bp.pros/3));
-    if(typeof addChronicle==="function") addChronicle(`🏛️ 使用蓝图落成【${bp.name}】，王国风貌焕然一新！`);
+    if(typeof logChronicle==="function") logChronicle(`🏛️ 使用蓝图落成【${bp.name}】，王国风貌焕然一新！`);
     if(typeof sfxPlace==="function") sfxPlace();
     if(typeof sfxAch==="function") sfxAch();
     if(typeof updateHud==="function") updateHud();
@@ -10211,7 +10250,7 @@ requestAnimationFrame(animate);
         if(b && !qst.claimed && qst.prog >= q.target){
           b.onclick = () => {
             qst.claimed = true; saveV19();
-            if(typeof S!=="undefined"){ S.emeralds=(S.emeralds||0)+rewE; S.xp=(S.xp||0)+q.rewXp; }
+            if(typeof S!=="undefined"){ addEmeralds(rewE); if(typeof addXP==="function")addXP(q.rewXp); }
             if(typeof sfxAch==="function") sfxAch();
             if(typeof updateHud==="function") updateHud();
             toast(`🎉 已领取【${q.title}】奖励：+${rewE} 💎，+${q.rewXp} XP！`);
@@ -10231,12 +10270,12 @@ requestAnimationFrame(animate);
         const btn = card.querySelector("button");
         if(btn && lv < 5){
           btn.onclick = () => {
-            if(typeof S!=="undefined" && !S.creative && (S.emeralds||0) < 8){ toast("绿宝石不足（赠礼需要 8 💎）"); return; }
-            if(typeof S!=="undefined" && !S.creative) S.emeralds -= 8;
+            if(typeof S!=="undefined" && !S.creative && getEmeralds() < 8){ toast("绿宝石不足（赠礼需要 8 💎）"); return; }
+            if(typeof S!=="undefined" && !S.creative) addEmeralds(-8);
             st.npcAff[n.id] = Math.min(5, lv + 1);
             saveV19();
             v19TrackQuest("gift", 1);
-            if(typeof addChronicle==="function") addChronicle(`💖 与【${n.name}】情谊加深至 Lv.${st.npcAff[n.id]}`);
+            if(typeof logChronicle==="function") logChronicle(`💖 与【${n.name}】情谊加深至 Lv.${st.npcAff[n.id]}`);
             if(typeof sfxAch==="function") sfxAch();
             if(typeof updateHud==="function") updateHud();
             toast(`💖 ${n.name} 非常喜欢你的礼物！好感升至 Lv.${st.npcAff[n.id]}`);
@@ -10283,8 +10322,8 @@ requestAnimationFrame(animate);
     for(const lm of LANDMARKS){
       if(!st.album.includes(lm.id) && lm.check()){
         st.album.push(lm.id); saveV19();
-        if(typeof S!=="undefined"){ S.emeralds=(S.emeralds||0)+bonus; S.xp=(S.xp||0)+30; }
-        if(typeof addChronicle==="function") addChronicle(`📷 风景打卡成功：【${lm.name}】收入王国画册！`);
+        if(typeof S!=="undefined"){ addEmeralds(bonus); if(typeof addXP==="function")addXP(30); }
+        if(typeof logChronicle==="function") logChronicle(`📷 风景打卡成功：【${lm.name}】收入王国画册！`);
         if(typeof sfxAch==="function") sfxAch();
         if(typeof updateHud==="function") updateHud();
         toast(`📷 点亮风景打卡点【${lm.name}】！获得 +${bonus} 💎`);
@@ -10367,7 +10406,7 @@ requestAnimationFrame(animate);
   if(wishBtn){
     wishBtn.addEventListener("click", ()=>{
       wishBtn.style.display = "none"; wishTimer = 0;
-      if(typeof S!=="undefined"){ S.emeralds=(S.emeralds||0)+20; S.xp=(S.xp||0)+25; }
+      if(typeof S!=="undefined"){ addEmeralds(20); if(typeof addXP==="function")addXP(25); }
       if(typeof sfxAch==="function") sfxAch();
       if(typeof updateHud==="function") updateHud();
       toast("🌠 向流星许愿成功！获得 +20 💎、+25 XP！");
@@ -10497,6 +10536,7 @@ requestAnimationFrame(animate);
 
   // Active timed buffs
   const activeBuffs = {};
+  window.v20HasBuff = function(id){ return !!(activeBuffs[id] && activeBuffs[id].left > 0); };
   function addBuff(id, label, sec){
     activeBuffs[id] = {label, left: sec};
     renderBuffBar();
@@ -10598,7 +10638,7 @@ requestAnimationFrame(animate);
     st.fishBag = (st.fishBag || 0) + 1;
     st.fishDex[picked.id] = (st.fishDex[picked.id] || 0) + 1;
     saveV20();
-    if(typeof S!=="undefined"){ S.emeralds = (S.emeralds||0) + picked.sell; S.xp = (S.xp||0) + 18; }
+    if(typeof S!=="undefined"){ addEmeralds(picked.sell); if(typeof addXP==="function")addXP(18); }
     if(typeof sfxAch==="function" && (picked.rarity==="史诗"||picked.rarity==="传说")) sfxAch();
     else if(typeof sfxPlace==="function") sfxPlace();
     if(typeof updateHud==="function") updateHud();
@@ -10624,7 +10664,7 @@ requestAnimationFrame(animate);
       saveV20();
       const rewE = 10 + nextF * 5;
       const rewXp = 22 + nextF * 8;
-      if(typeof S!=="undefined"){ S.emeralds=(S.emeralds||0)+rewE; S.xp=(S.xp||0)+rewXp; }
+      if(typeof S!=="undefined"){ addEmeralds(rewE); if(typeof addXP==="function")addXP(rewXp); }
       if(typeof triggerCamShake==="function") triggerCamShake(0.2);
       if(typeof sfxAch==="function") sfxAch();
       if(typeof updateHud==="function") updateHud();
@@ -10656,10 +10696,10 @@ requestAnimationFrame(animate);
         card.innerHTML = `<b>${rc.name}</b><div>${rc.desc}</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto"><span style="color:#ffd875">${costTxt}</span><button class="btn" style="padding:3px 10px;font-size:11px">烹制享用</button></div>`;
         card.querySelector("button").onclick = () => {
           if((st.fishBag||0) < rc.fishNeed){ toast("鲜鱼食材不足！先去「垂钓与图鉴」钓几条吧"); return; }
-          if(typeof S!=="undefined" && !S.creative && (S.emeralds||0) < rc.costE){ toast(`绿宝石不足（需要 ${rc.costE} 💎）`); return; }
+          if(typeof S!=="undefined" && !S.creative && getEmeralds() < rc.costE){ toast(`绿宝石不足（需要 ${rc.costE} 💎）`); return; }
           st.fishBag -= rc.fishNeed; saveV20();
-          if(typeof S!=="undefined" && !S.creative) S.emeralds -= rc.costE;
-          if(typeof S!=="undefined"){ S.hp = Math.min(S.maxHp||20, (S.hp||10) + 4); S.hunger = Math.min(20, (S.hunger||10) + 6); }
+          if(typeof S!=="undefined" && !S.creative) addEmeralds(-rc.costE);
+          if(typeof S!=="undefined"){ S.hp = Math.min(20, (S.hp||10) + 4); S.hunger = Math.min(20, (S.hunger||10) + 6); }
           addBuff(rc.buff.id, rc.buff.label, rc.buff.sec);
           if(typeof sfxEat==="function") sfxEat();
           if(typeof updateHud==="function") updateHud();
@@ -10692,8 +10732,8 @@ requestAnimationFrame(animate);
       fx.className = "v20-row";
       fx.innerHTML = `<div><b>🌹 双界汇率：1 💎 ⇄ ${rate} 🌹玫瑰币</b><div style="color:#9fb5cc;font-size:11px">当前持有玫瑰币：${st.roseCoins||0} 🌹（每日波动）</div></div><div style="display:flex;gap:5px"><button class="btn sec" style="padding:4px 8px;font-size:11px" id="btn-fx-buy">10💎换玫瑰</button><button class="btn sec" style="padding:4px 8px;font-size:11px" id="btn-fx-sell">10🌹换绿宝石</button></div>`;
       fx.querySelector("#btn-fx-buy").onclick = () => {
-        if(!S || (!S.creative && (S.emeralds||0)<10)){ toast("需要 10 💎"); return; }
-        if(!S.creative) S.emeralds -= 10;
+        if(!S || (!S.creative && getEmeralds()<10)){ toast("需要 10 💎"); return; }
+        if(!S.creative) addEmeralds(-10);
         st.roseCoins = (st.roseCoins||0) + Math.round(10 * rate); saveV20();
         if(typeof updateHud==="function") updateHud();
         toast(`已兑换 ${Math.round(10*rate)} 🌹玫瑰币`); renderWorkshop();
@@ -10702,7 +10742,7 @@ requestAnimationFrame(animate);
         if((st.roseCoins||0)<10){ toast("需要至少 10 🌹玫瑰币"); return; }
         st.roseCoins -= 10; saveV20();
         const gain = Math.max(6, Math.round(10 / rate));
-        if(S) S.emeralds = (S.emeralds||0) + gain;
+        if(S) addEmeralds(gain);
         if(typeof updateHud==="function") updateHud();
         toast(`已换回 +${gain} 💎 绿宝石`); renderWorkshop();
       };
@@ -10715,8 +10755,8 @@ requestAnimationFrame(animate);
         row.className = "v20-row";
         row.innerHTML = `<div><b>${g.name}</b> <span style="color:#9fd4ff">· ${g.city}特产</span><div style="color:#b8cfe6;font-size:11px">收购 ${bp} 💎 · 外销 ${sp} 💎 · 持有 ${hold} 箱</div></div><div style="display:flex;gap:5px"><button class="btn sec" style="padding:4px 8px;font-size:11px" data-buy="1">买1箱</button><button class="btn" style="padding:4px 8px;font-size:11px" data-sell="1" ${hold>0?"":"disabled"}>卖1箱</button></div>`;
         row.querySelector("[data-buy]").onclick = () => {
-          if(!S || (!S.creative && (S.emeralds||0)<bp)){ toast(`绿宝石不足（需要 ${bp} 💎）`); return; }
-          if(!S.creative) S.emeralds -= bp;
+          if(!S || (!S.creative && getEmeralds()<bp)){ toast(`绿宝石不足（需要 ${bp} 💎）`); return; }
+          if(!S.creative) addEmeralds(-bp);
           st.cargo[g.id] = hold + 1; saveV20();
           if(typeof updateHud==="function") updateHud();
           toast(`已采购 1 箱${g.name}`); renderWorkshop();
@@ -10724,7 +10764,7 @@ requestAnimationFrame(animate);
         const sBtn = row.querySelector("[data-sell]");
         if(sBtn && hold>0) sBtn.onclick = () => {
           st.cargo[g.id] = hold - 1; saveV20();
-          if(S) S.emeralds = (S.emeralds||0) + sp;
+          if(S) addEmeralds(sp);
           if(typeof sfxAch==="function") sfxAch();
           if(typeof updateHud==="function") updateHud();
           toast(`🐫 跨城出售【${g.name}】净赚 +${sp} 💎！`); renderWorkshop();
@@ -10786,7 +10826,7 @@ requestAnimationFrame(animate);
       regenAcc += dt;
       if(regenAcc >= 4){
         regenAcc = 0;
-        if(S.hp < (S.maxHp||20)){ S.hp = Math.min(S.maxHp||20, S.hp + 1); if(typeof updateHud==="function") updateHud(); }
+        if(S.hp < 20){ S.hp = Math.min(20, S.hp + 1); if(typeof updateHud==="function") updateHud(); }
       }
     }
 
@@ -10860,8 +10900,8 @@ requestAnimationFrame(animate);
     const lv=window.v21GetForgeLv(held.id);
     if(lv>=10){toast("已达到 +10 满级强化");return;}
     const cost=10+lv*6;
-    if(!S.creative && (S.emeralds||0)<cost){toast(`绿宝石不足（强化需 ${cost} 💎）`);return;}
-    if(!S.creative) S.emeralds-=cost;
+    if(!S.creative && getEmeralds()<cost){toast(`绿宝石不足（强化需 ${cost} 💎）`);return;}
+    if(!S.creative) addEmeralds(-cost);
     const okChance=Math.max(0.45, 1 - lv*0.06);
     if(Math.random()<=okChance){
       forgeMap[held.id]=lv+1; saveForge();
@@ -10875,18 +10915,14 @@ requestAnimationFrame(animate);
     syncForgeLabel();
   });
 
-  // Update forge label whenever enchant modal opens
-  const origOpenEnch=window.openEnchant;
-  if(typeof origOpenEnch==="function"){
-    window.openEnchant=function(){ origOpenEnch(); syncForgeLabel(); };
-  }
+  window.v21SyncForgeLabel = syncForgeLabel;
 
   // Pelican Blessing bonus loot on kill check
   window.v21OnMobKill = function(){
     if(typeof S==="undefined")return;
     const held=S.hotbar[S.sel];
     if(held&&held.ench==="pelican"){
-      S.emeralds=(S.emeralds||0)+2;
+      addEmeralds(2);
       if(typeof showDmgPopup==="function")showDmgPopup("🦢 +2 绿宝石","#6ef07a");
     }
   };
@@ -11103,7 +11139,7 @@ requestAnimationFrame(animate);
     }
     if(typeof triggerCamShake==="function") triggerCamShake(0.2);
     if(typeof sfxAch==="function") sfxAch();
-    if(typeof addChronicle==="function") addChronicle(`📣 鸣响外交号角，召唤 ${count} 名盟邦援军骑士驰援战场！`);
+    if(typeof logChronicle==="function") logChronicle(`📣 鸣响外交号角，召唤 ${count} 名盟邦援军骑士驰援战场！`);
     toast(`📣 盟邦援军已抵达！${count} 名圣光骑士将协助作战 45 秒`);
     syncV22UI();
   }
@@ -11111,8 +11147,8 @@ requestAnimationFrame(animate);
   function deployWatchtower(){
     if(typeof S==="undefined" || typeof scene==="undefined") return;
     if(towers.length >= 4){ toast("最多同时部署 4 座城防自动箭塔（可先点击回收）"); return; }
-    if(!S.creative && (S.emeralds||0) < 12){ toast("绿宝石不足（部署箭塔需要 12 💎）"); return; }
-    if(!S.creative) S.emeralds -= 12;
+    if(!S.creative && getEmeralds() < 12){ toast("绿宝石不足（部署箭塔需要 12 💎）"); return; }
+    if(!S.creative) addEmeralds(-12);
     const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
     const tx = S.pos.x + fx * 3.8, tz = S.pos.z + fz * 3.8;
     const ty = S.pos.y;
@@ -11171,8 +11207,8 @@ requestAnimationFrame(animate);
   bind("btn-legion-v22", ()=>{ if(typeof exitPointer==="function")exitPointer(); ensureGuards(); syncV22UI(); document.getElementById("legion-v22-overlay").style.display="flex"; });
   bind("btn-close-legion-v22", ()=>{ document.getElementById("legion-v22-overlay").style.display="none"; });
   bind("btn-v22-rally", ()=>{
-    if(typeof S!=="undefined"&&!S.creative&&(S.emeralds||0)<5){ toast("需要 5 💎 鼓舞士气"); return; }
-    if(typeof S!=="undefined"&&!S.creative) S.emeralds -= 5;
+    if(typeof S!=="undefined"&&!S.creative&&getEmeralds()<5){ toast("需要 5 💎 鼓舞士气"); return; }
+    if(typeof S!=="undefined"&&!S.creative) addEmeralds(-5);
     st.morale = 100; saveV22();
     if(typeof sfxAch==="function") sfxAch();
     if(typeof updateHud==="function") updateHud();
