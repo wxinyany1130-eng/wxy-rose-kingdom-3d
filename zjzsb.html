@@ -491,8 +491,7 @@ body.recite-mode .node:hover .node-brief>span:first-child{filter:none}
 .mobile-tabbar{
   display:none;
   position:fixed;left:0;right:0;bottom:0;z-index:50;
-  background:var(--header-bg);
-  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  background:var(--card);
   border-top:1px solid var(--border);
   padding:5px 8px calc(6px + env(safe-area-inset-bottom));
   grid-template-columns:repeat(4,1fr);gap:4px;
@@ -769,7 +768,7 @@ body[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   .map-controls{bottom:14px;right:10px}
   .map-hint{display:none}
 
-  .fab-top{bottom:calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom));right:14px}
+  .fab-top{bottom:calc(var(--tabbar-h) + 24px + env(safe-area-inset-bottom));right:14px}
 
   .drawer{
     left:0;right:0;top:auto;bottom:0;width:100%;max-height:90vh;max-height:90dvh;
@@ -881,6 +880,50 @@ body[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   border:1px solid var(--border);font-size:11.5px;color:var(--sub);line-height:1.55;
 }
 
+
+/* === v8 Upgrades: Recite In-Place Self-Test, Cross-Subject Search, Hot Chips, Map Fit & Badges === */
+body.recite-mode .pcard:not(.recite-revealed) .pcard-brief{
+  filter:blur(6px);user-select:none;transition:filter .18s ease;
+}
+body.recite-mode .pcard:not(.recite-revealed):hover .pcard-brief{filter:blur(6px)}
+body.recite-mode .pcard.recite-revealed .pcard-brief{filter:none;user-select:auto}
+.recite-tap-hint{
+  display:none;font-size:11px;color:var(--main);font-weight:700;margin-top:4px;
+}
+body.recite-mode .pcard:not(.recite-revealed) .recite-tap-hint{display:block}
+.recite-judge-bar{
+  display:flex;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);
+}
+.rj-btn{
+  flex:1;height:31px;border-radius:8px;font-size:12px;font-weight:750;cursor:pointer;
+  border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;gap:4px;
+}
+.rj-btn.ok{background:var(--ok-bg);color:var(--ok-ink);border-color:var(--ok-bd)}
+.rj-btn.forgot{background:var(--rev-bg);color:var(--rev-ink);border-color:var(--rev-bd)}
+.rj-btn.detail{flex:0 0 auto;padding:0 10px;background:var(--soft);color:var(--main);border-color:var(--line)}
+.rj-btn:active{transform:scale(.96)}
+
+.cross-sub-banner{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  background:var(--soft);border:1px solid var(--line);border-radius:11px;
+  padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:var(--ink);
+}
+.hot-search-bar{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;font-size:11.5px;color:var(--sub);
+}
+.hot-chip{
+  border:1px solid var(--border);background:var(--card);color:var(--ink-2);
+  border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:650;cursor:pointer;
+}
+.hot-chip:hover,.hot-chip:active{border-color:var(--main);color:var(--main);background:var(--soft)}
+
+.map-freq-star{font-size:10px;font-weight:800;color:#d97706;margin-left:4px;white-space:nowrap}
+.map-freq-star.f3{color:#e11d48}
+.map-st-badge{font-size:10.5px;font-weight:800;margin-right:3px}
+.map-st-badge.mastered{color:var(--ok)}
+.map-st-badge.reviewing{color:var(--rev)}
+.map-st-badge.todo{color:var(--sub);opacity:.6}
+
 </style>
 </head>
 <body data-subject="math" data-theme="light">
@@ -983,9 +1026,10 @@ setTimeout(function(){
         <div id="tree" class="radial-shell"></div>
       </div>
     </div>
-    <div class="map-hint">拖拽移动 · Ctrl+滚轮或双指缩放 · 点击考点看公式例题</div>
+    <div class="map-hint">点章节展开/折叠 · 点「⊞ 适配屏幕」自动对齐 · 拖拽或双指缩放</div>
     <div class="map-controls">
       <button id="mapToggleAll" title="展开/折叠全部分支">展开/折叠</button>
+      <button id="fitScreen" title="一键适配屏幕" style="color:var(--main);font-weight:800">⊞ 适配屏幕</button>
       <button id="zoomOut" title="缩小">－</button>
       <button id="zoomReset" title="重置缩放">100%</button>
       <button id="zoomIn" title="放大">＋</button>
@@ -3170,6 +3214,33 @@ let jumpLockUntil = 0;
 let jumpLockedId = null;
 let scrollSpyRaf = 0;
 let drawerSessionNextPath = null;
+let revealedRecitePaths = new Set();
+const HOT_SEARCH_WORDS = ['洛必达', '分部积分', '中值定理', '幂级数', '虚拟语气', '倒装', '七选五', '作文'];
+
+function countMatchesInSubject(targetSub, kw) {
+  if (!kw) return 0;
+  const root = state.trees[targetSub] && state.trees[targetSub].chapter;
+  if (!root) return 0;
+  const seen = new Set();
+  let cnt = 0;
+  function walk(n, p) {
+    if (isPointNode(n)) {
+      const k = nodeKey(n, p);
+      if (!seen.has(k)) {
+        seen.add(k);
+        const x = info(n);
+        if (x) {
+          const plain = [x.title, x.brief, x.chapter, x.body, x.pitfall, x.example, x.note]
+            .join(' ').replace(/<[^>]+>/g, ' ').toLowerCase();
+          if (plain.includes(kw)) cnt++;
+        }
+      }
+    }
+    (n.children || []).forEach((c, i) => walk(c, p + '.' + i));
+  }
+  walk(root, '0');
+  return cnt;
+}
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
@@ -4029,8 +4100,12 @@ function renderListView() {
     </div>
   ` : '';
 
-  // P0 #2 & #4: Exact unique count vs total ratio in filter banner
+  // P0 #2 & #4 + v8 Cross-subject search banner & hot search chips
   let bannerHtml = '';
+  const otherSub = subject === 'math' ? 'english' : 'math';
+  const otherSubName = otherSub === 'math' ? '高等数学' : '大学英语';
+  const otherMatchCnt = searchKw ? countMatchesInSubject(otherSub, searchKw) : 0;
+
   if (searchKw || filterMode !== 'all') {
     const filterNames = { all: '全部', todo: '未学', reviewing: '复习中', high: '高频★★★', noted: '有笔记' };
     const uniqCnt = visibleUniqueKeys.size;
@@ -4045,13 +4120,27 @@ function renderListView() {
     </div>`;
   }
 
+  if (searchKw && otherMatchCnt > 0) {
+    bannerHtml += `<div class="cross-sub-banner">
+      <span>💡 另一科<b>「${otherSubName}」</b>中也有 <b>${otherMatchCnt}</b> 个匹配「${esc(searchKw)}」的考点</span>
+      <button class="icon-btn primary" id="crossSubSwitchBtn" style="height:28px;font-size:12px">切到${otherSubName}查看 →</button>
+    </div>`;
+  }
+
+  const hotSearchHtml = (searchKw || filterMode !== 'all') ? `
+    <div class="hot-search-bar">
+      <span>🔥 热门词：</span>
+      ${HOT_SEARCH_WORDS.map(w => `<button class="hot-chip" data-hot-kw="${esc(w)}">${esc(w)}</button>`).join('')}
+    </div>
+  ` : '';
+
   // P0 #9 (#18): Subject-specific toolbar hint (English does NOT say "看公式")
   const subjectHint = subject === 'math'
     ? '点卡片看口诀、公式与真题 · 点右侧圆标快速打卡'
     : '点卡片看口诀、真题解析与答题模板 · 点右侧圆标快速打卡';
   const toolbarHtml = !searchKw && filterMode === 'all' ? `
     <div class="list-toolbar">
-      <div class="list-toolbar-left">${reciteMode ? '👁 背诵模式：口诀已遮罩，点卡片自测' : subjectHint}</div>
+      <div class="list-toolbar-left">${reciteMode ? '👁 背诵自测中：点卡片原地揭晓 → 点「记得 / 忘了」回写进度' : subjectHint}</div>
       <div class="list-toolbar-right">
         <button class="icon-btn" id="listReciteQuick" style="height:28px;font-size:11.8px">${reciteMode ? '退出背诵' : '👁 背诵自测'}</button>
         <button class="icon-btn" id="listToggleAll" style="height:28px;font-size:11.8px">折叠/展开</button>
@@ -4076,13 +4165,13 @@ function renderListView() {
     jumpBar.classList.add('hidden');
   }
 
-  $('#listPane').innerHTML = trackBarHtml + mobileFiltersHtml + quickHeroHtml + bannerHtml + toolbarHtml + (cardsHtml || `
+  $('#listPane').innerHTML = trackBarHtml + mobileFiltersHtml + quickHeroHtml + bannerHtml + hotSearchHtml + toolbarHtml + (cardsHtml || `
     <div class="empty-state">
-      <b>没有匹配的考点</b>
-      <span>试试换个更短的关键词，或切到另一科目 / 重置筛选条件。</span>
-      <div style="margin-top:10px;display:flex;gap:8px;justify-content:center">
+      <b>当前科目没有匹配的考点</b>
+      <span>${otherMatchCnt > 0 ? `在「${otherSubName}」中找到 ${otherMatchCnt} 个相关考点，可直接切换查看！` : '试试换个更短的关键词，或点击下方热门词 / 切到另一科目。'}</span>
+      <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
         <button class="icon-btn" id="emptyResetBtn">清除筛选</button>
-        <button class="icon-btn primary" id="emptySwitchSubBtn">去${subject === 'math' ? '大学英语' : '高等数学'}里找</button>
+        <button class="icon-btn primary" id="emptySwitchSubBtn">${otherMatchCnt > 0 ? `去${otherSubName}看这 ${otherMatchCnt} 个 →` : `去${otherSubName}里找`}</button>
       </div>
     </div>
   `);
@@ -4144,8 +4233,54 @@ function renderListView() {
       openEditorModal('add', btn.dataset.addPath);
     });
   });
+  if ($('#crossSubSwitchBtn')) {
+    $('#crossSubSwitchBtn').addEventListener('click', () => {
+      subject = otherSub;
+      savePrefs(); closeDrawer(); resetScrollAndJump(); render();
+      toast(`已切到${otherSubName}，保留搜索「${searchKw}」`);
+    });
+  }
+  $$('[data-hot-kw]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const kw = btn.dataset.hotKw;
+      searchKw = kw.toLowerCase();
+      $('#search').value = kw;
+      if (countMatchesInSubject(subject, searchKw) === 0 && countMatchesInSubject(otherSub, searchKw) > 0) {
+        subject = otherSub;
+        savePrefs();
+      }
+      render();
+    });
+  });
   $$('.pcard').forEach(card => {
-    card.addEventListener('click', () => openDrawer(card.dataset.path));
+    card.addEventListener('click', e => {
+      if (e.target.closest('.status-dot,.rj-btn')) return;
+      const p = card.dataset.path;
+      if (reciteMode && !revealedRecitePaths.has(p)) {
+        revealedRecitePaths.add(p);
+        renderListView();
+        return;
+      }
+      openDrawer(p);
+    });
+  });
+  $$('.rj-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const p = btn.dataset.rjPath;
+      const act = btn.dataset.rjAct;
+      if (act === 'detail') { openDrawer(p); return; }
+      const n = getNode(p);
+      if (!n) return;
+      if (act === 'ok') {
+        setMastery(n, p, 'mastered');
+        toast('太棒了！已记为「已掌握 ✓」');
+      } else if (act === 'forgot') {
+        setMastery(n, p, 'reviewing');
+        toast('已加入「复习中 ◐」，稍后再巩固');
+      }
+      render();
+    });
   });
   $$('.status-dot').forEach(btn => {
     btn.addEventListener('click', e => {
@@ -4171,13 +4306,22 @@ function renderPointCard(pt, pPath, dupMap = {}, isSub = false) {
   const hasNote = !!(x.note && x.note.trim());
   const childCount = (pt.children && pt.children.length) || 0;
   const isDupInType = mode === 'type' && pt.ref && (dupMap[pt.ref] || 0) > 1;
+  const isRevealed = reciteMode && revealedRecitePaths.has(pPath);
   return `
-    <article class="pcard ${isSub ? 'sub-card' : ''} ${st === 'mastered' ? 'mastered' : (st === 'reviewing' ? 'reviewing' : '')} ${searchKw ? 'hit' : ''}" data-path="${pPath}">
+    <article class="pcard ${isSub ? 'sub-card' : ''} ${isRevealed ? 'recite-revealed' : ''} ${st === 'mastered' ? 'mastered' : (st === 'reviewing' ? 'reviewing' : '')} ${searchKw ? 'hit' : ''}" data-path="${pPath}">
       <div class="pcard-top">
         <div class="pcard-title">${isSub ? '↳ ' : ''}${hl(x.title)}</div>
         <button class="status-dot" data-st="${st}" data-st-path="${pPath}" title="点击切换掌握状态">${statusLabel(st)}</button>
       </div>
       <div class="pcard-brief">${hl(x.brief || '点击查看详细考纲与典型例题')}</div>
+      <div class="recite-tap-hint">👆 点一下原地揭晓口诀</div>
+      ${isRevealed ? `
+        <div class="recite-judge-bar">
+          <button class="rj-btn ok" data-rj-path="${pPath}" data-rj-act="ok">✓ 记得（标已掌握）</button>
+          <button class="rj-btn forgot" data-rj-path="${pPath}" data-rj-act="forgot">✗ 忘了（标复习中）</button>
+          <button class="rj-btn detail" data-rj-path="${pPath}" data-rj-act="detail">详情 ›</button>
+        </div>
+      ` : ''}
       <div class="pcard-foot">
         <div class="pcard-tags">
           ${freqBadge(x.freq)}
@@ -4187,7 +4331,7 @@ function renderPointCard(pt, pPath, dupMap = {}, isSub = false) {
           ${pt.custom ? '<span class="tag custom-tag">我的</span>' : ''}
           ${!isSub && childCount ? `<span class="tag">+${childCount}子项</span>` : ''}
         </div>
-        <span class="pcard-arrow">详情 ›</span>
+        <span class="pcard-arrow">${reciteMode && !isRevealed ? '揭晓 ›' : '详情 ›'}</span>
       </div>
     </article>
   `;
@@ -4326,27 +4470,33 @@ window.addEventListener('scroll', () => {
 
 $('#fabTop').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
-/* Mindmap View */
+/* Mindmap View (v8: Sequential order, Mobile level-1 collapsed default, Auto Fit-to-Screen, Freq/Mastery badges) */
+function isBranchCollapsed(path, level) {
+  if (searchKw) return false;
+  const bKey = `${subject}-${mode}-${path}`;
+  if (bKey in collapsedBranches) return !!collapsedBranches[bKey];
+  // On mobile (< 840px), default to collapsing level-1 chapters so only root + chapters show cleanly
+  if (window.innerWidth < 840 && level >= 1) return true;
+  return false;
+}
+
 function renderMapView() {
   const root = currentRoot();
   const kids = root.children || [];
-  const countPts = n => isPointNode(n) ? 1 : (n.children || []).reduce((s, c) => s + countPts(c), 0);
-  const groups = [[], []], heights = [0, 0];
-  kids.forEach((c, i) => {
-    const side = heights[0] <= heights[1] ? 0 : 1;
-    groups[side].push({ c, i });
-    heights[side] += countPts(c);
-  });
+  // Strict sequential order (fix #32): first half on left (1..3), second half on right (4..6)
+  const mid = Math.ceil(kids.length / 2);
+  const leftItems = kids.slice(0, mid).map((c, idx) => ({ c, i: idx }));
+  const rightItems = kids.slice(mid).map((c, idx) => ({ c, i: mid + idx }));
 
-  const leftHtml = groups[0].map(({ c, i }) => mapNodeHTML(c, 1, '0.' + i)).join('');
-  const rightHtml = groups[1].map(({ c, i }) => mapNodeHTML(c, 1, '0.' + i)).join('');
+  const leftHtml = leftItems.map(({ c, i }) => mapNodeHTML(c, 1, '0.' + i)).join('');
+  const rightHtml = rightItems.map(({ c, i }) => mapNodeHTML(c, 1, '0.' + i)).join('');
 
   $('#tree').innerHTML = `
     <div class="radial-side left-side"><ul class="tree radial-tree mirror-tree">${leftHtml}</ul></div>
     <div class="central-root">
       <small>${mode === 'chapter' ? '章节全景图' : '题型反查树'}</small>
       <b>${esc(root.title)}</b>
-      <span>点击任意考点看详情</span>
+      <span>${window.innerWidth < 840 ? '点章节展开 · 点考点看详情' : '点击任意考点看详情'}</span>
     </div>
     <div class="radial-side right-side"><ul class="tree radial-tree">${rightHtml}</ul></div>
   `;
@@ -4354,21 +4504,36 @@ function renderMapView() {
   $$('#tree .node').forEach(el => {
     el.addEventListener('click', e => {
       if (e.target.closest('.branch-toggle')) return;
-      openDrawer(el.dataset.node);
+      const p = el.dataset.node;
+      const n = getNode(p);
+      // Tapping a branch node on mobile expands/collapses it directly
+      if (n && !isPointNode(n) && (n.children || []).length) {
+        const lvl = p.split('.').length - 1;
+        const bKey = `${subject}-${mode}-${p}`;
+        collapsedBranches[bKey] = !isBranchCollapsed(p, lvl);
+        renderMapView();
+        return;
+      }
+      openDrawer(p);
     });
   });
   $$('#tree .branch-toggle').forEach(btn => {
     btn.addEventListener('click', e => {
       e.stopPropagation();
-      const k = `${subject}-${mode}-${btn.dataset.bpath}`;
-      collapsedBranches[k] = !collapsedBranches[k];
+      const p = btn.dataset.bpath;
+      const lvl = p.split('.').length - 1;
+      const bKey = `${subject}-${mode}-${p}`;
+      collapsedBranches[bKey] = !isBranchCollapsed(p, lvl);
       renderMapView();
     });
   });
 
-  applyZoom();
-  if (searchKw) requestAnimationFrame(scrollToFirstHit);
-  else requestAnimationFrame(centerMap);
+  if (searchKw) {
+    applyZoom();
+    requestAnimationFrame(scrollToFirstHit);
+  } else {
+    requestAnimationFrame(fitMapToScreen);
+  }
 }
 
 function mapNodeHTML(n, level, path) {
@@ -4377,8 +4542,7 @@ function mapNodeHTML(n, level, path) {
   const kids = n.children || [];
   const hasKids = kids.length > 0;
   const tone = (+path.split('.')[1] || 0) % 6;
-  const bKey = `${subject}-${mode}-${path}`;
-  const isCollapsed = !!collapsedBranches[bKey] && !searchKw;
+  const isCollapsed = !point && hasKids && isBranchCollapsed(path, level);
   const st = point ? getMastery(n, path) : 'todo';
   const hit = point && (searchKw || filterMode !== 'all') && matchesFilterAndSearch(n, path);
   const dimmed = point && (searchKw || filterMode !== 'all') && !hit;
@@ -4386,6 +4550,14 @@ function mapNodeHTML(n, level, path) {
 
   const toggleBtn = !point && hasKids
     ? `<button class="branch-toggle" data-bpath="${path}" title="${isCollapsed ? '展开' : '折叠'}">${isCollapsed ? '▶' : '▼'}</button>`
+    : '';
+
+  const f = point ? (Number(x.freq) || 2) : 0;
+  const starHtml = point
+    ? `<span class="map-freq-star f${f}">${f >= 3 ? '★★★' : (f === 2 ? '★★' : '★')}</span>`
+    : '';
+  const stBadge = point
+    ? `<span class="map-st-badge ${st}">${st === 'mastered' ? '✓' : (st === 'reviewing' ? '◐' : '○')}</span>`
     : '';
 
   const briefRow = point
@@ -4402,7 +4574,7 @@ function mapNodeHTML(n, level, path) {
     <li data-path="${path}" class="tone${tone}" style="${dimmed ? 'opacity:.24' : ''}">
       <div class="node ${point ? 'point' : 'branch'} ${st} ${hit ? 'hit' : ''} ${selectedPath === path ? 'selected' : ''}" data-node="${path}">
         <div class="nlabel">
-          <span>${hl(x.title)}</span>
+          <span>${stBadge}${hl(x.title)}${starHtml}</span>
           ${toggleBtn}
         </div>
         ${briefRow}
@@ -4417,6 +4589,27 @@ function applyZoom() {
   $('#zoomReset').textContent = Math.round(zoom * 100) + '%';
 }
 
+function fitMapToScreen() {
+  const vp = $('#mapViewport');
+  const stage = $('#mapStage');
+  const tree = $('#tree');
+  if (!vp || !stage || !tree) return;
+  // Temporarily measure unscaled size
+  const prevT = stage.style.transform;
+  stage.style.transform = 'scale(1)';
+  const tw = tree.scrollWidth || 800;
+  const th = tree.scrollHeight || 500;
+  stage.style.transform = prevT;
+
+  const vw = Math.max(280, vp.clientWidth - 28);
+  const vh = Math.max(240, vp.clientHeight - 54);
+  const scaleX = vw / tw;
+  const scaleY = vh / th;
+  zoom = Math.max(0.42, Math.min(1.0, +Math.min(scaleX, scaleY).toFixed(2)));
+  applyZoom();
+  requestAnimationFrame(centerMap);
+}
+
 function centerMap() {
   const vp = $('#mapViewport');
   const root = document.querySelector('.central-root');
@@ -4424,6 +4617,7 @@ function centerMap() {
   const vRect = vp.getBoundingClientRect();
   const rRect = root.getBoundingClientRect();
   vp.scrollLeft += (rRect.left + rRect.width / 2) - (vRect.left + vRect.width / 2);
+  vp.scrollTop += (rRect.top + rRect.height / 2) - (vRect.top + vRect.height / 2);
 }
 
 function scrollToFirstHit() {
@@ -4556,7 +4750,7 @@ function renderDrawer(path) {
     $('#drawerNavBar').classList.remove('hidden');
     $('#drawerPrevBtn').disabled = idx <= 0;
     $('#drawerNextBtn').disabled = idx >= visiblePointPaths.length - 1;
-    $('#drawerIndexInfo').textContent = `${idx + 1}/${visiblePointPaths.length}`;
+    $('#drawerIndexInfo').textContent = visiblePointPaths.length === 1 ? '当前筛选仅 1 个' : `${idx + 1}/${visiblePointPaths.length}`;
   } else if (point && drawerSessionNextPath && visiblePointPaths.includes(drawerSessionNextPath)) {
     $('#drawerNavBar').classList.remove('hidden');
     $('#drawerPrevBtn').disabled = true;
@@ -4774,10 +4968,11 @@ function openBlueprintModal() {
 
 function toggleReciteMode() {
   reciteMode = !reciteMode;
+  revealedRecitePaths.clear();
   savePrefs();
   $('#moreMenu').classList.remove('show');
   render();
-  toast(reciteMode ? '已开启背诵遮罩：口诀已模糊，点卡片自测' : '已关闭背诵遮罩');
+  toast(reciteMode ? '已开启背诵自测：点卡片原地揭晓，再选记得/忘了' : '已关闭背诵自测');
 }
 
 /* Global Event Bindings */
@@ -4890,10 +5085,17 @@ $('#drawerDeleteNode').addEventListener('click', () => {
 
 $('#mapToggleAll').addEventListener('click', () => {
   const kids = currentRoot().children || [];
-  const anyOpen = kids.some((_, i) => !collapsedBranches[`${subject}-${mode}-0.${i}`]);
+  const anyOpen = kids.some((_, i) => !isBranchCollapsed('0.' + i, 1));
   kids.forEach((_, i) => { collapsedBranches[`${subject}-${mode}-0.${i}`] = anyOpen; });
   renderMapView();
+  toast(anyOpen ? '已折叠全部分支并适配屏幕' : '已展开全部分支并适配屏幕');
 });
+if ($('#fitScreen')) {
+  $('#fitScreen').addEventListener('click', () => {
+    fitMapToScreen();
+    toast('已自动适配当前屏幕 ✓');
+  });
+}
 $('#zoomIn').addEventListener('click', () => { zoom = Math.min(1.4, +(zoom + 0.1).toFixed(2)); applyZoom(); });
 $('#zoomOut').addEventListener('click', () => { zoom = Math.max(0.45, +(zoom - 0.1).toFixed(2)); applyZoom(); });
 $('#zoomReset').addEventListener('click', () => { zoom = window.innerWidth < 840 ? 0.66 : 0.82; applyZoom(); centerMap(); });
