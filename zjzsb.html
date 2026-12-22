@@ -311,7 +311,14 @@ mark.hl{background:#fde047;color:#0f172a;padding:0 2px;border-radius:3px}
 .chapter-card{
   background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
   margin-bottom:14px;box-shadow:var(--shadow-sm);overflow:hidden;
+  scroll-margin-top:calc(var(--header-h) + 52px);
+  transition:box-shadow .28s ease,border-color .28s ease;
 }
+.chapter-card.jump-highlight{
+  border-color:var(--main);
+  box-shadow:0 0 0 3px var(--main-soft), var(--shadow-md);
+}
+body.drawer-open{overflow:hidden;touch-action:none}
 .chapter-head{
   width:100%;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;
   background:linear-gradient(90deg,var(--tint,#eff6ff),var(--card) 72%);
@@ -707,6 +714,7 @@ body[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
 
 /* ==================== MOBILE-FIRST LAYOUT (< 840px) ==================== */
 @media(max-width:839px){
+  :root{--header-h:52px}
   .desktop-only{display:none!important}
   .mobile-only{display:inline-flex!important}
   .top{padding:8px 12px}
@@ -1270,6 +1278,15 @@ const INITIAL = {
             "tip": "考场决策：先直接代入 → 0/0 或 ∞/∞ 先用等价无穷小化简再洛必达 → 1^∞ 改写为 e^{v ln u} 或第二重要极限 → 分段点/绝对值/e^{1/x} 必须拆左右极限。",
             "children": [
               {
+                "ref": "m01"
+              },
+              {
+                "ref": "m02"
+              },
+              {
+                "ref": "m03"
+              },
+              {
                 "ref": "m04"
               },
               {
@@ -1283,6 +1300,9 @@ const INITIAL = {
               },
               {
                 "ref": "m30"
+              },
+              {
+                "ref": "m07"
               },
               {
                 "ref": "m08"
@@ -1378,6 +1398,9 @@ const INITIAL = {
             "title": "不定积分计算",
             "tip": "考场决策：先对照基本公式 → 看能否凑微分（第一类换元）→ 见根式用第二类换元 → 见两类函数相乘用分部积分（反对幂指三）→ 有理分式拆部分分式。",
             "children": [
+              {
+                "ref": "m23"
+              },
               {
                 "ref": "m24"
               },
@@ -2919,7 +2942,8 @@ const INITIAL = {
   "mastery": {}
 };
 
-const STORE_V3 = 'zjzsb_editable_mindmap_v4';
+const STORE_V3 = 'zjzsb_editable_mindmap_v5';
+const STORE_V4_OLD = 'zjzsb_editable_mindmap_v4';
 const STORE_V3_OLD = 'zjzsb_editable_mindmap_v3';
 const STORE_V2 = 'zjzsb_editable_mindmap_v2';
 const PREF_KEY = 'zjzsb_mindmap_prefs_v1';
@@ -2944,6 +2968,10 @@ let collapsedBranches = {};
 let confirmCallback = null;
 let visiblePointPaths = [];
 let noteAutoSaveTimer = null;
+let jumpLockUntil = 0;
+let jumpLockedId = null;
+let scrollSpyRaf = 0;
+let drawerSessionNextPath = null;
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
@@ -2963,6 +2991,18 @@ function loadState() {
     if (rawV3) {
       const parsed = JSON.parse(rawV3);
       if (parsed && parsed.trees && parsed.library) return mergeWithInitial(parsed);
+    }
+    const rawV4Old = localStorage.getItem(STORE_V4_OLD);
+    if (rawV4Old) {
+      const old4 = JSON.parse(rawV4Old);
+      if (old4 && old4.library) {
+        const fresh = clone(INITIAL);
+        fresh.mastery = old4.mastery || {};
+        Object.keys(old4.library).forEach(k => {
+          if (fresh.library[k] && old4.library[k].note) fresh.library[k].note = old4.library[k].note;
+        });
+        return fresh;
+      }
     }
     const rawV3Old = localStorage.getItem(STORE_V3_OLD);
     if (rawV3Old) {
@@ -3312,30 +3352,56 @@ function render() {
   else renderStatsView();
 }
 
+function setActiveJumpPill(targetId, centerInBar) {
+  const bar = $('#jumpBar');
+  $$('.jump-pill').forEach(p => {
+    const isAct = p.dataset.jump === targetId;
+    p.classList.toggle('active', isAct);
+    if (isAct && bar) {
+      if (centerInBar) {
+        const targetLeft = Math.max(0, p.offsetLeft - (bar.clientWidth - p.offsetWidth) / 2);
+        bar.scrollTo({ left: targetLeft, behavior: 'smooth' });
+      } else {
+        const bRect = bar.getBoundingClientRect(), pRect = p.getBoundingClientRect();
+        if (pRect.left < bRect.left + 8 || pRect.right > bRect.right - 8) {
+          const targetLeft = Math.max(0, p.offsetLeft - 24);
+          bar.scrollTo({ left: targetLeft, behavior: 'smooth' });
+        }
+      }
+    }
+  });
+}
+
+function jumpToChapter(ci) {
+  const targetId = 'chap-' + ci;
+  const chKey = `${subject}-${mode}-${ci}`;
+  const target = document.getElementById(targetId);
+  if (!target) return;
+  if (collapsedChapters[chKey]) {
+    collapsedChapters[chKey] = false;
+    target.classList.remove('collapsed');
+  }
+  updateHeaderHeightVar();
+  const headerH = $('#topHeader')?.getBoundingClientRect().height || 56;
+  const barH = $('#jumpBar')?.getBoundingClientRect().height || 44;
+  const offset = headerH + barH + 10;
+  const y = target.getBoundingClientRect().top + window.scrollY - offset;
+  jumpLockedId = targetId;
+  jumpLockUntil = Date.now() + 850;
+  setActiveJumpPill(targetId, true);
+  window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  $$('.chapter-card.jump-highlight').forEach(c => c.classList.remove('jump-highlight'));
+  target.classList.add('jump-highlight');
+  clearTimeout(jumpToChapter._ht);
+  jumpToChapter._ht = setTimeout(() => target.classList.remove('jump-highlight'), 1100);
+}
+
 function renderListView() {
   const root = currentRoot();
   const chapters = root.children || [];
   let totalVisiblePoints = 0;
   const stats = getSubjectStats(subject);
-
-  // Build Jump Bar
-  $('#jumpBar').innerHTML = chapters.map((ch, idx) => {
-    const shortTitle = ch.title.replace(/（.*?）/g, '').replace(/^[一二三四五六]、/, '');
-    return `<button class="jump-pill ${idx===0?'active':''}" data-jump="chap-${idx}">${esc(shortTitle)}</button>`;
-  }).join('');
-
-  $$('.jump-pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const target = document.getElementById(btn.dataset.jump);
-      if (target) {
-        const offset = $('#topHeader').getBoundingClientRect().height + $('#jumpBar').getBoundingClientRect().height + 10;
-        const y = target.getBoundingClientRect().top + window.scrollY - offset;
-        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
-        $$('.jump-pill').forEach(p => p.classList.remove('active'));
-        btn.classList.add('active');
-      }
-    });
-  });
+  const visibleChapters = [];
 
   const cardsHtml = chapters.map((ch, ci) => {
     const cPath = '0.' + ci;
@@ -3405,6 +3471,7 @@ function renderListView() {
     }
 
     if (chVisible === 0 && (searchKw || filterMode !== 'all')) return '';
+    visibleChapters.push({ ci, ch, count: chVisible });
 
     return `
       <section class="chapter-card tone${tone} ${isCollapsed ? 'collapsed' : ''}" id="chap-${ci}">
@@ -3461,6 +3528,23 @@ function renderListView() {
       </div>
     </div>
   ` : '';
+
+  // Build Jump Bar strictly 1-to-1 from rendered visible chapters
+  const jumpBar = $('#jumpBar');
+  if (visibleChapters.length) {
+    jumpBar.classList.remove('hidden');
+    jumpBar.innerHTML = visibleChapters.map(({ ci, ch, count }, idx) => {
+      const shortTitle = ch.title.replace(/（.*?）/g, '').replace(/^[一二三四五六]、/, '');
+      const isAct = jumpLockedId ? (`chap-${ci}` === jumpLockedId) : (idx === 0);
+      return `<button class="jump-pill ${isAct ? 'active' : ''}" data-jump="chap-${ci}" data-chap-idx="${ci}">${esc(shortTitle)} <span style="opacity:.68;font-size:11px">(${count})</span></button>`;
+    }).join('');
+    $$('.jump-pill').forEach(btn => {
+      btn.addEventListener('click', () => jumpToChapter(Number(btn.dataset.chapIdx)));
+    });
+  } else {
+    jumpBar.innerHTML = '';
+    jumpBar.classList.add('hidden');
+  }
 
   $('#listPane').innerHTML = mobileFiltersHtml + quickHeroHtml + bannerHtml + toolbarHtml + (cardsHtml || `
     <div class="empty-state">
@@ -3603,49 +3687,55 @@ function renderStatsView() {
   });
   $$('[data-jump-chap]').forEach(el => {
     el.addEventListener('click', () => {
-      const idx = el.dataset.jumpChap;
+      const idx = Number(el.dataset.jumpChap);
       mode = 'chapter';
       viewMode = 'list';
+      collapsedChapters[`${subject}-chapter-${idx}`] = false;
+      if (filterMode !== 'all' || searchKw) {
+        filterMode = 'all'; searchKw = ''; $('#search').value = '';
+      }
       render();
-      setTimeout(() => {
-        const target = document.getElementById('chap-' + idx);
-        if (target) {
-          const offsetY = $('#topHeader').getBoundingClientRect().height + $('#jumpBar').getBoundingClientRect().height + 10;
-          window.scrollTo({ top: Math.max(0, target.getBoundingClientRect().top + window.scrollY - offsetY), behavior: 'smooth' });
-        }
-      }, 40);
+      requestAnimationFrame(() => setTimeout(() => jumpToChapter(idx), 40));
     });
   });
 }
 
 /* ScrollSpy for Jump Bar + Back-to-top FAB */
-window.addEventListener('scroll', () => {
+function updateScrollSpy() {
+  scrollSpyRaf = 0;
   const showFab = viewMode === 'list' && window.scrollY > 360;
   $('#fabTop').classList.toggle('show', showFab);
   if (viewMode !== 'list') return;
-  const offset = ($('#topHeader')?.getBoundingClientRect().height || 64) + 56;
+  if (Date.now() < jumpLockUntil && jumpLockedId) {
+    setActiveJumpPill(jumpLockedId, false);
+    return;
+  }
   const sections = $$('.chapter-card');
-  let activeId = null;
-  for (const sec of sections) {
-    if (sec.getBoundingClientRect().top <= offset) activeId = sec.id;
+  if (!sections.length) return;
+  const headerH = $('#topHeader')?.getBoundingClientRect().height || 56;
+  const barH = $('#jumpBar')?.getBoundingClientRect().height || 44;
+  const offset = headerH + barH + 22;
+  const atBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 12);
+  let activeId = sections[0].id;
+  if (atBottom && jumpLockedId && document.getElementById(jumpLockedId)) {
+    activeId = jumpLockedId;
+  } else if (atBottom) {
+    activeId = sections[sections.length - 1].id;
+  } else {
+    for (const sec of sections) {
+      if (sec.getBoundingClientRect().top <= offset) activeId = sec.id;
+    }
   }
-  if (activeId) {
-    $$('.jump-pill').forEach(p => {
-      const isAct = p.dataset.jump === activeId;
-      p.classList.toggle('active', isAct);
-      if (isAct && p.scrollIntoView) {
-        // gently keep active pill visible inside jump bar without scrolling page
-        const bar = $('#jumpBar');
-        if (bar) {
-          const bRect = bar.getBoundingClientRect(), pRect = p.getBoundingClientRect();
-          if (pRect.left < bRect.left || pRect.right > bRect.right) {
-            bar.scrollTo({ left: p.offsetLeft - 24, behavior: 'smooth' });
-          }
-        }
-      }
-    });
-  }
+  setActiveJumpPill(activeId, false);
+}
+window.addEventListener('scroll', () => {
+  if (!scrollSpyRaf) scrollSpyRaf = requestAnimationFrame(updateScrollSpy);
 }, { passive: true });
+['touchstart', 'wheel'].forEach(evt => {
+  window.addEventListener(evt, e => {
+    if (!e.target.closest('#jumpBar')) { jumpLockUntil = 0; jumpLockedId = null; }
+  }, { passive: true });
+});
 
 $('#fabTop').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
@@ -3814,7 +3904,9 @@ function scrollToFirstHit() {
 /* Detail Drawer + Swipe Down to Close */
 function openDrawer(path) {
   selectedPath = path;
+  drawerSessionNextPath = null;
   renderDrawer(path);
+  document.body.classList.add('drawer-open');
   $('#drawerBackdrop').classList.add('show');
   $('#detailDrawer').classList.add('show');
   $('#detailDrawer').setAttribute('aria-hidden', 'false');
@@ -3825,6 +3917,8 @@ function openDrawer(path) {
 
 function closeDrawer() {
   selectedPath = null;
+  drawerSessionNextPath = null;
+  document.body.classList.remove('drawer-open');
   $('#drawerBackdrop').classList.remove('show');
   $('#detailDrawer').classList.remove('show');
   $('#detailDrawer').style.transform = '';
@@ -3833,25 +3927,27 @@ function closeDrawer() {
 }
 
 (function initDrawerSwipe() {
-  const handle = $('#drawerHandleArea');
+  const targets = [$('#drawerHandleArea'), document.querySelector('.drawer-head')].filter(Boolean);
   const drawer = $('#detailDrawer');
   let startY = 0, dy = 0, active = false;
-  handle.addEventListener('touchstart', e => {
-    if (window.innerWidth >= 840) return;
-    active = true; startY = e.touches[0].clientY; dy = 0;
-    drawer.style.transition = 'none';
-  }, { passive: true });
-  handle.addEventListener('touchmove', e => {
-    if (!active) return;
-    dy = Math.max(0, e.touches[0].clientY - startY);
-    drawer.style.transform = `translateY(${dy}px)`;
-  }, { passive: true });
-  handle.addEventListener('touchend', () => {
-    if (!active) return;
-    active = false;
-    drawer.style.transition = '';
-    if (dy > 85) closeDrawer();
-    else drawer.style.transform = '';
+  targets.forEach(el => {
+    el.addEventListener('touchstart', e => {
+      if (window.innerWidth >= 840 || e.target.closest('button')) return;
+      active = true; startY = e.touches[0].clientY; dy = 0;
+      drawer.style.transition = 'none';
+    }, { passive: true });
+    el.addEventListener('touchmove', e => {
+      if (!active) return;
+      dy = Math.max(0, e.touches[0].clientY - startY);
+      if (dy > 4) drawer.style.transform = `translateY(${dy}px)`;
+    }, { passive: true });
+    el.addEventListener('touchend', () => {
+      if (!active) return;
+      active = false;
+      drawer.style.transition = '';
+      if (dy > 80) closeDrawer();
+      else drawer.style.transform = '';
+    });
   });
 })();
 
@@ -3871,6 +3967,11 @@ function renderDrawer(path) {
     $('#drawerPrevBtn').disabled = idx <= 0;
     $('#drawerNextBtn').disabled = idx >= visiblePointPaths.length - 1;
     $('#drawerIndexInfo').textContent = `${idx + 1}/${visiblePointPaths.length}`;
+  } else if (point && drawerSessionNextPath && visiblePointPaths.includes(drawerSessionNextPath)) {
+    $('#drawerNavBar').classList.remove('hidden');
+    $('#drawerPrevBtn').disabled = true;
+    $('#drawerNextBtn').disabled = false;
+    $('#drawerIndexInfo').textContent = `剩余 ${visiblePointPaths.length}`;
   } else {
     $('#drawerNavBar').classList.add('hidden');
   }
@@ -3935,8 +4036,11 @@ function renderDrawer(path) {
 
   $$('#drawerBody .mastery-btn').forEach(btn => {
     btn.addEventListener('click', () => {
+      const prevIdx = visiblePointPaths.indexOf(path);
+      const nextCandidate = (prevIdx !== -1 && prevIdx + 1 < visiblePointPaths.length) ? visiblePointPaths[prevIdx + 1] : visiblePointPaths[0];
       setMastery(n, path, btn.dataset.val);
       render();
+      drawerSessionNextPath = visiblePointPaths.includes(path) ? null : (visiblePointPaths.includes(nextCandidate) ? nextCandidate : (visiblePointPaths[0] || null));
       renderDrawer(path);
       toast('掌握状态已更新');
     });
@@ -3950,6 +4054,8 @@ function renderDrawer(path) {
     x.note = $('#drawerNoteInput').value.trim();
     saveState();
     $('#noteStatus').textContent = '已保存 ✓';
+    updateProgress();
+    visiblePointPaths = collectCurrentVisiblePoints();
     if (viewMode === 'list') renderListView();
     else if (viewMode === 'map') renderMapView();
     toast('笔记已保存');
@@ -3963,6 +4069,8 @@ function renderDrawer(path) {
       x.note = val.trim();
       saveState();
       $('#noteStatus').textContent = '已自动保存 ✓';
+      updateProgress();
+      visiblePointPaths = collectCurrentVisiblePoints();
       if (viewMode === 'list') renderListView();
       else if (viewMode === 'map') renderMapView();
     }, 450);
@@ -3974,7 +4082,12 @@ function renderDrawer(path) {
 function goStep(delta) {
   if (!selectedPath) return;
   const idx = visiblePointPaths.indexOf(selectedPath);
-  if (idx === -1) return;
+  if (idx === -1) {
+    if (delta > 0 && drawerSessionNextPath && visiblePointPaths.includes(drawerSessionNextPath)) {
+      openDrawer(drawerSessionNextPath);
+    }
+    return;
+  }
   const nextIdx = idx + delta;
   if (nextIdx >= 0 && nextIdx < visiblePointPaths.length) {
     openDrawer(visiblePointPaths[nextIdx]);
@@ -4074,10 +4187,15 @@ function toggleReciteMode() {
 }
 
 /* Global Event Bindings */
-$('#subMath').addEventListener('click', () => { subject = 'math'; savePrefs(); closeDrawer(); render(); });
-$('#subEng').addEventListener('click', () => { subject = 'english'; savePrefs(); closeDrawer(); render(); });
-$('#modeChapter').addEventListener('click', () => { mode = 'chapter'; if (viewMode === 'stats') viewMode = 'list'; savePrefs(); closeDrawer(); render(); });
-$('#modeType').addEventListener('click', () => { mode = 'type'; if (viewMode === 'stats') viewMode = 'list'; savePrefs(); closeDrawer(); render(); });
+function resetScrollAndJump() {
+  jumpLockUntil = 0; jumpLockedId = null;
+  if ($('#jumpBar')) $('#jumpBar').scrollLeft = 0;
+  window.scrollTo(0, 0);
+}
+$('#subMath').addEventListener('click', () => { subject = 'math'; savePrefs(); closeDrawer(); resetScrollAndJump(); render(); });
+$('#subEng').addEventListener('click', () => { subject = 'english'; savePrefs(); closeDrawer(); resetScrollAndJump(); render(); });
+$('#modeChapter').addEventListener('click', () => { mode = 'chapter'; if (viewMode === 'stats') viewMode = 'list'; savePrefs(); closeDrawer(); resetScrollAndJump(); render(); });
+$('#modeType').addEventListener('click', () => { mode = 'type'; if (viewMode === 'stats') viewMode = 'list'; savePrefs(); closeDrawer(); resetScrollAndJump(); render(); });
 $('#viewList').addEventListener('click', () => { viewMode = 'list'; savePrefs(); render(); });
 $('#viewMap').addEventListener('click', () => { viewMode = 'map'; savePrefs(); render(); });
 $('#desktopProgressPill').addEventListener('click', openBlueprintModal);
@@ -4092,8 +4210,8 @@ $$('.mtab').forEach(btn => {
     else if (t === 'map') { viewMode = 'map'; }
     else if (t === 'stats') { viewMode = 'stats'; }
     savePrefs();
+    resetScrollAndJump();
     render();
-    window.scrollTo(0, 0);
   });
 });
 
@@ -4291,6 +4409,9 @@ document.addEventListener('keydown', e => {
 });
 
 window.addEventListener('resize', updateHeaderHeightVar);
+if (typeof ResizeObserver !== 'undefined' && $('#topHeader')) {
+  new ResizeObserver(updateHeaderHeightVar).observe($('#topHeader'));
+}
 
 render();
 window.addEventListener('load', () => {
