@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="鹈鹕大陆">
 <link rel="manifest" href='data:application/manifest+json,{"name":"方块世界 · 鹈鹕大陆","short_name":"鹈鹕大陆","display":"standalone","background_color":"#0d1522","theme_color":"#101a2a","orientation":"any"}'>
-<title>方块世界 · 鹈鹕大陆 V27</title>
+<title>方块世界 · 鹈鹕大陆 V28</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
 input,textarea,select{user-select:text;-webkit-user-select:text}
@@ -698,7 +698,7 @@ body.on-start-screen #v22-legion-pill,body.photo-mode #v22-legion-pill{display:n
 <div class="overlay show" id="start-overlay">
   <div class="panel">
     <h1>方块世界 · 鹈鹕大陆</h1>
-    <p class="sub">不用下载、点开链接，就能当国王的方块王国 · V27</p>
+    <p class="sub">不用下载、点开链接，就能当国王的方块王国 · V28</p>
     <div id="start-save-card"></div>
     <div class="start-pillars">
       <div class="start-pillar"><b>👑 爵位治国</b>从旅人晋升骑士、领主直至加冕，统领军团与附属国</div>
@@ -2560,6 +2560,10 @@ function spawnParticles(x,y,z,color=0x999999,count=7){
 }
 
 // 3rd person player model (F5)
+const _BOX_GEO_CACHE=new Map();
+const _CIRCLE_GEO_CACHE=new Map();
+const _DROP_GEO_CACHE=new Map();
+const _MAT_CACHE=new Map();
 const playerModel=new THREE.Group();
 const pMatSkin=new THREE.MeshLambertMaterial({color:0xf2c9a0});
 const pMatShirt=new THREE.MeshLambertMaterial({color:0x2e7dd1});
@@ -2990,9 +2994,6 @@ function updateChunks(budget=2, maxMs=6.5){
 /* ========== ENTITIES: DROPS, MOBS, VILLAGERS, DRAGON, BOBBER ========== */
 const drops=[], mobs=[];
 let dragon=null, bobber=null;
-const _BOX_GEO_CACHE=new Map();
-const _CIRCLE_GEO_CACHE=new Map();
-const _DROP_GEO_CACHE=new Map();
 const _DROP_ATLAS_MAT=new THREE.MeshBasicMaterial({map:atlasTex,alphaTest:0.5});
 const _SHADOW_DISC_MAT=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.28,depthWrite:false});
 function getBoxGeo(w,h,d){
@@ -3076,7 +3077,6 @@ window.addEmeralds=addEmeralds;
 window.updateHud=updateHud;
 window.addChronicle=function(msg){ if(typeof logChronicle==="function")logChronicle(msg); };
 const $id=id=>document.getElementById(id);
-const _MAT_CACHE=new Map();
 function mkMat(col, basic=false, unique=false){
   if(unique)return basic?new THREE.MeshBasicMaterial({color:col}):new THREE.MeshLambertMaterial({color:col});
   const k=(basic?"B:":"L:")+col;
@@ -10022,7 +10022,7 @@ Object.assign(window,{
   toast,addXP,addItem,logChronicle,applyMobHit,damagePlayer,
   fireArrow,openEnchant,exitPointer,sfxAch,sfxEat,sfxPlace,sfxShoot,
   showDmgPopup,renderHotbar,renderStatus,recordKillCombo,
-  triggerSlowMo,triggerCamShake,spawnSiegeWave,startSiegeEvent,
+  spawnSiegeWave,startSiegeEvent,
   onSiegeEnemyDefeated,updateSiegeHUD,syncSharedCrossWorld,saveGame
 });
 Object.defineProperties(window,{
