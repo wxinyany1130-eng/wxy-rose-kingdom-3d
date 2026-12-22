@@ -4765,6 +4765,9 @@ function loadGame(){
 }
 function resetWorldWithSeed(newSeed){
   if(typeof roseBgmOn!=="undefined"&&roseBgmOn)toggleRoseMusicBox();
+  if(typeof window.v21ResetCharge==="function")window.v21ResetCharge();
+  if(typeof window.v20SetGlider==="function")window.v20SetGlider(false);
+  if(typeof window.v22ResetTowers==="function")window.v22ResetTowers();
   if(roseKingdomGroup)roseKingdomGroup.visible=false;
   if(kingNpcMesh)kingNpcMesh.visible=true;
   ridingCarriage=false;
@@ -5023,6 +5026,7 @@ function toggleWeather(){
 }
 function clearInputState(){
   for(const k in keys)keys[k]=false;
+  if(typeof window.v21ResetCharge==="function")window.v21ResetCharge();
   mining=false;mineProg=0;mineTarget=null;dragLook=false;placingHold=false;placeCd=0;
 }
 const _FLEX_MODALS=["blueprint-overlay","bounty-overlay","workshop-overlay","siege-result-overlay","legion-v22-overlay"];
@@ -6730,6 +6734,8 @@ document.getElementById("btn-io-apply").addEventListener("click",()=>{
 });
 document.getElementById("btn-respawn").addEventListener("click",()=>{
   if(S.dim!=="overworld")switchDimension("overworld");
+  if(typeof window.v21ResetCharge==="function")window.v21ResetCharge();
+  if(typeof window.v20SetGlider==="function")window.v20SetGlider(false);
   S.hp=20;S.hunger=20;S.dead=false;S.invulnTimer=5.0;S.vel={x:0,y:0,z:0};
   const sy=findGroundY(S.spawn.x,S.spawn.z,S.spawn.y+2);
   S.pos={x:S.spawn.x,y:Math.max(S.spawn.y,sy+0.2),z:S.spawn.z};
@@ -6861,10 +6867,13 @@ function consumeDurability(slot, rngVal=Math.random()){
 }
 const arrows=[];
 function fireArrow(chargeFrac=0.75){
-  let arrowCount=S.inv[IT.ARROW]||0;
-  if(arrowCount<=0){toast("没有箭矢，请先在背包锻造箭");return false;}
-  S.inv[IT.ARROW]--;if(S.inv[IT.ARROW]<=0)delete S.inv[IT.ARROW];
-  for(let i=0;i<9;i++){if(S.hotbar[i].id===IT.ARROW){S.hotbar[i].n--;if(S.hotbar[i].n<=0)S.hotbar[i]={id:0,n:0,dur:0,ench:null};break;}}
+  if(!S.creative){
+    let arrowCount=S.inv[IT.ARROW]||0;
+    if(arrowCount<=0){toast("没有箭矢，请先在背包锻造箭");return false;}
+    S.inv[IT.ARROW]--;if(S.inv[IT.ARROW]<=0)delete S.inv[IT.ARROW];
+    for(let i=0;i<9;i++){if(S.hotbar[i].id===IT.ARROW){S.hotbar[i].n--;if(S.hotbar[i].n<=0)S.hotbar[i]={id:0,n:0,dur:0,ench:null};break;}}
+    renderHotbar();
+  }
   const cf=Math.max(0.25,Math.min(1,chargeFrac));
   const dir=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(S.pitch,S.yaw,0,"YXZ")).normalize();
   // Gentle mobile/desktop aim assist toward nearest hostile within 12° cone
@@ -8064,11 +8073,11 @@ function animate(now){
     $id("hud-fly").style.display=S.flying?"inline":"none";
     if(!document.body.classList.contains("on-start-screen"))updateOnboardingTracker();
   }
-  if(typeof mpTick==="function")mpTick(dt,now);
-  if(typeof v19Tick==="function")v19Tick(dt,now);
-  if(typeof v20Tick==="function")v20Tick(dt,now);
-  if(typeof v21Tick==="function")v21Tick(dt,now);
-  if(typeof v22Tick==="function")v22Tick(dt,now);
+  try{ if(typeof mpTick==="function")mpTick(dt,now); }catch(_){}
+  try{ if(typeof v19Tick==="function")v19Tick(dt,now); }catch(_){}
+  try{ if(typeof v20Tick==="function")v20Tick(dt,now); }catch(_){}
+  try{ if(typeof v21Tick==="function")v21Tick(dt,now); }catch(_){}
+  try{ if(typeof v22Tick==="function")v22Tick(dt,now); }catch(_){}
   drawMinimap();
 
   renderer.render(scene,camera);
@@ -8087,6 +8096,8 @@ function damagePlayer(n,reason="生命值归零"){
   S.pitch=Math.min(1.48,S.pitch+0.045);showDmgPop(`-${eff}`,false);
   if(S.hp<=0){
     S.dead=true;exitPointer();
+    if(typeof window.v21ResetCharge==="function")window.v21ResetCharge();
+    if(typeof window.v20SetGlider==="function")window.v20SetGlider(false);
     document.getElementById("death-reason").textContent=reason+"。";
     document.getElementById("death-overlay").classList.add("show");
   }
@@ -10828,6 +10839,7 @@ requestAnimationFrame(animate);
     });
   });
   window.v20IsGliderOn = () => !!gliderOn;
+  window.v20SetGlider = setGlider;
   window.addEventListener("keydown", e => {
     if(e.target && (e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA")) return;
     if(typeof isAnyModalOpen==="function" && isAnyModalOpen()) return;
@@ -11194,6 +11206,8 @@ requestAnimationFrame(animate);
     m.position.set(tx, ty, tz);
     scene.add(m);
     towers.push({mesh:m, x:tx, y:ty, z:tz, cd:0.3});
+    st.towers = towers.map(t => ({x:t.x, y:t.y, z:t.z}));
+    saveV22();
     if(typeof sfxPlace==="function") sfxPlace();
     if(typeof updateHud==="function") updateHud();
     toast(`🏹 城防自动箭塔已部署（${towers.length}/4），自动锁定 20m 内敌军！`);
@@ -11355,6 +11369,38 @@ requestAnimationFrame(animate);
 
     uiAcc += dt;
     if(uiAcc >= 1){ uiAcc = 0; syncV22UI(); }
+  };
+
+  let _towersRestored = false;
+  function restoreSavedTowers(){
+    if(_towersRestored || typeof scene==="undefined" || typeof THREE==="undefined") return;
+    _towersRestored = true;
+    if(!Array.isArray(st.towers) || !st.towers.length) return;
+    const isOW = (typeof S==="undefined" || S.dim==="overworld");
+    st.towers.slice(0, 4).forEach(pt => {
+      if(!pt || !isFinite(pt.x) || !isFinite(pt.y) || !isFinite(pt.z)) return;
+      const m = buildTowerMesh();
+      m.position.set(pt.x, pt.y, pt.z);
+      m.visible = isOW;
+      scene.add(m);
+      towers.push({mesh:m, x:pt.x, y:pt.y, z:pt.z, cd:0.4});
+    });
+    syncV22UI();
+  }
+  setTimeout(restoreSavedTowers, 1200);
+
+  window.v22ResetTowers = function(){
+    for(let i=towers.length-1;i>=0;i--){
+      const m = towers[i].mesh;
+      if(m){
+        if(typeof scene!=="undefined") scene.remove(m);
+        m.traverse(o => { if(o.geometry)o.geometry.dispose(); if(o.material)o.material.dispose(); });
+      }
+      towers.splice(i,1);
+    }
+    st.towers = [];
+    saveV22();
+    syncV22UI();
   };
 
   window.v22OnDimChange = function(dim){
