@@ -42,7 +42,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1522;color:#eef3f
 .pet-card .phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
 .pet-role-btn{background:#1c2d45;color:#e8f2ff;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:4px 8px;font-size:11px;cursor:pointer}
 .pet-role-btn.on{background:#2a6fdb;border-color:#ffd452;color:#fff;font-weight:700}
-.ai-wgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:5px 0;font-size:10px;color:#b8cfe6}
+.ai-wgrid{display:none!important}
 .ai-wbar{height:4px;background:rgba(0,0,0,.5);border-radius:2px;overflow:hidden;margin-top:2px}
 .ai-wbar i{display:block;height:100%;background:#5bb8ff}
 .ai-mem{font-size:10px;color:#93adc8;background:#0a1220;padding:4px 6px;border-radius:4px;margin:4px 0;line-height:1.45}
@@ -365,6 +365,29 @@ body.photo-mode #photo-toolbar { display: flex; }
   font-size: 12px; color: #f3e6cc;
 }
 
+
+/* === V19 STYLES === */
+body.high-contrast{filter:contrast(1.18) saturate(1.12)}
+body.high-contrast .panel,body.high-contrast .mini-btn{border-width:2px!important;border-color:#ffe88a!important}
+.bp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}
+.bp-card{background:#121f33;border:1px solid rgba(255,220,130,.32);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.bp-card b{color:#ffe699;font-size:13px}
+.bp-card p{margin:0;font-size:11px;color:#b8cfe6;line-height:1.45}
+.npc-card{background:#121d2e;border:1px solid rgba(243,166,200,.32);border-radius:9px;padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.npc-card .nmeta{font-size:11px;color:#c9d9eb;line-height:1.45}
+#wish-pill{position:fixed;top:102px;left:50%;transform:translateX(-50%);z-index:24;display:none;background:linear-gradient(135deg,#2a1e5c,#6d3291);border:1px solid #ffd875;color:#fff6cc;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 4px 18px rgba(120,70,220,.5)}
+#season-pill{position:fixed;top:40px;right:12px;z-index:16;background:rgba(12,20,34,.78);border:1px solid rgba(255,216,130,.38);color:#ffeec2;padding:3px 10px;border-radius:999px;font-size:11px;pointer-events:none;backdrop-filter:blur(4px)}
+body.on-start-screen #season-pill,body.photo-mode #season-pill{display:none!important}
+
+/* === V20 STYLES === */
+#buff-bar{position:fixed;top:68px;right:12px;z-index:16;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none}
+.buff-pill{background:rgba(18,28,46,.82);border:1px solid rgba(110,240,160,.55);color:#d7ffe8;border-radius:999px;padding:2px 9px;font-size:10.5px;font-weight:700;backdrop-filter:blur(4px)}
+#glide-pill{position:fixed;bottom:148px;left:50%;transform:translateX(-50%);z-index:18;display:none;background:rgba(20,56,92,.86);border:1px solid #8fd8ff;color:#e6f7ff;border-radius:999px;padding:4px 12px;font-size:11px;font-weight:700;pointer-events:none}
+.v20-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:9px;margin-top:8px}
+.v20-card{background:#121f33;border:1px solid rgba(255,216,130,.28);border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:5px;font-size:11px;color:#c9d9eb}
+.v20-card b{color:#ffe699;font-size:12.5px}
+.v20-row{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#101b2d;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:8px 10px;margin-bottom:7px;font-size:11.5px}
+body.on-start-screen #buff-bar,body.photo-mode #buff-bar,body.on-start-screen #glide-pill,body.photo-mode #glide-pill{display:none!important}
 </style>
 </head>
 <body class="on-start-screen">
@@ -422,6 +445,11 @@ body.photo-mode #photo-toolbar { display: flex; }
 <div id="hud-more-drawer" aria-label="王国功能菜单">
   <button class="mini-btn" id="btn-rose" style="border-color:#f3a6c8;color:#ffd6e8;background:rgba(92,30,62,.82)" aria-label="打开玫瑰王国双界传送门">🌹 玫瑰王国 Y</button>
   <button class="mini-btn" id="btn-wardrobe" style="border-color:#ffb6d9;color:#ffe6f2;background:rgba(82,28,68,.8)" aria-label="打开王国换装衣橱">👗 换装衣橱</button>
+  <button class="mini-btn" id="btn-blueprints" style="border-color:#93e5ab;color:#d9ffe5;background:rgba(20,58,44,.82)" aria-label="打开一键建筑蓝图">🏗️ 建筑蓝图</button>
+  <button class="mini-btn" id="btn-bounties" style="border-color:#ffd479;color:#fff0c2;background:rgba(66,46,16,.82)" aria-label="打开每日委托与名士羁绊">📋 委托与羁绊</button>
+  <button class="mini-btn" id="btn-workshop" style="border-color:#8fd8ff;color:#e0f6ff;background:rgba(20,52,78,.84)" aria-label="打开烹饪、钓鱼、跑商与试炼塔">🍳 工坊与跑商</button>
+  <button class="mini-btn" id="btn-glider" style="border-color:#c6b3ff;color:#f0ebff;background:rgba(48,34,88,.84)" aria-label="切换滑翔翼模式">🪂 滑翔翼 Z</button>
+  <button class="mini-btn" id="btn-bgm" style="border-color:#f9a8d4;color:#ffe6f2;background:rgba(70,26,56,.84)" aria-label="开启或关闭动态背景音乐">🎵 音乐:关</button>
   <button class="mini-btn" id="btn-gov" aria-label="打开王国政务与营建">🏛️ 政务 L</button>
   <button class="mini-btn" id="btn-army" aria-label="打开王座觐见与战士军团">⚔️ 军团 U</button>
   <button class="mini-btn" id="btn-diplo" aria-label="打开附属国外交与朝贡">🤝 外交 O</button>
@@ -547,6 +575,56 @@ body.photo-mode #photo-toolbar { display: flex; }
 </div>
 
 <!-- Wardrobe & Pet Accessory Modal -->
+
+<div id="season-pill">🌸 春樱 · 普通</div>
+<button id="wish-pill" aria-label="向流星许愿">🌠 流星划过夜空！点击许愿 +20 绿宝石</button>
+
+
+<div id="buff-bar"></div>
+<div id="glide-pill">🪂 滑翔翼展开中 · 按 Z 收起</div>
+
+<div class="overlay" id="workshop-overlay">
+  <div class="panel" style="max-width:640px">
+    <div class="row" style="justify-content:space-between;margin-top:0">
+      <h2 style="margin:0;color:#8fd8ff">🍳 王国工坊 · 渔获 · 跑商 · 试炼塔</h2>
+      <button class="btn sec" id="btn-close-workshop">关闭</button>
+    </div>
+    <div class="gov-tabs">
+      <button class="gov-tab on" data-wtab="cook">🍲 烹饪与药水</button>
+      <button class="gov-tab" data-wtab="fish">🎣 垂钓与图鉴</button>
+      <button class="gov-tab" data-wtab="trade">🐫 五城跑商</button>
+      <button class="gov-tab" data-wtab="tower">🗼 每日试炼塔</button>
+    </div>
+    <div id="workshop-body" style="max-height:58vh;overflow-y:auto;margin-top:8px"></div>
+  </div>
+</div>
+
+<div class="overlay" id="blueprint-overlay">
+  <div class="panel" style="max-width:600px">
+    <div class="row" style="justify-content:space-between;margin-top:0">
+      <h2 style="margin:0;color:#93e5ab">🏗️ 一键建筑蓝图</h2>
+      <button class="btn sec" id="btn-close-blueprints">关闭</button>
+    </div>
+    <p style="font-size:12px;color:#b8cfe6;margin:6px 0 8px">选择蓝图即可在面前的平地上直接落成建筑，提升王国繁荣度（创造模式免消耗）。</p>
+    <div class="bp-grid" id="bp-list"></div>
+  </div>
+</div>
+
+<div class="overlay" id="bounty-overlay">
+  <div class="panel" style="max-width:600px">
+    <div class="row" style="justify-content:space-between;margin-top:0">
+      <h2 style="margin:0;color:#ffe699">📋 每日委托 · 名士羁绊 · 打卡图鉴</h2>
+      <button class="btn sec" id="btn-close-bounties">关闭</button>
+    </div>
+    <div class="gov-tabs">
+      <button class="gov-tab on" data-btab="quests">今日委托</button>
+      <button class="gov-tab" data-btab="npcs">王国名士</button>
+      <button class="gov-tab" data-btab="album">风景打卡</button>
+    </div>
+    <div id="bounty-body" style="max-height:56vh;overflow-y:auto;margin-top:8px"></div>
+  </div>
+</div>
+
 <div class="overlay" id="wardrobe-overlay">
   <div class="panel" style="max-width:560px">
     <div class="row" style="justify-content:space-between;margin-top:0">
@@ -641,6 +719,11 @@ body.photo-mode #photo-toolbar { display: flex; }
     <div class="setting-row"><span>视野 FOV (<b id="lbl-fov">75</b>)</span><input type="range" id="rng-fov" min="55" max="100" step="1" value="75" aria-label="视野角度滑块"></div>
     <div class="setting-row"><span>音量 (<b id="lbl-vol">70</b>%)</span><input type="range" id="rng-vol" min="0" max="100" step="5" value="70" aria-label="音量滑块"></div>
     <div class="setting-row"><span>触屏控制按钮</span><button class="btn sec" id="btn-set-touch" aria-label="显示或隐藏触屏按钮">自动</button></div>
+    <div class="setting-row"><span>游戏难度</span><button class="btn sec" id="btn-set-diff" aria-label="切换游戏难度">普通</button></div>
+    <div class="setting-row"><span>当前季节</span><button class="btn sec" id="btn-set-season" aria-label="切换王国季节">🌸 春樱</button></div>
+    <div class="setting-row"><span>护眼高对比模式</span><button class="btn sec" id="btn-set-hc" aria-label="切换高对比护眼模式">关闭</button></div>
+    <div class="setting-row"><span>震屏与终结慢动作</span><button class="btn sec" id="btn-set-shake" aria-label="切换镜头震屏与慢动作">开启</button></div>
+    <div class="setting-row"><span>上次保存时间</span><span id="lbl-last-save" style="font-size:12px;color:#9fd4ff">尚未保存</span></div>
     <div class="setting-row"><span>快捷传送</span><span style="display:flex;gap:5px"><button class="btn sec" id="btn-tp-village" aria-label="传送到鹈鹕村">鹈鹕村</button><button class="btn sec" id="btn-tp-nether" aria-label="前往下界">下界</button><button class="btn sec" id="btn-tp-end" aria-label="前往末地挑战末影龙">末地</button></span></div>
     <div class="row" style="margin-top:12px">
       <button class="btn" id="btn-save-now" aria-label="立即保存进度">手动保存</button>
@@ -3752,9 +3835,15 @@ function openPetModal(){
     const w=br.weights;
     const memTxt=br.memory.slice(-2).reverse().map(m=>`· ${m.text}`).join("<br>")||"暂无记忆事件";
     const xpPct=Math.min(100,Math.round((br.xp/br.nextXp)*100));
-    c.innerHTML=`<div class="phead"><b>${pet.name}（${spName}）· Lv.${br.level} · ${ROLE_NAMES[pet.role]}</b><span>迭代 ${br.generation} 代 · HP ${pet.hp}/${pet.maxHp}</span></div>
-    <div style="height:4px;background:#09111c;border-radius:2px;overflow:hidden;margin-bottom:4px"><i style="display:block;height:100%;width:${xpPct}%;background:#6ef07a"></i></div>
-    <div style="font-size:11px;color:#ffe699;margin-bottom:4px">决策依据：${br.lastReason}</div>
+    if(typeof pet.affinity!=="number")pet.affinity=20+br.level*10;
+    const hearts="❤️".repeat(Math.min(5,Math.max(1,Math.floor(pet.affinity/25))));
+    c.innerHTML=`<div class="phead"><b>${pet.name}（${spName}）· Lv.${br.level} · ${ROLE_NAMES[pet.role]}</b><span>${hearts} 亲密 ${pet.affinity} · HP ${pet.hp}/${pet.maxHp}</span></div>
+    <div style="height:4px;background:#09111c;border-radius:2px;overflow:hidden;margin-bottom:6px"><i style="display:block;height:100%;width:${xpPct}%;background:#6ef07a"></i></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+      <button class="pet-role-btn" data-pet-rename="1">✏️ 给它改名</button>
+      <button class="pet-role-btn" data-pet-feed="1">🍎 喂零食 (+15 亲密)</button>
+      <button class="pet-role-btn" data-pet-pat="1">🤗 摸摸头 (+8 亲密)</button>
+    </div>
     <div class="ai-wgrid">
       <div>进攻${w.combat.toFixed(1)}<div class="ai-wbar"><i style="width:${w.combat*50}%;background:#ef4444"></i></div></div>
       <div>谨慎${w.caution.toFixed(1)}<div class="ai-wbar"><i style="width:${w.caution*50}%;background:#a855f7"></i></div></div>
@@ -4545,6 +4634,7 @@ function saveGame(quiet=true){
     const json=JSON.stringify(data);
     try{const prev=safeGetLS(SAVE_KEY);if(prev&&prev.length>20)safeSetLS(SAVE_BAK_KEY,prev);}catch(_){}
     safeSetLS(SAVE_KEY,json);
+    if(typeof v19MarkSaved==="function")v19MarkSaved();
     if(!quiet)toast("进度已保存（含自动备份）");
   }catch(e){if(!quiet)toast("存档空间不足，建议导出存档码备份");}
 }
@@ -5815,9 +5905,8 @@ function castRoyalSmite(targetMobsOverride){
   const cor=!!S.kingState.coronated;
   const dmg=cor?32:22;
   const cd=cor?5:8;
-  S.royalSkills.cdQ=cd;
-  let hits=0;
   const list=targetMobsOverride||(typeof mobs!=="undefined"?mobs:[]);
+  const inRange=[];
   for(let i=list.length-1;i>=0;i--){
     const m=list[i];
     if(!m||m.hp<=0)continue;
@@ -5825,19 +5914,29 @@ function castRoyalSmite(targetMobsOverride){
     if(!isHostile)continue;
     const mx=m.m&&m.m.position?m.m.position.x:(m.x||0);
     const mz=m.m&&m.m.position?m.m.position.z:(m.z||0);
-    const d=Math.hypot(mx-S.pos.x,mz-S.pos.z);
-    if(d<=7.5){
-      hits++;
-      if(!targetMobsOverride&&m.m&&typeof applyMobHit==="function"){
-        applyMobHit(m,i,dmg,true,S.pos.x,S.pos.z);
-        if(m.hp<=0){recordKillCombo();}
-      }else{
-        m.hp=Math.max(0,(m.hp||20)-dmg);
-        if(m.hp<=0){recordKillCombo();if(S.siege.active)onSiegeEnemyDefeated();}
-      }
+    if(Math.hypot(mx-S.pos.x,mz-S.pos.z)<=7.5)inRange.push({m,i});
+  }
+  if(inRange.length===0){
+    if(typeof toast==="function")toast("附近 7.5 米内无敌军，圣光审判未消耗冷却");
+    return{ok:false,msg:"附近无敌人，未消耗冷却",hits:0};
+  }
+  S.royalSkills.cdQ=cd;
+  let hits=0,killedBoss=false;
+  for(const item of inRange){
+    const {m,i}=item;
+    hits++;
+    if(!targetMobsOverride&&m.m&&typeof applyMobHit==="function"){
+      applyMobHit(m,i,dmg,true,S.pos.x,S.pos.z);
+      if(m.hp<=0){recordKillCombo();if(m.isBoss)killedBoss=true;if(typeof v19TrackQuest==="function")v19TrackQuest("hunt",1);}
+    }else{
+      m.hp=Math.max(0,(m.hp||20)-dmg);
+      if(m.hp<=0){recordKillCombo();if(S.siege.active)onSiegeEnemyDefeated();}
     }
   }
-  showDmgPopup(`-${dmg} 圣光审判`,"#ffe666");
+  if(typeof spawnSmiteVfx==="function")spawnSmiteVfx(S.pos.x,S.pos.y,S.pos.z);
+  if(typeof triggerCamShake==="function")triggerCamShake(killedBoss?0.45:0.25);
+  if(killedBoss&&typeof triggerSlowMo==="function")triggerSlowMo(0.35);
+  showDmgPopup(`-${dmg} 圣光审判 ×${hits}`,"#ffe666");
   if(typeof sfxLute==="function")sfxLute();
   if(typeof toast==="function")toast(`释放【圣光审判】！命中 ${hits} 名敌军（${dmg} 伤害）`);
   return{ok:true,dmg,cd,hits};
@@ -7790,12 +7889,15 @@ function animate(now){
     if(!document.body.classList.contains("on-start-screen"))updateOnboardingTracker();
   }
   if(typeof mpTick==="function")mpTick(dt,now);
+  if(typeof v19Tick==="function")v19Tick(dt,now);
+  if(typeof v20Tick==="function")v20Tick(dt,now);
   drawMinimap();
 
   renderer.render(scene,camera);
 }
 
 function damagePlayer(n,reason="生命值归零"){
+  if(typeof v19FilterDamage==="function"){n=v19FilterDamage(n,reason);if(n<=0)return;}
   if(S.dead||S.invulnTimer>0)return;
   const eff=calcArmorDamage(n,(S.armor?S.armor.def:0)+(S.shieldDef||0));
   S.hp=Math.max(0,S.hp-eff);sfxHurt();renderStatus();
@@ -9531,7 +9633,7 @@ function snapWatermarkedPhoto(){
     ctx.fillStyle="#ffe699";
     ctx.fillText(stamp,pad+2,out.height-pad-6);
     const a=document.createElement("a");
-    a.href=out.toDataURL("image/png");a.download=`pelican_photo_${Date.now()}.png`;a.click();
+    a.href=out.toDataURL("image/png");a.download=`pelican_photo_${Date.now()}.png`;if(typeof v19CheckPhotoLandmark==="function")v19CheckPhotoLandmark();a.click();
     sfxAch();toast("📸 已保存带水印高清留念照 (.png)！");
   }catch(_){toast("拍照保存失败");}
 }
@@ -9710,6 +9812,880 @@ if(location.search.includes("test=1")){
   tp.innerHTML=`<b>?test=1 确定性自检结果</b><br>种子: ${res.seed} | 出生点地表: <b>${res.spawnSurfaceBlock}</b><br>(0,y,0) 哈希: ${res.hash0} | (100,y,100) 哈希: ${res.hash100}<br>玻璃放置→挖掘往返: <b>${res.glassRoundTrip}</b> | 已加载区块数: <b>${res.chunksLoaded}</b>`;
 }
 requestAnimationFrame(animate);
+})();
+</script>
+
+<script>
+/* === V19: Blueprints, Daily Bounties & Named NPCs, Seasons/Particles/Rainbow/Stars, Landmark Photo Album, Difficulty/Accessibility, Combat Feel === */
+(function(){
+  const V19_LS = "pelican_v19_state_v1";
+  const SEASONS = [
+    {id:"spring", name:"🌸 春樱", color:0xffb8d9, fogTint:0xffeef6, count:85},
+    {id:"summer", name:"☀️ 夏海", color:0xfff08a, fogTint:0xeaf6ff, count:70},
+    {id:"autumn", name:"🍁 秋枫", color:0xff944d, fogTint:0xfff1e0, count:85},
+    {id:"winter", name:"❄️ 冬雪", color:0xffffff, fogTint:0xe6f2ff, count:100}
+  ];
+  const DIFFS = [
+    {id:"peaceful", label:"和平（免受怪伤）", dmgMult:0, xpMult:1},
+    {id:"normal", label:"普通", dmgMult:1, xpMult:1},
+    {id:"hard", label:"困难（高伤+30%经验）", dmgMult:1.4, xpMult:1.3}
+  ];
+  const BLUEPRINTS = [
+    {id:"cottage", name:"🏡 温馨木屋", cost:12, desc:"5×5 原木木屋，带门窗、木地板、斜顶与火把照明", pros:15},
+    {id:"gazebo", name:"🌹 玫瑰花亭", cost:16, desc:"5×5 浪漫花园凉亭，中央微缩喷泉+灯笼，拍照绝佳", pros:20},
+    {id:"tower", name:"🏰 守城箭塔", cost:18, desc:"4×4×9 城防石塔，带垛口与瞭望火把，登高望远", pros:22},
+    {id:"farm", name:"🌾 灌溉农庄", cost:10, desc:"7×7 中心引水渠农田+围栏，自带水源与耕地", pros:16},
+    {id:"bridge", name:"🌉 王国石桥", cost:14, desc:"9 格石拱桥，轻松跨越河流与鹈鹕湖面", pros:18}
+  ];
+  const NAMED_NPCS = [
+    {id:"alvin", name:"守卫队长 · 阿尔文", role:"王都城防", fav:"绿宝石或苹果", perk:"每级亲密降低受击伤害 3%", quote:"“陛下，城墙火把已点亮，暗影军团休想越雷池半步。”"},
+    {id:"flora", name:"玫瑰花艺师 · 芙洛拉", role:"玫瑰王国特使", fav:"鲜花与玫瑰", perk:"每级亲密拍照/换装奖励 +10%", quote:"“今日的樱落风很温柔，非常适合换上礼服留影呢。”"},
+    {id:"balk", name:"老铁匠 · 巴尔克", role:"王都锻造坊", fav:"矿石与煤炭", perk:"每级亲密建筑蓝图折扣 5%", quote:"“好镐头配好矿脉，地下十层以下才有真正的宝贝！”"},
+    {id:"morris", name:"海港商长 · 莫里斯", role:"樱落港城", fav:"鲜鱼与海产", perk:"每级亲密每日委托奖励 +8%", quote:"“鹈鹕湖和樱落港的水路已通，雨天甩竿最容易钓到大鱼！”"}
+  ];
+  const LANDMARKS = [
+    {id:"capital", name:"晨光王都", hint:"在王都核心区附近（出生点 80m 内）拍照打卡", check:()=>S.dim==="overworld"&&Math.hypot(S.pos.x,S.pos.z)<85},
+    {id:"lake", name:"鹈鹕湖畔", hint:"前往主世界鹈鹕湖（约 X:28, Z:22）拍一张湖景照", check:()=>S.dim==="overworld"&&Math.hypot(S.pos.x-28,S.pos.z-22)<42},
+    {id:"harbor", name:"樱落港城海湾", hint:"探索西北樱落港城海湾（约 X:-138, Z:-162）留影", check:()=>S.dim==="overworld"&&Math.hypot(S.pos.x+138,S.pos.z+162)<75},
+    {id:"rose", name:"玫瑰王国", hint:"穿越至玫瑰王国并在花园中拍照", check:()=>S.dim==="rose"},
+    {id:"nether", name:"幽暗下界", hint:"踏入下界并在黑曜石祭坛附近拍照", check:()=>S.dim==="nether"},
+    {id:"end", name:"末地虚空", hint:"前往末地与末影龙同框留影", check:()=>S.dim==="end"}
+  ];
+  const QUEST_POOL = [
+    {id:"hunt", title:"⚔️ 边境巡逻", desc:"击败 3 只敌对生物（或用圣光审判击退怪物）", target:3, rewE:24, rewXp:45},
+    {id:"build", title:"🏗️ 王国营建", desc:"使用 1 次一键建筑蓝图，美化你的领地", target:1, rewE:22, rewXp:40},
+    {id:"photo", title:"📷 皇家采风", desc:"在拍照模式下保存 1 张带水印的王国风景照", target:1, rewE:18, rewXp:35},
+    {id:"gift", title:"🎁 礼贤下士", desc:"向任意一位王国名士赠送 1 次礼物", target:1, rewE:20, rewXp:35}
+  ];
+
+  let st = {
+    diffIdx: 1,
+    seasonIdx: 0,
+    highContrast: false,
+    camShakeOn: true,
+    npcAff: {alvin:1, flora:1, balk:1, morris:1},
+    album: [],
+    questDay: -1,
+    quests: {}
+  };
+  try{
+    const raw = localStorage.getItem(V19_LS);
+    if(raw) st = Object.assign(st, JSON.parse(raw));
+  }catch(_){}
+  function saveV19(){ try{ localStorage.setItem(V19_LS, JSON.stringify(st)); }catch(_){} }
+
+  function ensureDailyQuests(){
+    const day = (S && typeof S.day==="number") ? S.day : 1;
+    if(st.questDay !== day){
+      st.questDay = day;
+      st.quests = {};
+      QUEST_POOL.forEach(q => { st.quests[q.id] = {prog:0, claimed:false}; });
+      saveV19();
+    }
+  }
+  window.v19TrackQuest = function(qid, inc=1){
+    ensureDailyQuests();
+    if(!st.quests[qid]) st.quests[qid] = {prog:0, claimed:false};
+    const qdef = QUEST_POOL.find(x=>x.id===qid);
+    if(!qdef || st.quests[qid].claimed) return;
+    st.quests[qid].prog = Math.min(qdef.target, (st.quests[qid].prog||0) + inc);
+    saveV19();
+    if(st.quests[qid].prog >= qdef.target && typeof toast==="function"){
+      toast(`📋 每日委托【${qdef.title}】已完成！打开「委托与羁绊」领奖`);
+    }
+  };
+
+  window.v19MarkSaved = function(){
+    const el = document.getElementById("lbl-last-save");
+    if(!el) return;
+    const d = new Date();
+    const pad = n => String(n).padStart(2,"0");
+    el.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  };
+
+  window.v19FilterDamage = function(n, reason){
+    const diff = DIFFS[st.diffIdx] || DIFFS[1];
+    if(diff.id === "peaceful") return 0;
+    const alvinLv = (st.npcAff && st.npcAff.alvin) || 1;
+    const red = Math.max(0.75, 1 - (alvinLv - 1) * 0.03);
+    const out = Math.max(1, Math.round(n * diff.dmgMult * red));
+    if(out > 0 && typeof triggerCamShake === "function") triggerCamShake(0.22);
+    return out;
+  };
+
+  function syncSettingsUI(){
+    const dBtn = document.getElementById("btn-set-diff");
+    const sBtn = document.getElementById("btn-set-season");
+    const hBtn = document.getElementById("btn-set-hc");
+    const kBtn = document.getElementById("btn-set-shake");
+    const pill = document.getElementById("season-pill");
+    const diff = DIFFS[st.diffIdx] || DIFFS[1];
+    const sea = SEASONS[st.seasonIdx] || SEASONS[0];
+    if(dBtn) dBtn.textContent = diff.label;
+    if(sBtn) sBtn.textContent = sea.name;
+    if(hBtn) hBtn.textContent = st.highContrast ? "开启" : "关闭";
+    if(kBtn) kBtn.textContent = st.camShakeOn ? "开启" : "关闭";
+    document.body.classList.toggle("high-contrast", !!st.highContrast);
+    if(pill){
+      const rainTxt = (typeof S!=="undefined" && S.weather==="rain") ? " · 🌧️雨天钓鱼+40%" : "";
+      pill.textContent = `${sea.name} · ${diff.id==="peaceful"?"和平":diff.id==="hard"?"困难":"普通"}${rainTxt}`;
+    }
+  }
+
+  // Wire settings buttons
+  const bindClick = (id, fn) => { const el = document.getElementById(id); if(el) el.addEventListener("click", fn); };
+  bindClick("btn-set-diff", ()=>{ st.diffIdx=(st.diffIdx+1)%DIFFS.length; saveV19(); syncSettingsUI(); toast("已切换难度："+DIFFS[st.diffIdx].label); });
+  bindClick("btn-set-season", ()=>{ st.seasonIdx=(st.seasonIdx+1)%SEASONS.length; saveV19(); syncSettingsUI(); rebuildAmbientParticles(); toast("王国季节已切换为："+SEASONS[st.seasonIdx].name); });
+  bindClick("btn-set-hc", ()=>{ st.highContrast=!st.highContrast; saveV19(); syncSettingsUI(); toast(st.highContrast?"已开启护眼高对比模式":"已关闭护眼高对比模式"); });
+  bindClick("btn-set-shake", ()=>{ st.camShakeOn=!st.camShakeOn; saveV19(); syncSettingsUI(); toast(st.camShakeOn?"已开启镜头震屏与终结慢动作":"已关闭镜头震屏与慢动作"); });
+
+  // === Blueprints System ===
+  function buildBlueprintInWorld(bp){
+    if(typeof setBlock!=="function" || typeof S==="undefined"){ toast("请在进入世界后再建造蓝图"); return; }
+    const balkLv = (st.npcAff && st.npcAff.balk) || 1;
+    const disc = Math.max(0.65, 1 - (balkLv - 1) * 0.05);
+    const cost = S.creative ? 0 : Math.max(4, Math.round(bp.cost * disc));
+    if(!S.creative && (S.emeralds||0) < cost){
+      toast(`绿宝石不足（需要 ${cost} 💎，铁匠好感已享折扣）`);
+      return;
+    }
+    if(cost > 0) S.emeralds -= cost;
+    const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
+    const ox = Math.floor(S.pos.x + fx * 5);
+    const oz = Math.floor(S.pos.z + fz * 5);
+    let oy = Math.floor(S.pos.y) - 1;
+    if(typeof getSurfaceH==="function" && S.dim==="overworld"){
+      const sh = getSurfaceH(ox, oz);
+      if(Math.abs(sh - oy) <= 4) oy = sh;
+    }
+    const WOOD = (typeof B!=="undefined" && B.PLANKS) ? B.PLANKS : 5;
+    const LOG  = (typeof B!=="undefined" && B.WOOD) ? B.WOOD : 4;
+    const STONE= (typeof B!=="undefined" && B.COBBLE) ? B.COBBLE : 3;
+    const GLASS= (typeof B!=="undefined" && B.GLASS) ? B.GLASS : 11;
+    const TORCH= (typeof B!=="undefined" && B.TORCH) ? B.TORCH : 14;
+    const WATER= (typeof B!=="undefined" && B.WATER) ? B.WATER : 9;
+    const DIRT = (typeof B!=="undefined" && B.DIRT) ? B.DIRT : 2;
+    const ROSE = (typeof B!=="undefined" && B.FLOWER_RED) ? B.FLOWER_RED : 12;
+
+    if(bp.id === "cottage"){
+      for(let dx=-2;dx<=2;dx++) for(let dz=-2;dz<=2;dz++){
+        setBlock(ox+dx, oy, oz+dz, WOOD);
+        for(let dy=1;dy<=3;dy++){
+          const edge = Math.abs(dx)===2 || Math.abs(dz)===2;
+          const corner = Math.abs(dx)===2 && Math.abs(dz)===2;
+          if(edge){
+            if(dz===-2 && dx===0 && dy<=2) setBlock(ox+dx, oy+dy, oz+dz, 0);
+            else if(dy===2 && (dx===0 || dz===0) && !corner) setBlock(ox+dx, oy+dy, oz+dz, GLASS);
+            else setBlock(ox+dx, oy+dy, oz+dz, corner ? LOG : WOOD);
+          } else setBlock(ox+dx, oy+dy, oz+dz, 0);
+        }
+        setBlock(ox+dx, oy+4, oz+dz, LOG);
+      }
+      for(let dx=-1;dx<=1;dx++) for(let dz=-1;dz<=1;dz++) setBlock(ox+dx, oy+5, oz+dz, WOOD);
+      setBlock(ox, oy+1, oz, TORCH);
+      setBlock(ox-2, oy+2, oz-3, TORCH);
+    } else if(bp.id === "gazebo"){
+      for(let dx=-2;dx<=2;dx++) for(let dz=-2;dz<=2;dz++){
+        setBlock(ox+dx, oy, oz+dz, STONE);
+        for(let dy=1;dy<=3;dy++) setBlock(ox+dx, oy+dy, oz+dz, 0);
+        setBlock(ox+dx, oy+4, oz+dz, WOOD);
+      }
+      for(const [cx,cz] of [[-2,-2],[2,-2],[-2,2],[2,2]]){
+        for(let dy=1;dy<=3;dy++) setBlock(ox+cx, oy+dy, oz+cz, LOG);
+        setBlock(ox+cx, oy+4, oz+cz, TORCH);
+      }
+      setBlock(ox, oy, oz, WATER);
+      setBlock(ox-1, oy+1, oz, ROSE); setBlock(ox+1, oy+1, oz, ROSE);
+    } else if(bp.id === "tower"){
+      for(let dy=0;dy<=8;dy++){
+        for(let dx=-1;dx<=2;dx++) for(let dz=-1;dz<=2;dz++){
+          const edge = dx===-1||dx===2||dz===-1||dz===2;
+          if(dy===0||dy===8) setBlock(ox+dx, oy+dy, oz+dz, STONE);
+          else if(edge){
+            if(dz===-1&&dx===0&&dy<=2) setBlock(ox+dx, oy+dy, oz+dz, 0);
+            else setBlock(ox+dx, oy+dy, oz+dz, STONE);
+          } else setBlock(ox+dx, oy+dy, oz+dz, 0);
+        }
+      }
+      setBlock(ox-1, oy+9, oz-1, TORCH); setBlock(ox+2, oy+9, oz+2, TORCH);
+      setBlock(ox-1, oy+9, oz+2, STONE); setBlock(ox+2, oy+9, oz-1, STONE);
+    } else if(bp.id === "farm"){
+      for(let dx=-3;dx<=3;dx++) for(let dz=-3;dz<=3;dz++){
+        const border = Math.abs(dx)===3 || Math.abs(dz)===3;
+        if(border){
+          setBlock(ox+dx, oy, oz+dz, STONE);
+          if(!(dz===-3 && dx===0)) setBlock(ox+dx, oy+1, oz+dz, WOOD);
+        } else if(dx===0){
+          setBlock(ox+dx, oy, oz+dz, WATER);
+        } else {
+          setBlock(ox+dx, oy, oz+dz, DIRT);
+          if((dx+dz)%2===0) setBlock(ox+dx, oy+1, oz+dz, ROSE);
+        }
+      }
+      setBlock(ox-3, oy+2, oz-3, TORCH); setBlock(ox+3, oy+2, oz+3, TORCH);
+    } else if(bp.id === "bridge"){
+      for(let step=0;step<9;step++){
+        const arch = (step>=2 && step<=6) ? 1 : 0;
+        const bx = Math.round(ox + fx * step);
+        const bz = Math.round(oz + fz * step);
+        for(let w=-1;w<=1;w++){
+          const px = Math.round(bx - fz * w);
+          const pz = Math.round(bz + fx * w);
+          setBlock(px, oy + arch, pz, STONE);
+          if(Math.abs(w)===1 && (step===0||step===4||step===8)){
+            setBlock(px, oy + arch + 1, pz, TORCH);
+          }
+        }
+      }
+    }
+    if(S.kingdom) S.kingdom.prosperity = Math.min(100, (S.kingdom.prosperity||30) + Math.round(bp.pros/3));
+    if(typeof addChronicle==="function") addChronicle(`🏛️ 使用蓝图落成【${bp.name}】，王国风貌焕然一新！`);
+    if(typeof sfxPlace==="function") sfxPlace();
+    if(typeof sfxAch==="function") sfxAch();
+    if(typeof updateHud==="function") updateHud();
+    v19TrackQuest("build", 1);
+    toast(`✅ 【${bp.name}】已落成！繁荣度提升${cost>0?`（消耗 ${cost} 💎）`:""}`);
+    document.getElementById("blueprint-overlay").style.display = "none";
+  }
+
+  function openBlueprints(){
+    if(typeof exitPointer==="function") exitPointer();
+    const list = document.getElementById("bp-list");
+    if(!list) return;
+    list.innerHTML = "";
+    const balkLv = (st.npcAff && st.npcAff.balk) || 1;
+    const disc = Math.max(0.65, 1 - (balkLv - 1) * 0.05);
+    BLUEPRINTS.forEach(bp => {
+      const cost = (typeof S!=="undefined" && S.creative) ? 0 : Math.max(4, Math.round(bp.cost * disc));
+      const div = document.createElement("div");
+      div.className = "bp-card";
+      div.innerHTML = `<b>${bp.name}</b><p>${bp.desc}</p><div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto"><span style="font-size:11px;color:#ffd875">${cost===0?"免费（创造）":cost+" 💎"}</span><button class="btn" style="padding:4px 10px;font-size:11px">一键建造</button></div>`;
+      div.querySelector("button").onclick = () => buildBlueprintInWorld(bp);
+      list.appendChild(div);
+    });
+    document.getElementById("blueprint-overlay").style.display = "flex";
+  }
+  bindClick("btn-blueprints", openBlueprints);
+  bindClick("btn-close-blueprints", ()=>{ document.getElementById("blueprint-overlay").style.display="none"; });
+
+  // === Daily Bounties + Named NPCs + Photo Landmark Album ===
+  let activeBTab = "quests";
+  function renderBountyBody(){
+    ensureDailyQuests();
+    const body = document.getElementById("bounty-body");
+    if(!body) return;
+    body.innerHTML = "";
+    if(activeBTab === "quests"){
+      const morrisLv = (st.npcAff && st.npcAff.morris) || 1;
+      const mult = 1 + (morrisLv - 1) * 0.08;
+      QUEST_POOL.forEach(q => {
+        const qst = st.quests[q.id] || {prog:0, claimed:false};
+        const pct = Math.min(100, Math.round((qst.prog / q.target) * 100));
+        const rewE = Math.round(q.rewE * mult);
+        const card = document.createElement("div");
+        card.className = "quest-card";
+        card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b>${q.title}</b><span style="color:#ffd875;font-size:11px">+${rewE} 💎 · +${q.rewXp} XP</span></div>
+          <div style="font-size:11px;color:#b8cfe6;margin:4px 0">${q.desc}（${qst.prog}/${q.target}）</div>
+          <div class="qtrack"><div class="qfill" style="width:${pct}%"></div></div>
+          <div style="text-align:right;margin-top:6px"><button class="btn ${qst.claimed?"sec":""}" style="padding:4px 12px;font-size:11px" ${(!qst.claimed && qst.prog>=q.target)?"":"disabled"}>${qst.claimed?"已领取":(qst.prog>=q.target?"领取奖励":"进行中")}</button></div>`;
+        const b = card.querySelector("button");
+        if(b && !qst.claimed && qst.prog >= q.target){
+          b.onclick = () => {
+            qst.claimed = true; saveV19();
+            if(typeof S!=="undefined"){ S.emeralds=(S.emeralds||0)+rewE; S.xp=(S.xp||0)+q.rewXp; }
+            if(typeof sfxAch==="function") sfxAch();
+            if(typeof updateHud==="function") updateHud();
+            toast(`🎉 已领取【${q.title}】奖励：+${rewE} 💎，+${q.rewXp} XP！`);
+            renderBountyBody();
+          };
+        }
+        body.appendChild(card);
+      });
+    } else if(activeBTab === "npcs"){
+      NAMED_NPCS.forEach(n => {
+        const lv = (st.npcAff && st.npcAff[n.id]) || 1;
+        const hearts = "❤️".repeat(Math.min(5, lv)) + "🤍".repeat(Math.max(0, 5 - lv));
+        const card = document.createElement("div");
+        card.className = "npc-card";
+        card.innerHTML = `<div><b style="color:#ffd6e8">${n.name}</b> <span style="font-size:11px;color:#9fd4ff">· ${n.role}</span><div class="nmeta">${hearts}（Lv.${lv}/5）· ${n.perk}<br><i>${n.quote}</i></div></div>
+          <button class="btn" style="padding:5px 10px;font-size:11px;white-space:nowrap" ${lv>=5?"disabled":""}>${lv>=5?"已满级":"🎁 赠礼 (8💎)"}</button>`;
+        const btn = card.querySelector("button");
+        if(btn && lv < 5){
+          btn.onclick = () => {
+            if(typeof S!=="undefined" && !S.creative && (S.emeralds||0) < 8){ toast("绿宝石不足（赠礼需要 8 💎）"); return; }
+            if(typeof S!=="undefined" && !S.creative) S.emeralds -= 8;
+            st.npcAff[n.id] = Math.min(5, lv + 1);
+            saveV19();
+            v19TrackQuest("gift", 1);
+            if(typeof addChronicle==="function") addChronicle(`💖 与【${n.name}】情谊加深至 Lv.${st.npcAff[n.id]}`);
+            if(typeof sfxAch==="function") sfxAch();
+            if(typeof updateHud==="function") updateHud();
+            toast(`💖 ${n.name} 非常喜欢你的礼物！好感升至 Lv.${st.npcAff[n.id]}`);
+            renderBountyBody();
+          };
+        }
+        body.appendChild(card);
+      });
+    } else {
+      const done = new Set(st.album || []);
+      const hdr = document.createElement("div");
+      hdr.style.cssText = "font-size:12px;color:#ffe699;margin-bottom:8px";
+      hdr.textContent = `已点亮风景打卡点：${done.size} / ${LANDMARKS.length}（在拍照模式保存照片即可自动打卡）`;
+      body.appendChild(hdr);
+      LANDMARKS.forEach(lm => {
+        const ok = done.has(lm.id);
+        const row = document.createElement("div");
+        row.className = "npc-card";
+        row.innerHTML = `<div><b>${ok?"✅":"📍"} ${lm.name}</b><div class="nmeta">${lm.hint}</div></div><span style="font-size:11px;color:${ok?"#6ef07a":"#9fb5cc"}">${ok?"已收录":"未打卡"}</span>`;
+        body.appendChild(row);
+      });
+    }
+  }
+  bindClick("btn-bounties", ()=>{
+    if(typeof exitPointer==="function") exitPointer();
+    renderBountyBody();
+    document.getElementById("bounty-overlay").style.display = "flex";
+  });
+  bindClick("btn-close-bounties", ()=>{ document.getElementById("bounty-overlay").style.display="none"; });
+  document.querySelectorAll("[data-btab]").forEach(btn => {
+    btn.addEventListener("click", ()=>{
+      document.querySelectorAll("[data-btab]").forEach(x=>x.classList.remove("on"));
+      btn.classList.add("on");
+      activeBTab = btn.getAttribute("data-btab");
+      renderBountyBody();
+    });
+  });
+
+  window.v19CheckPhotoLandmark = function(){
+    v19TrackQuest("photo", 1);
+    if(!st.album) st.album = [];
+    const floraLv = (st.npcAff && st.npcAff.flora) || 1;
+    const bonus = Math.round(15 * (1 + (floraLv - 1) * 0.1));
+    for(const lm of LANDMARKS){
+      if(!st.album.includes(lm.id) && lm.check()){
+        st.album.push(lm.id); saveV19();
+        if(typeof S!=="undefined"){ S.emeralds=(S.emeralds||0)+bonus; S.xp=(S.xp||0)+30; }
+        if(typeof addChronicle==="function") addChronicle(`📷 风景打卡成功：【${lm.name}】收入王国画册！`);
+        if(typeof sfxAch==="function") sfxAch();
+        if(typeof updateHud==="function") updateHud();
+        toast(`📷 点亮风景打卡点【${lm.name}】！获得 +${bonus} 💎`);
+        break;
+      }
+    }
+  };
+
+  // === 3D Visual FX: Smite Light Pillar, Ambient Season/Firefly Particles, Rainbow, Shooting Star, Camera Shake ===
+  const vfxList = [];
+  window.spawnSmiteVfx = function(x, y, z){
+    if(typeof THREE==="undefined" || typeof scene==="undefined") return;
+    const grp = new THREE.Group();
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 1.4, 24, 14, 1, true),
+      new THREE.MeshBasicMaterial({color:0xffe670, transparent:true, opacity:0.62, side:THREE.DoubleSide, depthWrite:false})
+    );
+    beam.position.y = 12;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(1.2, 7.5, 32),
+      new THREE.MeshBasicMaterial({color:0xffd24d, transparent:true, opacity:0.55, side:THREE.DoubleSide, depthWrite:false})
+    );
+    ring.rotation.x = -Math.PI/2;
+    ring.position.y = 0.15;
+    grp.add(beam, ring);
+    grp.position.set(x, y, z);
+    scene.add(grp);
+    vfxList.push({mesh:grp, life:0.7, maxLife:0.7, type:"smite"});
+  };
+
+  let camShake = 0, slowMo = 0;
+  window.triggerCamShake = function(amp=0.25){ if(st.camShakeOn) camShake = Math.max(camShake, amp); };
+  window.triggerSlowMo = function(sec=0.35){ if(st.camShakeOn) slowMo = Math.max(slowMo, sec); };
+
+  // Ambient seasonal / firefly particles
+  let ambPts = null, ambPos = null;
+  function rebuildAmbientParticles(){
+    if(typeof THREE==="undefined" || typeof scene==="undefined") return;
+    if(ambPts){ scene.remove(ambPts); ambPts.geometry.dispose(); ambPts.material.dispose(); ambPts=null; }
+    const sea = SEASONS[st.seasonIdx] || SEASONS[0];
+    const n = sea.count;
+    ambPos = new Float32Array(n * 3);
+    for(let i=0;i<n;i++){
+      ambPos[i*3] = (Math.random()-0.5)*36;
+      ambPos[i*3+1] = Math.random()*14 + 0.5;
+      ambPos[i*3+2] = (Math.random()-0.5)*36;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(ambPos, 3));
+    const mat = new THREE.PointsMaterial({color:sea.color, size:0.26, transparent:true, opacity:0.78, depthWrite:false});
+    ambPts = new THREE.Points(geo, mat);
+    ambPts.frustumCulled = false;
+    scene.add(ambPts);
+  }
+
+  // Post-rain Rainbow
+  let rainbowMesh = null, rainbowTimer = 0, lastWeather = "clear";
+  function spawnRainbow(){
+    if(typeof THREE==="undefined" || typeof scene==="undefined") return;
+    if(rainbowMesh){ scene.remove(rainbowMesh); rainbowMesh = null; }
+    const grp = new THREE.Group();
+    const cols = [0xff595e,0xffca3a,0x8ac926,0x1982c4,0x6a4c93];
+    cols.forEach((c, idx) => {
+      const m = new THREE.Mesh(
+        new THREE.TorusGeometry(48 - idx*1.4, 0.55, 6, 42, Math.PI),
+        new THREE.MeshBasicMaterial({color:c, transparent:true, opacity:0.38, depthWrite:false})
+      );
+      grp.add(m);
+    });
+    grp.position.set(S.pos.x, S.pos.y + 4, S.pos.z - 55);
+    scene.add(grp);
+    rainbowMesh = grp;
+    rainbowTimer = 45;
+    if(typeof toast==="function") toast("🌈 雨过天晴，天空升起了彩虹！");
+  }
+
+  // Night Shooting Star Wish
+  let wishTimer = 0, nextStarAt = 28;
+  const wishBtn = document.getElementById("wish-pill");
+  if(wishBtn){
+    wishBtn.addEventListener("click", ()=>{
+      wishBtn.style.display = "none"; wishTimer = 0;
+      if(typeof S!=="undefined"){ S.emeralds=(S.emeralds||0)+20; S.xp=(S.xp||0)+25; }
+      if(typeof sfxAch==="function") sfxAch();
+      if(typeof updateHud==="function") updateHud();
+      toast("🌠 向流星许愿成功！获得 +20 💎、+25 XP！");
+    });
+  }
+
+  let initDone = false, lastDayChecked = -1;
+  window.v19Tick = function(dt, now){
+    if(!initDone && typeof scene!=="undefined"){
+      initDone = true;
+      rebuildAmbientParticles();
+      syncSettingsUI();
+    }
+    if(typeof S==="undefined") return;
+    // Auto-rotate season every 3 in-game days
+    if(typeof S.day==="number" && S.day !== lastDayChecked){
+      lastDayChecked = S.day;
+      syncSettingsUI();
+    }
+    // Weather transition: rain -> clear spawns rainbow
+    const curW = S.weather || "clear";
+    if(lastWeather === "rain" && curW !== "rain" && S.dim === "overworld") spawnRainbow();
+    if(lastWeather !== curW){ lastWeather = curW; syncSettingsUI(); }
+    if(rainbowMesh){
+      rainbowTimer -= dt;
+      if(rainbowTimer <= 0 || S.dim !== "overworld"){ scene.remove(rainbowMesh); rainbowMesh = null; }
+    }
+    // Ambient particles follow player
+    if(ambPts && ambPos){
+      const isNight = (typeof S.time==="number" && typeof DAY_LEN==="number") ? (S.time/DAY_LEN > 0.56 && S.time/DAY_LEN < 0.94) : false;
+      const sea = SEASONS[st.seasonIdx] || SEASONS[0];
+      ambPts.visible = (S.dim === "overworld" || S.dim === "rose");
+      if(ambPts.visible){
+        ambPts.material.color.setHex(isNight ? 0xffe875 : (S.dim==="rose" ? 0xff9ec7 : sea.color));
+        ambPts.material.opacity = isNight ? (0.45 + 0.45 * Math.sin(now * 0.004)) : 0.72;
+        const n = ambPos.length / 3;
+        for(let i=0;i<n;i++){
+          ambPos[i*3] += Math.sin(now*0.001 + i) * dt * 0.8;
+          ambPos[i*3+1] += (isNight ? Math.sin(now*0.002 + i)*0.45 : -1.05) * dt;
+          ambPos[i*3+2] += Math.cos(now*0.0009 + i) * dt * 0.6;
+          if(ambPos[i*3+1] < 0.3) ambPos[i*3+1] = 14;
+          if(ambPos[i*3+1] > 15) ambPos[i*3+1] = 1.5;
+        }
+        ambPts.geometry.attributes.position.needsUpdate = true;
+        ambPts.position.set(S.pos.x, S.pos.y - 1, S.pos.z);
+      }
+      // Shooting star wish prompt at night
+      if(isNight && S.dim === "overworld" && !S.paused){
+        nextStarAt -= dt;
+        if(nextStarAt <= 0 && wishBtn){
+          nextStarAt = 75 + Math.random()*45;
+          wishBtn.style.display = "block";
+          wishTimer = 9;
+        }
+      }
+      if(wishTimer > 0){
+        wishTimer -= dt;
+        if(wishTimer <= 0 && wishBtn) wishBtn.style.display = "none";
+      }
+    }
+    // Smite 3D VFX decay
+    for(let i=vfxList.length-1;i>=0;i--){
+      const v = vfxList[i];
+      v.life -= dt;
+      const t = Math.max(0, v.life / v.maxLife);
+      v.mesh.scale.setScalar(1 + (1 - t) * 0.35);
+      v.mesh.children.forEach(ch => { if(ch.material) ch.material.opacity = t * 0.6; });
+      if(v.life <= 0){ scene.remove(v.mesh); vfxList.splice(i, 1); }
+    }
+    // Subtle camera shake
+    if(camShake > 0 && typeof camera!=="undefined"){
+      camera.position.x += (Math.random()-0.5) * camShake * 0.35;
+      camera.position.y += (Math.random()-0.5) * camShake * 0.25;
+      camShake = Math.max(0, camShake - dt * 1.4);
+    }
+    if(slowMo > 0) slowMo = Math.max(0, slowMo - dt);
+  };
+})();
+</script>
+
+<script>
+/* === V20: Cooking & Potion Buffs, Fishing Almanac, Glider/Elytra, Five-City Trade Caravan & Rose Rate, Daily Trial Tower, Procedural Dynamic BGM === */
+(function(){
+  const V20_LS = "pelican_v20_state_v1";
+
+  const RECIPES = [
+    {id:"roast_fish", name:"🐟 碳烤鲜鱼", costE:0, fishNeed:1, desc:"恢复饱满生命并获得 45s 生命回复 Buff", buff:{id:"regen", label:"🌿 活力回复", sec:45}},
+    {id:"rose_cake",  name:"🌹 玫瑰松糕", costE:6, fishNeed:0, desc:"60s 移动速度轻盈 +22%，拍照心情拉满", buff:{id:"swift", label:"💨 疾风轻步", sec:60}},
+    {id:"royal_feast",name:"👑 王都宴席", costE:14, fishNeed:1, desc:"90s 全能护佑（减伤 25% + 持续回血）", buff:{id:"feast", label:"🛡️ 皇家庇护", sec:90}},
+    {id:"night_dew",  name:"🌙 月华夜视露", costE:8, fishNeed:0, desc:"90s 夜间与地底视野提亮，挖矿更安心", buff:{id:"nv", label:"✨ 夜视增益", sec:90}},
+    {id:"fire_brew",  name:"🔥 烈焰抗火酿", costE:10, fishNeed:0, desc:"90s 下界与熔岩环境减伤 40%", buff:{id:"fire", label:"🔥 抗火护盾", sec:90}}
+  ];
+
+  const FISH_DEX = [
+    {id:"carp",      name:"银鳞溪鲤",   rarity:"普通", sell:5,  when:"全天水域",  w:38},
+    {id:"pelican_p", name:"鹈鹕蓝斑鱼", rarity:"常见", sell:8,  when:"鹈鹕湖畔",  w:28},
+    {id:"sakura_f",  name:"樱落锦鲫",   rarity:"稀有", sell:14, when:"樱落港/晴", w:16},
+    {id:"rain_cat",  name:"雨幕晶须鲶", rarity:"稀有", sell:16, when:"雨天加成",  w:10},
+    {id:"star_koi",  name:"星辉夜光鲤", rarity:"史诗", sell:26, when:"夜晚湖泊",  w:5},
+    {id:"rose_eel",  name:"玫瑰皇家鳗", rarity:"传说", sell:40, when:"玫瑰/雨夜", w:3}
+  ];
+
+  const TRADE_GOODS = [
+    {id:"grain", name:"🌾 晨光麦粉", base:10, city:"晨光王都"},
+    {id:"silk",  name:"🌸 樱花绸缎", base:22, city:"樱落港城"},
+    {id:"ice",   name:"❄️ 凛冬冰晶", base:28, city:"凛冬雪城"},
+    {id:"spice", name:"🏜️ 赤沙香料", base:18, city:"赤沙古城"},
+    {id:"petal", name:"🌹 玫瑰花露", base:32, city:"玫瑰王国"}
+  ];
+
+  let st = {
+    fishBag: 2,
+    fishDex: {},
+    cargo: {},
+    roseCoins: 25,
+    bestFloor: 0,
+    towerDay: -1,
+    towerFloor: 0,
+    bgmOn: false,
+    tradeSeedDay: -1
+  };
+  try{
+    const raw = localStorage.getItem(V20_LS);
+    if(raw) st = Object.assign(st, JSON.parse(raw));
+  }catch(_){}
+  function saveV20(){ try{ localStorage.setItem(V20_LS, JSON.stringify(st)); }catch(_){} }
+
+  // Active timed buffs
+  const activeBuffs = {};
+  function addBuff(id, label, sec){
+    activeBuffs[id] = {label, left: sec};
+    renderBuffBar();
+  }
+  function renderBuffBar(){
+    const bar = document.getElementById("buff-bar");
+    if(!bar) return;
+    const keys = Object.keys(activeBuffs).filter(k => activeBuffs[k].left > 0);
+    bar.innerHTML = keys.map(k => `<div class="buff-pill">${activeBuffs[k].label} ${Math.ceil(activeBuffs[k].left)}s</div>`).join("");
+  }
+
+  // Glider / Elytra state
+  let gliderOn = false;
+  function setGlider(on){
+    gliderOn = !!on;
+    const pill = document.getElementById("glide-pill");
+    const btn = document.getElementById("btn-glider");
+    if(pill) pill.style.display = gliderOn ? "block" : "none";
+    if(btn) btn.textContent = gliderOn ? "🪂 滑翔翼:开 Z" : "🪂 滑翔翼 Z";
+    if(typeof toast==="function") toast(gliderOn ? "🪂 已展开滑翔翼！空中缓降并加速前行" : "已收起滑翔翼");
+  }
+
+  // Procedural Web Audio Dynamic BGM (Pentatonic ambient harp/pad)
+  let bgmTimer = 0, bgmStep = 0;
+  function getBgmMood(){
+    if(typeof S==="undefined") return "day";
+    if(S.dim==="rose") return "rose";
+    if(S.siege && S.siege.active) return "battle";
+    const isNight = (typeof S.time==="number" && typeof DAY_LEN==="number") ? (S.time/DAY_LEN>0.56 && S.time/DAY_LEN<0.94) : false;
+    return isNight ? "night" : "day";
+  }
+  function playBgmNote(){
+    if(!st.bgmOn || (typeof isMuted!=="undefined" && isMuted)) return;
+    if(typeof ensureAudio==="function") ensureAudio();
+    if(typeof audioCtx==="undefined" || !audioCtx || !masterGain) return;
+    if(audioCtx.state === "suspended") return;
+    const mood = getBgmMood();
+    const scales = {
+      day:    [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33],
+      night:  [220.00, 261.63, 293.66, 329.63, 392.00, 440.00],
+      rose:   [329.63, 392.00, 440.00, 493.88, 587.33, 659.25],
+      battle: [196.00, 233.08, 261.63, 293.66, 311.13, 392.00]
+    };
+    const sc = scales[mood] || scales.day;
+    const pat = mood==="battle" ? [0,2,1,3,0,4,2,5] : [0,2,4,2,1,3,5,4];
+    const freq = sc[pat[bgmStep % pat.length] % sc.length];
+    bgmStep++;
+
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = mood==="battle" ? "triangle" : (mood==="rose" ? "sine" : "triangle");
+    osc.frequency.setValueAtTime(freq, now);
+    const peak = mood==="battle" ? 0.045 : 0.032;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(peak, now + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + (mood==="battle"?0.42:1.35));
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(now);
+    osc.stop(now + (mood==="battle"?0.48:1.45));
+  }
+  function syncBgmBtn(){
+    const btn = document.getElementById("btn-bgm");
+    if(btn) btn.textContent = st.bgmOn ? "🎵 音乐:开" : "🎵 音乐:关";
+  }
+
+  // Trade price helpers (fluctuate gently by day)
+  function getDayNum(){ return (typeof S!=="undefined" && typeof S.day==="number") ? S.day : 1; }
+  function getTradePrice(goodId, mode){
+    const g = TRADE_GOODS.find(x=>x.id===goodId);
+    if(!g) return 10;
+    const day = getDayNum();
+    const h = Math.sin(day * 1.7 + goodId.charCodeAt(0) * 0.9);
+    const buy = Math.max(6, Math.round(g.base * (0.85 + (h + 1) * 0.14)));
+    const sell = Math.max(buy + 3, Math.round(g.base * (1.18 + (1 - h) * 0.18)));
+    return mode === "sell" ? sell : buy;
+  }
+  function getRoseRate(){
+    const day = getDayNum();
+    return +(1.0 + Math.sin(day * 0.85) * 0.25).toFixed(2); // 1 💎 -> roseRate 🌹
+  }
+
+  // Fishing cast
+  function castFishingLine(){
+    const isRain = typeof S!=="undefined" && S.weather==="rain";
+    const isNight = typeof S!=="undefined" && typeof DAY_LEN==="number" && (S.time/DAY_LEN>0.56 && S.time/DAY_LEN<0.94);
+    const isRose = typeof S!=="undefined" && S.dim==="rose";
+    const pool = FISH_DEX.map(f => {
+      let w = f.w;
+      if(isRain && (f.id==="rain_cat"||f.id==="rose_eel")) w *= 2.4;
+      if(isNight && f.id==="star_koi") w *= 2.8;
+      if(isRose && f.id==="rose_eel") w *= 3.5;
+      return {f, w};
+    });
+    const total = pool.reduce((s,x)=>s+x.w, 0);
+    let r = Math.random() * total, picked = FISH_DEX[0];
+    for(const item of pool){ r -= item.w; if(r <= 0){ picked = item.f; break; } }
+    st.fishBag = (st.fishBag || 0) + 1;
+    st.fishDex[picked.id] = (st.fishDex[picked.id] || 0) + 1;
+    saveV20();
+    if(typeof S!=="undefined"){ S.emeralds = (S.emeralds||0) + picked.sell; S.xp = (S.xp||0) + 18; }
+    if(typeof sfxAch==="function" && (picked.rarity==="史诗"||picked.rarity==="传说")) sfxAch();
+    else if(typeof sfxPlace==="function") sfxPlace();
+    if(typeof updateHud==="function") updateHud();
+    toast(`🎣 钓到【${picked.name}】（${picked.rarity}）！+1 鲜鱼食材、+${picked.sell} 💎`);
+    renderWorkshop();
+  }
+
+  // Daily Trial Tower
+  function ensureTowerDay(){
+    const d = getDayNum();
+    if(st.towerDay !== d){ st.towerDay = d; st.towerFloor = 0; saveV20(); }
+  }
+  function challengeNextTowerFloor(){
+    ensureTowerDay();
+    const nextF = (st.towerFloor || 0) + 1;
+    const lv = (typeof S!=="undefined" && S.lv) ? S.lv : 1;
+    const power = lv * 14 + (activeBuffs.feast ? 25 : 0) + (activeBuffs.regen ? 12 : 0) + (S && S.kingState && S.kingState.coronated ? 30 : 0);
+    const req = nextF * 16 + 8;
+    const winChance = Math.min(0.95, Math.max(0.28, 0.55 + (power - req) / 90));
+    if(Math.random() <= winChance){
+      st.towerFloor = nextF;
+      if(nextF > (st.bestFloor||0)) st.bestFloor = nextF;
+      saveV20();
+      const rewE = 10 + nextF * 5;
+      const rewXp = 22 + nextF * 8;
+      if(typeof S!=="undefined"){ S.emeralds=(S.emeralds||0)+rewE; S.xp=(S.xp||0)+rewXp; }
+      if(typeof triggerCamShake==="function") triggerCamShake(0.2);
+      if(typeof sfxAch==="function") sfxAch();
+      if(typeof updateHud==="function") updateHud();
+      toast(`🗼 试炼塔第 ${nextF} 层通关！获得 +${rewE} 💎、+${rewXp} XP`);
+    } else {
+      if(typeof damagePlayer==="function") damagePlayer(Math.min(6, 2 + Math.floor(nextF/3)), "试炼塔败北");
+      toast(`⚠️ 第 ${nextF} 层受阻！建议先吃料理 Buff 或提升等级再来挑战`);
+    }
+    renderWorkshop();
+  }
+
+  // Workshop UI
+  let activeWTab = "cook";
+  function renderWorkshop(){
+    const body = document.getElementById("workshop-body");
+    if(!body) return;
+    body.innerHTML = "";
+    if(activeWTab === "cook"){
+      const hdr = document.createElement("div");
+      hdr.style.cssText = "font-size:12px;color:#ffe699;margin-bottom:6px";
+      hdr.textContent = `当前鲜鱼食材：${st.fishBag||0} 份 · 料理与药水可提供真实定时 Buff（右上角显示）`;
+      body.appendChild(hdr);
+      const grid = document.createElement("div");
+      grid.className = "v20-grid";
+      RECIPES.forEach(rc => {
+        const card = document.createElement("div");
+        card.className = "v20-card";
+        const costTxt = [rc.fishNeed?`${rc.fishNeed} 鱼`:"", rc.costE?`${rc.costE} 💎`:""].filter(Boolean).join(" + ") || "免费";
+        card.innerHTML = `<b>${rc.name}</b><div>${rc.desc}</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto"><span style="color:#ffd875">${costTxt}</span><button class="btn" style="padding:3px 10px;font-size:11px">烹制享用</button></div>`;
+        card.querySelector("button").onclick = () => {
+          if((st.fishBag||0) < rc.fishNeed){ toast("鲜鱼食材不足！先去「垂钓与图鉴」钓几条吧"); return; }
+          if(typeof S!=="undefined" && !S.creative && (S.emeralds||0) < rc.costE){ toast(`绿宝石不足（需要 ${rc.costE} 💎）`); return; }
+          st.fishBag -= rc.fishNeed; saveV20();
+          if(typeof S!=="undefined" && !S.creative) S.emeralds -= rc.costE;
+          if(typeof S!=="undefined"){ S.hp = Math.min(S.maxHp||20, (S.hp||10) + 4); S.hunger = Math.min(20, (S.hunger||10) + 6); }
+          addBuff(rc.buff.id, rc.buff.label, rc.buff.sec);
+          if(typeof sfxEat==="function") sfxEat();
+          if(typeof updateHud==="function") updateHud();
+          toast(`🍳 享用【${rc.name}】！已获得 ${rc.buff.label}（${rc.buff.sec}s）`);
+          renderWorkshop();
+        };
+        grid.appendChild(card);
+      });
+      body.appendChild(grid);
+    } else if(activeWTab === "fish"){
+      const cnt = Object.keys(st.fishDex||{}).length;
+      const top = document.createElement("div");
+      top.className = "v20-row";
+      top.innerHTML = `<div><b>🎣 快速甩竿垂钓</b><div style="color:#9fb5cc;font-size:11px">图鉴已收录 ${cnt}/${FISH_DEX.length} 种 · 当前食材 ${st.fishBag||0} 份（雨天/夜晚稀有鱼概率飙升）</div></div><button class="btn" id="btn-cast-fish">甩竿！</button>`;
+      top.querySelector("#btn-cast-fish").onclick = castFishingLine;
+      body.appendChild(top);
+      const grid = document.createElement("div");
+      grid.className = "v20-grid";
+      FISH_DEX.forEach(f => {
+        const n = (st.fishDex && st.fishDex[f.id]) || 0;
+        const c = document.createElement("div");
+        c.className = "v20-card";
+        c.innerHTML = `<b>${n>0?f.name:"？？？（未钓获）"}</b><div>品阶：${f.rarity} · 出没：${f.when}</div><div style="color:#ffd875">售出 ${f.sell} 💎 · 累计 ${n} 条</div>`;
+        grid.appendChild(c);
+      });
+      body.appendChild(grid);
+    } else if(activeWTab === "trade"){
+      const rate = getRoseRate();
+      const fx = document.createElement("div");
+      fx.className = "v20-row";
+      fx.innerHTML = `<div><b>🌹 双界汇率：1 💎 ⇄ ${rate} 🌹玫瑰币</b><div style="color:#9fb5cc;font-size:11px">当前持有玫瑰币：${st.roseCoins||0} 🌹（每日波动）</div></div><div style="display:flex;gap:5px"><button class="btn sec" style="padding:4px 8px;font-size:11px" id="btn-fx-buy">10💎换玫瑰</button><button class="btn sec" style="padding:4px 8px;font-size:11px" id="btn-fx-sell">10🌹换绿宝石</button></div>`;
+      fx.querySelector("#btn-fx-buy").onclick = () => {
+        if(!S || (!S.creative && (S.emeralds||0)<10)){ toast("需要 10 💎"); return; }
+        if(!S.creative) S.emeralds -= 10;
+        st.roseCoins = (st.roseCoins||0) + Math.round(10 * rate); saveV20();
+        if(typeof updateHud==="function") updateHud();
+        toast(`已兑换 ${Math.round(10*rate)} 🌹玫瑰币`); renderWorkshop();
+      };
+      fx.querySelector("#btn-fx-sell").onclick = () => {
+        if((st.roseCoins||0)<10){ toast("需要至少 10 🌹玫瑰币"); return; }
+        st.roseCoins -= 10; saveV20();
+        const gain = Math.max(6, Math.round(10 / rate));
+        if(S) S.emeralds = (S.emeralds||0) + gain;
+        if(typeof updateHud==="function") updateHud();
+        toast(`已换回 +${gain} 💎 绿宝石`); renderWorkshop();
+      };
+      body.appendChild(fx);
+      TRADE_GOODS.forEach(g => {
+        const bp = getTradePrice(g.id, "buy");
+        const sp = getTradePrice(g.id, "sell");
+        const hold = (st.cargo && st.cargo[g.id]) || 0;
+        const row = document.createElement("div");
+        row.className = "v20-row";
+        row.innerHTML = `<div><b>${g.name}</b> <span style="color:#9fd4ff">· ${g.city}特产</span><div style="color:#b8cfe6;font-size:11px">收购 ${bp} 💎 · 外销 ${sp} 💎 · 持有 ${hold} 箱</div></div><div style="display:flex;gap:5px"><button class="btn sec" style="padding:4px 8px;font-size:11px" data-buy="1">买1箱</button><button class="btn" style="padding:4px 8px;font-size:11px" data-sell="1" ${hold>0?"":"disabled"}>卖1箱</button></div>`;
+        row.querySelector("[data-buy]").onclick = () => {
+          if(!S || (!S.creative && (S.emeralds||0)<bp)){ toast(`绿宝石不足（需要 ${bp} 💎）`); return; }
+          if(!S.creative) S.emeralds -= bp;
+          st.cargo[g.id] = hold + 1; saveV20();
+          if(typeof updateHud==="function") updateHud();
+          toast(`已采购 1 箱${g.name}`); renderWorkshop();
+        };
+        const sBtn = row.querySelector("[data-sell]");
+        if(sBtn && hold>0) sBtn.onclick = () => {
+          st.cargo[g.id] = hold - 1; saveV20();
+          if(S) S.emeralds = (S.emeralds||0) + sp;
+          if(typeof sfxAch==="function") sfxAch();
+          if(typeof updateHud==="function") updateHud();
+          toast(`🐫 跨城出售【${g.name}】净赚 +${sp} 💎！`); renderWorkshop();
+        };
+        body.appendChild(row);
+      });
+    } else {
+      ensureTowerDay();
+      const card = document.createElement("div");
+      card.className = "v20-card";
+      card.style.padding = "14px";
+      card.innerHTML = `<b style="font-size:15px">🗼 每日试炼塔 · 今日已通 ${st.towerFloor||0} 层</b>
+        <div style="font-size:12px;margin:4px 0">历史最高纪录：<span style="color:#6ef07a;font-weight:700">第 ${st.bestFloor||0} 层</span></div>
+        <div style="font-size:11.5px;color:#b8cfe6">战力取决于角色等级、加冕状态与烹饪 Buff。层数越高，绿宝石与经验奖励越丰厚！</div>
+        <button class="btn" style="margin-top:10px;align-self:flex-start" id="btn-tower-go">⚔️ 挑战第 ${(st.towerFloor||0)+1} 层</button>`;
+      card.querySelector("#btn-tower-go").onclick = challengeNextTowerFloor;
+      body.appendChild(card);
+    }
+  }
+
+  // Bind buttons & hotkeys
+  const bind = (id, fn) => { const el = document.getElementById(id); if(el) el.addEventListener("click", fn); };
+  bind("btn-workshop", ()=>{ if(typeof exitPointer==="function") exitPointer(); renderWorkshop(); document.getElementById("workshop-overlay").style.display="flex"; });
+  bind("btn-close-workshop", ()=>{ document.getElementById("workshop-overlay").style.display="none"; });
+  bind("btn-glider", ()=> setGlider(!gliderOn));
+  bind("btn-bgm", ()=>{
+    st.bgmOn = !st.bgmOn; saveV20(); syncBgmBtn();
+    if(st.bgmOn && typeof ensureAudio==="function") ensureAudio();
+    if(typeof toast==="function") toast(st.bgmOn ? "🎵 已开启动态背景音乐（随昼夜/玫瑰王国/战斗自动变调）" : "已关闭背景音乐");
+  });
+  document.querySelectorAll("[data-wtab]").forEach(btn => {
+    btn.addEventListener("click", ()=>{
+      document.querySelectorAll("[data-wtab]").forEach(x=>x.classList.remove("on"));
+      btn.classList.add("on");
+      activeWTab = btn.getAttribute("data-wtab");
+      renderWorkshop();
+    });
+  });
+  window.addEventListener("keydown", e => {
+    if(e.target && (e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA")) return;
+    if(e.key==="z" || e.key==="Z") setGlider(!gliderOn);
+  });
+
+  // Main tick hooked into animate()
+  let buffAcc = 0, regenAcc = 0, bgmInit = false;
+  window.v20Tick = function(dt, now){
+    if(!bgmInit){ bgmInit = true; syncBgmBtn(); }
+    if(typeof S==="undefined" || S.paused) return;
+
+    // 1. Buff timers + regen effect
+    let dirty = false;
+    for(const k of Object.keys(activeBuffs)){
+      activeBuffs[k].left -= dt;
+      if(activeBuffs[k].left <= 0){ delete activeBuffs[k]; dirty = true; }
+    }
+    buffAcc += dt;
+    if(dirty || buffAcc >= 1){ buffAcc = 0; renderBuffBar(); }
+    if(activeBuffs.regen || activeBuffs.feast){
+      regenAcc += dt;
+      if(regenAcc >= 4){
+        regenAcc = 0;
+        if(S.hp < (S.maxHp||20)){ S.hp = Math.min(S.maxHp||20, S.hp + 1); if(typeof updateHud==="function") updateHud(); }
+      }
+    }
+
+    // 2. Glider slow-fall & gentle forward glide
+    if(gliderOn && !S.onGround && !S.flying && !S.inWater && S.vel && S.vel.y < -1.8){
+      S.vel.y = -1.8;
+      S.pos.x += -Math.sin(S.yaw) * dt * 4.2;
+      S.pos.z += -Math.cos(S.yaw) * dt * 4.2;
+    }
+
+    // 3. Dynamic procedural BGM scheduler
+    if(st.bgmOn){
+      const mood = getBgmMood();
+      const beat = mood==="battle" ? 0.42 : 0.95;
+      bgmTimer += dt;
+      if(bgmTimer >= beat){ bgmTimer = 0; playBgmNote(); }
+    }
+  };
 })();
 </script>
 </body>
