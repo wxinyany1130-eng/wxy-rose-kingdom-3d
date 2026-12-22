@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="鹈鹕大陆">
 <link rel="manifest" href='data:application/manifest+json,{"name":"方块世界 · 鹈鹕大陆","short_name":"鹈鹕大陆","display":"standalone","background_color":"#0d1522","theme_color":"#101a2a","orientation":"any"}'>
-<title>方块世界 · 鹈鹕大陆 V29</title>
+<title>方块世界 · 鹈鹕大陆 V30</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
 input,textarea,select{user-select:text;-webkit-user-select:text}
@@ -16,7 +16,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1522;color:#eef3f
 #game-canvas{display:block;width:100%;height:100%;position:fixed;inset:0;z-index:1}
 #underwater-tint,#hurt-flash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .2s}
 #underwater-tint{background:rgba(18,72,140,.42)}
-#hurt-flash{background:rgba(210,36,36,.38)}
+#hurt-flash{z-index:28;background:radial-gradient(circle,rgba(220,30,30,.04) 50%,rgba(225,24,24,.48) 100%);box-shadow:inset 0 0 96px 22px rgba(235,28,28,.82);transition:opacity .26s ease-out}
 #crosshair{position:fixed;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none;z-index:6;opacity:.9}
 #crosshair::before,#crosshair::after{content:"";position:absolute;background:rgba(255,255,255,.92);box-shadow:0 0 2px #000}
 #crosshair::before{left:8px;top:1px;width:2px;height:16px}
@@ -147,7 +147,10 @@ input[type="text"],input[type="number"],textarea{background:#0b1220;color:#e8f2f
 input[type="range"]{accent-color:#5bb8ff}
 .guide-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12px;color:#c5d6e8;background:#0c1422;padding:10px;border-radius:6px;margin:10px 0}
 .inv-layout{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:start}
-.inv-grid{display:grid;grid-template-columns:repeat(6,42px);gap:4px;max-height:240px;overflow-y:auto;padding:4px;background:#0b1220;border-radius:6px}
+.inv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px;max-height:260px;overflow-y:auto;padding:6px;background:#0b1220;border-radius:6px}
+.inv-grid .cslot{width:100%;min-width:52px;height:56px;padding:4px 2px 15px;overflow:hidden;box-sizing:border-box}
+.inv-grid .cslot .sname{display:block;position:absolute;left:2px;right:2px;bottom:2px;font-size:9px;line-height:1.1;color:#dce8f7;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;text-shadow:0 1px 2px #000}
+.inv-grid .cslot .cnt{position:absolute;top:2px;right:3px;bottom:auto;font-size:10px;font-weight:700;background:rgba(8,14,24,.82);color:#fff;padding:0 3px;border-radius:3px;line-height:1.25;pointer-events:none}
 .craft-box{background:#0b1220;padding:10px;border-radius:6px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .craft-grid{display:grid;grid-template-columns:repeat(2,44px);gap:4px}
 .cslot{width:44px;height:44px;border:1px solid rgba(255,255,255,.28);border-radius:4px;background:#192438;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer}
@@ -164,7 +167,7 @@ input[type="range"]{accent-color:#5bb8ff}
   .slot{width:34px;height:34px}
   .slot canvas,.slot svg{width:24px;height:24px}
   .inv-layout{grid-template-columns:1fr}
-  .inv-grid{grid-template-columns:repeat(6,38px)}
+  .inv-grid{grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:5px}
   .guide-grid{grid-template-columns:1fr}
   .ach-list{grid-template-columns:1fr}
   #hud-top{font-size:10px;padding:4px 7px;max-width:170px}
@@ -3033,16 +3036,41 @@ function spawnDrop(x,y,z,id,n=1){
   m.position.set(x+.5,y+.45,z+.5);scene.add(m);
   drops.push({m,id,n,vy:2.6,t:0});
 }
+function syncHotbarFromInv(){
+  for(let i=0;i<9;i++){
+    const sl=S.hotbar[i];
+    if(!sl||!sl.id||!ITEMS[sl.id])continue;
+    if(ITEMS[sl.id].tool)continue;
+    const actual=Math.max(0,S.inv[sl.id]||0);
+    if(actual<=0){S.hotbar[i]={id:0,n:0,dur:0,ench:null};}
+    else{sl.n=actual;}
+  }
+}
+function consumeItem(id,n=1){
+  if(!id||!ITEMS[id]||n<=0)return false;
+  if(ITEMS[id].tool)return true;
+  const cur=S.inv[id]||0;
+  if(cur<n)return false;
+  S.inv[id]=cur-n;
+  if(S.inv[id]<=0)delete S.inv[id];
+  syncHotbarFromInv();
+  renderHotbar();
+  return true;
+}
 function addItem(id,n=1){
-  if(!id||!ITEMS[id])return;
+  if(!id||!ITEMS[id]||!n)return;
   S.inv[id]=(S.inv[id]||0)+n;
   if(id===B.LOG||id===B.CHERRY_LOG){S.quest.wood+=n;unlockAch("wood");}
+  let onBar=false;
   for(let i=0;i<9;i++){
-    if(S.hotbar[i].id===id&&!ITEMS[id].tool){S.hotbar[i].n+=n;renderHotbar();return;}
+    if(S.hotbar[i].id===id&&!ITEMS[id].tool){onBar=true;break;}
   }
-  for(let i=0;i<9;i++){
-    if(S.hotbar[i].id===0){S.hotbar[i]={id,n,dur:ITEMS[id].maxDur||0,ench:null};renderHotbar();return;}
+  if(!onBar){
+    for(let i=0;i<9;i++){
+      if(S.hotbar[i].id===0){S.hotbar[i]={id,n:S.inv[id],dur:ITEMS[id].maxDur||0,ench:null};break;}
+    }
   }
+  syncHotbarFromInv();
   renderHotbar();
 }
 function getEmeralds(){
@@ -3453,6 +3481,8 @@ function spawnInitialMobs(){
   [["pig",6,6],["sheep",-6,8],["cow",9,-6],["chicken",4,-5],["fox",-10,-4],["capybara",8,10],["deer",-12,10],["wandering_trader",VILLAGE.cx-5,VILLAGE.cz+2]].forEach(([t,x,z])=>spawnMob(t,x,z));
 }
 function spawnDragon(){
+  if(S.dim!=="end")return;
+  if(dragon){scene.remove(dragon.m);dragon=null;}
   const g=new THREE.Group();
   const blk=mkMat(0x1b1526),dk2=mkMat(0x2b223b),spM=mkMat(0x523970),pur=mkMat(0xd152ff,true);
   g.add(mkBox(2.2,1.8,5.4,blk));
@@ -3496,6 +3526,8 @@ function switchDimension(dim){
   if(roseKingdomGroup)roseKingdomGroup.visible=(dim==="rose_kingdom");
   if(typeof window.v21ResetCharge==="function")window.v21ResetCharge();
   if(typeof window.v22OnDimChange==="function")window.v22OnDimChange(dim);
+  if(dragon){scene.remove(dragon.m);dragon=null;}
+  const _bb=$id("boss-bar");if(_bb)_bb.style.display="none";
   clearAllChunks();clearEntities();
   if(dim==="rose_kingdom"){
     unlockAch("rose_portal");
@@ -3800,10 +3832,10 @@ function makePetMesh(species, role){
     head.add(mkBox(.36,.36,.38,wm),mkBox(.1,.12,.14,wm,0,.22,-.04),mkBox(.18,.12,.46,bm,0,-.02,.38),mkBox(.17,.14,.34,poM,0,-.14,.32),mkBox(.06,.06,.04,eyeM,-.15,.04,.18),mkBox(.06,.06,.04,eyeM,.15,.04,.18));
     const wl=new THREE.Group();wl.position.set(-.28,.58,-.02);wl.add(mkBox(.11,.3,.54,dk,-.05,-.12,0));
     const wr=new THREE.Group();wr.position.set(.28,.58,-.02);wr.add(mkBox(.11,.3,.54,dk,.05,-.12,0));
-    const col=mkBox(.42,.09,.42,collarM,0,.68,.22);col.name="collar";
-    const f1=makeLimb(.14,.28,.16,bm,-.14,.28,.04),f2=makeLimb(.14,.28,.16,bm,.14,.28,.04);
-    rig.head=head;rig.wings=[wl,wr];rig.legs=[f1,f2];rig.tail=tail;g.scale.set(0.68,0.68,0.68);
-    g.add(mkBox(.54,.44,.7,wm,0,.5,0),tail,head,wl,wr,col,f1,f2);
+    const col=mkBox(.34,.06,.34,collarM,0,.68,.20);col.name="collar";
+    const f1=makeLimb(.12,.26,.14,bm,-.13,.26,.04),f2=makeLimb(.12,.26,.14,bm,.13,.26,.04);
+    rig.head=head;rig.wings=[wl,wr];rig.legs=[f1,f2];rig.tail=tail;g.scale.set(0.56,0.56,0.56);
+    g.add(mkBox(.50,.40,.66,wm,0,.48,0),tail,head,wl,wr,col,f1,f2);
   }else if(species==="golem"){
     addShadowDisc(g,0.62);
     const im=mkMat(0xbcc4d0),dm=mkMat(0x788191),glow=mkMat(0xffb84d,true);
@@ -3845,6 +3877,7 @@ function createPetObj(name, species, role, x, z){
     m,cd:0,actCd:2,aiCd:0.5,x,y:gy,z,brain:createPetBrain(role)
   };
   petEntities.push(pet);
+  const pc=document.getElementById("pet-count");if(pc)pc.textContent=petEntities.length;
   return pet;
 }
 function ensureStarterPets(){
@@ -4167,14 +4200,16 @@ function tryRightClick(){
     S.hp=Math.min(20,S.hp+ITEMS[held.id].heal);
     if(ITEMS[held.id].food)S.hunger=Math.min(20,S.hunger+ITEMS[held.id].food);
     if(held.id===IT.GOLD_APPLE)unlockAch("gapple");
-    held.n--;if(held.n<=0)S.hotbar[S.sel]={id:0,n:0,dur:0,ench:null};
-    sfxAch();renderStatus();renderHotbar();toast(`使用 ${ITEMS[held.id].n||"补给"}，生命已恢复`);return;
+    const usedName=ITEMS[held.id].n||"补给";
+    consumeItem(held.id,1);
+    sfxAch();renderStatus();toast(`使用 ${usedName}，生命已恢复`);return;
   }
   // Food
   if(held&&held.id&&ITEMS[held.id]&&ITEMS[held.id].food&&S.hunger<20){
     S.hunger=Math.min(20,S.hunger+ITEMS[held.id].food);
-    held.n--;if(held.n<=0)S.hotbar[S.sel]={id:0,n:0,dur:0,ench:null};
-    sfxEat();renderStatus();renderHotbar();toast(`进食 +${ITEMS[held.id].food} 饥饿度`);return;
+    const foodVal=ITEMS[held.id].food;
+    consumeItem(held.id,1);
+    sfxEat();renderStatus();toast(`进食 +${foodVal} 饥饿度`);return;
   }
   const hit=raycastVoxel();
   if(!hit){
@@ -4226,7 +4261,7 @@ function tryRightClick(){
   setBlock(hit.nx,hit.ny,hit.nz,placedId,true);
   if(ITEMS[placedId].grav)checkSandFall(hit.nx,hit.ny,hit.nz);
   if(placedId===B.REDSTONE_WIRE||placedId===B.REDSTONE_LAMP)recalcRedstone();
-  held.n--;if(held.n<=0)S.hotbar[S.sel]={id:0,n:0,dur:0,ench:null};
+  if(!S.creative){consumeItem(placedId,1);}
   if(placedId===B.BED)toast("已放置床！夜晚对准床交互可睡觉并设重生点");
   else if(placedId===B.FURNACE||placedId===B.CHEST||placedId===B.ENCHANT_TABLE)toast(`已放置 ${ITEMS[placedId].n}，对准它交互即可打开`);
   unlockAch("build");sfxPlace();renderHotbar();
@@ -4475,6 +4510,7 @@ function renderForge(){
     b.addEventListener("click",()=>{
       if(!Object.entries(fr.cost).every(([id,cnt])=>(S.inv[id]||0)>=cnt))return;
       Object.entries(fr.cost).forEach(([id,cnt])=>{S.inv[id]-=cnt;if(S.inv[id]<=0)delete S.inv[id];});
+      syncHotbarFromInv();renderHotbar();
       if(ITEMS[fr.out].shield){S.shieldDef=ITEMS[fr.out].shield;toast(`已装备 ${ITEMS[fr.out].n}（盾防 +${S.shieldDef}）`);}
       else if(ITEMS[fr.out].armor){S.armor={id:fr.out,def:ITEMS[fr.out].armor};S.quest.forged++;unlockAch("armor");renderStatus();toast(`已装备 ${ITEMS[fr.out].n}（护甲 ${S.armor.def}）`);}
       else{if(fr.out===IT.SWORD_IRON)S.quest.forged++;addItem(fr.out,fr.n);toast(`锻造成功：${ITEMS[fr.out].n} ×${fr.n}`);}
@@ -4496,10 +4532,10 @@ function renderInv(){
     el.addEventListener("click",()=>{
       if(invMode==="craft"){
         const empty=craftGrid.indexOf(0);
-        if(empty>=0){craftGrid[empty]=id;S.inv[id]--;if(S.inv[id]<=0)delete S.inv[id];renderInv();}
+        if(empty>=0){craftGrid[empty]=id;S.inv[id]--;if(S.inv[id]<=0)delete S.inv[id];syncHotbarFromInv();renderHotbar();renderInv();}
       }else{
-        S.hotbar[S.sel]={id,n:Math.min(n,64),dur:ITEMS[id].maxDur||0,ench:null};
-        renderHotbar();showItemLabel();toast(`快捷栏 ${S.sel+1}: ${ITEMS[id].n}`);
+        S.hotbar[S.sel]={id,n:S.inv[id]||n,dur:ITEMS[id].maxDur||0,ench:null};
+        syncHotbarFromInv();renderHotbar();showItemLabel();toast(`快捷栏 ${S.sel+1}: ${ITEMS[id].n}`);
       }
     });
     g.appendChild(el);
@@ -4509,7 +4545,7 @@ function renderInv(){
     const el=document.createElement("div");el.className="cslot";
     if(id){const ic=makeItemIcon(id);if(ic)el.appendChild(ic);}
     el.addEventListener("click",()=>{
-      if(craftGrid[i]){S.inv[craftGrid[i]]=(S.inv[craftGrid[i]]||0)+1;craftGrid[i]=0;renderInv();}
+      if(craftGrid[i]){S.inv[craftGrid[i]]=(S.inv[craftGrid[i]]||0)+1;craftGrid[i]=0;syncHotbarFromInv();renderHotbar();renderInv();}
     });
     cg.appendChild(el);
   });
@@ -4524,12 +4560,12 @@ function renderInv(){
 }
 document.getElementById("craft-out").addEventListener("click",()=>{
   const res=matchRecipe(craftGrid);if(!res)return;
-  craftGrid=[0,0,0,0];addItem(res.id,res.n);sfxPlace();
+  craftGrid=[0,0,0,0];addItem(res.id,res.n);unlockAch("craft");sfxPlace();
   if(res.id===B.TORCH)unlockAch("torch");
   toast(`合成成功：${ITEMS[res.id].n} ×${res.n}`);renderInv();
 });
 document.getElementById("btn-craft-clear").addEventListener("click",()=>{
-  craftGrid.forEach((id,i)=>{if(id){S.inv[id]=(S.inv[id]||0)+1;craftGrid[i]=0;}});renderInv();
+  craftGrid.forEach((id,i)=>{if(id){S.inv[id]=(S.inv[id]||0)+1;craftGrid[i]=0;}});syncHotbarFromInv();renderHotbar();renderInv();
 });
 document.getElementById("btn-inv-give-recipe").addEventListener("click",()=>{
   invMode=invMode==="hotbar"?"craft":"hotbar";renderInv();
@@ -4858,12 +4894,46 @@ function pickBlockFromView(){
     toast(`背包中没有 ${ITEMS[id].n}`);
   }
 }
+function findSafeLandingPos(tx, tz, fallbackY){
+  if(S.dim==="rose_kingdom")return {x:0,y:24.2,z:20};
+  const cx=Math.floor(tx), cz=Math.floor(tz);
+  const tryCol=(bx,bz)=>{
+    const topStart=Math.min(CHUNK_H-3, Math.max(40, Math.floor((fallbackY||28)+18)));
+    for(let y=topStart;y>=3;y--){
+      const b=getBlock(bx,y,bz);
+      if(!isSolid(b)||b===B.LEAVES||b===B.CHERRY_LEAVES)continue;
+      if(b===B.WATER||b===B.LAVA)return null;
+      const b1=getBlock(bx,y+1,bz), b2=getBlock(bx,y+2,bz);
+      if(!isSolid(b1)&&b1!==B.WATER&&b1!==B.LAVA&&!isSolid(b2)&&b2!==B.WATER&&b2!==B.LAVA){
+        return {x:bx+0.5, y:y+1.15, z:bz+0.5};
+      }
+      return null;
+    }
+    return null;
+  };
+  let hit=tryCol(cx,cz);
+  if(hit)return hit;
+  for(let r=1;r<=8;r++){
+    for(let dx=-r;dx<=r;dx++){
+      for(let dz=-r;dz<=r;dz++){
+        if(Math.abs(dx)!==r&&Math.abs(dz)!==r)continue;
+        hit=tryCol(cx+dx,cz+dz);
+        if(hit)return hit;
+      }
+    }
+  }
+  const sy=getSurfaceH(cx,cz,S.seedNum,S.dim);
+  return {x:cx+0.5, y:Math.min(CHUNK_H-3, Math.max(sy+2.0, (fallbackY||24))), z:cz+0.5};
+}
 function rescueUnstuck(){
   if(S.dead)return;
-  const sy=getSurfaceH(Math.floor(S.pos.x),Math.floor(S.pos.z),S.seedNum,S.dim);
-  const safeY=Math.max(sy+2.2,findGroundY(S.pos.x,S.pos.z,CHUNK_H-4)+0.5);
-  S.pos.y=Math.min(CHUNK_H-3,safeY);S.vel={x:0,y:0,z:0};S.fallPeakY=null;S.invulnTimer=3.0;
-  toast("防卡死保护：已将你安全托回地表（3秒无敌护盾）");
+  let safe=findSafeLandingPos(S.pos.x,S.pos.z,S.pos.y);
+  if(!safe||safe.y>=CHUNK_H-3){
+    if(S.dim!=="overworld")switchDimension("overworld");
+    safe=findSafeLandingPos(0,0,28);
+  }
+  S.pos={x:safe.x,y:safe.y,z:safe.z};S.vel={x:0,y:0,z:0};S.fallPeakY=null;S.invulnTimer=3.0;
+  toast("防卡死保护：已将你安全转移至开阔地表（3秒无敌护盾）");
 }
 canvas.addEventListener("mousedown",e=>{
   if(S.paused||S.dead)return;
@@ -5106,19 +5176,18 @@ function discoverSettlement(s,silent=false){
 function travelToSettlement(id){
   const s=KINGDOM.find(x=>x.id===id);
   if(!s)return null;
-  S.dim="overworld";
-  if(typeof updateChunks==="function")updateChunks(2);
-  let gy=getSurfaceH(s.x,s.z,S.seedNum,"overworld");
-  if(typeof findGroundY==="function"){
-    const fg=findGroundY(s.x,s.z);
-    if(Number.isFinite(fg)&&fg>2)gy=fg;
+  if(S.dim!=="overworld"){
+    switchDimension("overworld");
   }
-  const destY=gy+2.2;
   const oz=s.type==="capital"?s.radius-4:(s.type==="city"?s.radius-3:s.radius-2);
-  S.pos={x:s.x+0.5,y:destY,z:s.z+oz+0.5};
+  const tx=s.x+0.5, tz=s.z+oz+0.5;
+  S.pos={x:tx,y:getSurfaceH(Math.floor(tx),Math.floor(tz),S.seedNum,"overworld")+3,z:tz};
+  if(typeof updateChunks==="function")updateChunks(Math.min(6,Math.max(4,S.renderDist||4)));
+  const safe=findSafeLandingPos(tx,tz,S.pos.y);
+  S.pos={x:safe.x,y:safe.y,z:safe.z};
   S.vel={x:0,y:0,z:0};
+  S.fallPeakY=null;
   S.invulnTimer=3.0;
-  if(typeof updateChunks==="function")updateChunks(Math.min(4,S.renderDist||4));
   const isNew=discoverSettlement(s,false);
   const label=s.type==="capital"?"王都":(s.type==="city"?"主城":"小镇");
   if(!isNew){
@@ -6452,7 +6521,11 @@ function updateCompassHUD(){
   if(hd)hd.textContent=getCompassHeading(S.yaw);
   if(ex){const es=getExplorationStats();ex.textContent=`探索 ${es.pct}%`;}
   if(tg){
-    if(S.openWorld.activeEncounter){
+    if(S.dim!=="overworld"){
+      const pz=S.dim==="nether"?-2:(S.dim==="end"?20:25);
+      const pd=Math.round(Math.hypot(0-S.pos.x,pz-S.pos.z));
+      tg.textContent=`返回主世界传送门 ${pd}m`;
+    }else if(S.openWorld.activeEncounter){
       const e=S.openWorld.activeEncounter;
       tg.textContent=`奇遇:${e.name} ${Math.round(Math.hypot(e.x-S.pos.x,e.z-S.pos.z))}m`;
     }else{
@@ -6595,15 +6668,18 @@ document.getElementById("btn-pets").addEventListener("click",()=>{S.paused=true;
 document.getElementById("btn-close-pets").addEventListener("click",()=>closeOv("pet-overlay"));
 document.getElementById("btn-sum-pelican").addEventListener("click",()=>{
   if(petEntities.length>=5){toast("最多同时拥有 5 只宠物");return;}
-  createPetObj(`小鹈鹕${petEntities.length+1}`,"pelican","farmer",S.pos.x+2,S.pos.z+2);syncPetsToSave();sfxAch();openPetModal();
+  const nm=`小鹈鹕${petEntities.length+1}`;
+  createPetObj(nm,"pelican","farmer",S.pos.x+3.8,S.pos.z+3.5);syncPetsToSave();sfxAch();toast(`已召唤【${nm}】（当前 ${petEntities.length}/5）`);openPetModal();
 });
 document.getElementById("btn-sum-wolf").addEventListener("click",()=>{
   if(petEntities.length>=5){toast("最多同时拥有 5 只宠物");return;}
-  createPetObj(`忠犬${petEntities.length+1}`,"wolf","guard",S.pos.x-2,S.pos.z+2);syncPetsToSave();sfxAch();openPetModal();
+  const nm=`忠犬${petEntities.length+1}`;
+  createPetObj(nm,"wolf","guard",S.pos.x-3.8,S.pos.z+3.5);syncPetsToSave();sfxAch();toast(`已召唤【${nm}】（当前 ${petEntities.length}/5）`);openPetModal();
 });
 document.getElementById("btn-sum-golem").addEventListener("click",()=>{
   if(petEntities.length>=5){toast("最多同时拥有 5 只宠物");return;}
-  createPetObj(`守卫傀儡${petEntities.length+1}`,"golem","guard",S.pos.x+1,S.pos.z-2);syncPetsToSave();sfxAch();openPetModal();
+  const nm=`守卫傀儡${petEntities.length+1}`;
+  createPetObj(nm,"golem","guard",S.pos.x+3.5,S.pos.z-3.8);syncPetsToSave();sfxAch();toast(`已召唤【${nm}】（当前 ${petEntities.length}/5）`);openPetModal();
 });
 document.getElementById("btn-ach").addEventListener("click",()=>{S.paused=true;openAch();});
 document.getElementById("btn-close-ach").addEventListener("click",()=>closeOv("ach-overlay"));
@@ -6747,8 +6823,8 @@ document.getElementById("btn-respawn").addEventListener("click",()=>{
   if(typeof window.v21ResetCharge==="function")window.v21ResetCharge();
   if(typeof window.v20SetGlider==="function")window.v20SetGlider(false);
   S.hp=20;S.hunger=20;S.dead=false;S.invulnTimer=5.0;S.vel={x:0,y:0,z:0};
-  const sy=findGroundY(S.spawn.x,S.spawn.z,S.spawn.y+2);
-  S.pos={x:S.spawn.x,y:Math.max(S.spawn.y,sy+0.2),z:S.spawn.z};
+  const safeSp=findSafeLandingPos(S.spawn.x,S.spawn.z,S.spawn.y+2);
+  S.pos={x:safeSp.x,y:safeSp.y,z:safeSp.z};S.fallPeakY=null;
   document.getElementById("death-overlay").classList.remove("show");renderStatus();
 });
 document.getElementById("btn-win-continue").addEventListener("click",()=>{
@@ -7048,8 +7124,21 @@ function resize(){
 window.addEventListener("resize",resize);resize();
 
 let _torchLightTick=0;
+function isAnyModalOpen(){
+  if(document.querySelector(".overlay.show"))return true;
+  const ids=["workshop-overlay","bounty-overlay","blueprint-overlay","album-overlay","pet-overlay","inv-overlay","map-overlay","court-overlay","gov-overlay","settings-overlay","help-overlay","trade-overlay","chest-overlay","furnace-overlay","enchant-overlay","ach-overlay","chron-overlay","wardrobe-overlay","rose-portal-overlay","mp-overlay"];
+  for(const id of ids){
+    const el=document.getElementById(id);
+    if(el&&(el.classList.contains("show")||el.style.display==="flex"||el.style.display==="block"))return true;
+  }
+  return false;
+}
+function isWorldSimPaused(){
+  const inMP=(typeof MP!=="undefined"&&MP.connected);
+  return S.paused||S.dead||(!inMP&&isAnyModalOpen());
+}
 function updateAtmosphere(dt){
-  if(!S.paused&&!S.dead){
+  if(!isWorldSimPaused()){
     const prevT=S.time;S.time=(S.time+dt/DAY_LEN)%1;
     if(S.time<prevT){
       S.day++;if(typeof runDailyFiscalSettlement==='function')runDailyFiscalSettlement();
@@ -7482,6 +7571,7 @@ function updateDragonAI(dt,now){
     }
   }
   // Ender Dragon AI (Enraged phase + 2-joint wings + undulating tail + Breath Volley + Roar Swoop)
+  if(dragon&&S.dim!=="end"){scene.remove(dragon.m);dragon=null;const _bb=$id("boss-bar");if(_bb)_bb.style.display="none";}
   if(dragon){
     const enraged=(dragon.hp/dragon.maxHp)<0.4;
     dragon.ang+=dt*(enraged?0.95:0.7);
@@ -7526,7 +7616,8 @@ function updatePetsAI(dt,now,isNight){
   // Update Pet Companions & Role AI (Overworld only)
   for(const pet of petEntities){
     const petAllowed=(S.dim==="overworld"||S.dim==="rose_kingdom");
-    if(pet.m)pet.m.visible=petAllowed;
+    const camDist=pet.m?Math.hypot(pet.m.position.x-S.pos.x,pet.m.position.z-S.pos.z):99;
+    if(pet.m)pet.m.visible=petAllowed&&!isAnyModalOpen()&&(!S.thirdPerson?camDist>1.65:true);
     if(!petAllowed)continue;
     pet.cd=Math.max(0,pet.cd-dt);pet.actCd=Math.max(0,pet.actCd-dt);pet.aiCd=(pet.aiCd||0)-dt;
     if(pet.atkT>0)pet.atkT=Math.max(0,pet.atkT-dt);
@@ -7576,12 +7667,13 @@ function updatePetsAI(dt,now,isNight){
         toast(`宠物[${pet.name}]收获了 ${ITEMS[fr.itemId].n}×${fr.n}`);
       }
     }
-    if(tx===null&&pet.mode==="follow"&&dist>4.8){tx=S.pos.x;tz=S.pos.z;}
+    if(tx===null&&pet.mode==="follow"&&dist>6.2){tx=S.pos.x;tz=S.pos.z;}
+    else if(tx===null&&dist<2.6&&dist>0.05){tx=px-(dx/dist)*3.8;tz=pz-(dz/dist)*3.8;}
     let pSpd=0;
     if(tx!==null){
       const mx=tx-px,mz=tz-pz,ml=Math.hypot(mx,mz)||1;
       const sp=pet.role==="guard"?3.5:2.9;
-      if(ml>2.6){
+      if(ml>3.4||dist<2.6){
         const nx=px+(mx/ml)*sp*dt,nz=pz+(mz/ml)*sp*dt;
         const gy=findGroundY(nx,nz,pet.m.position.y);
         const blocked=isSolid(getBlock(nx,pet.m.position.y+0.5,nz))&&isSolid(getBlock(nx,pet.m.position.y+1.5,nz));
@@ -7703,7 +7795,13 @@ function animate(now){
   if(S.dim!=="rose_kingdom")updateChunks(2);
   updateAtmosphere(dt);
 
-  if(!S.paused&&!S.dead){
+  const _simPaused=isWorldSimPaused();
+  if(!_simPaused){
+    // Auto-unstuck safety check during post-teleport invulnerability (#386)
+    if(S.invulnTimer>0&&S.dim!=="rose_kingdom"&&(isSolid(getBlock(S.pos.x,S.pos.y+0.35,S.pos.z))||isSolid(getBlock(S.pos.x,S.pos.y+1.4,S.pos.z)))){
+      const _sf=findSafeLandingPos(S.pos.x,S.pos.z,S.pos.y);
+      S.pos.x=_sf.x;S.pos.y=_sf.y;S.pos.z=_sf.z;S.vel.y=0;
+    }
     // Movement input
     const fwd=_vFwd.set(-Math.sin(S.yaw),0,-Math.cos(S.yaw));
     const right=_vRight.set(Math.cos(S.yaw),0,-Math.sin(S.yaw));
@@ -7937,7 +8035,7 @@ function animate(now){
   }
 
   // Smooth sprint FOV, Tactical Dash CD, 3D Rain & Night Fireflies
-  if(!S.paused&&!S.dead){
+  if(!_simPaused){
     if(S.invulnTimer>0)S.invulnTimer=Math.max(0,S.invulnTimer-dt);
     if(dashCd>0)dashCd=Math.max(0,dashCd-dt);
   }
@@ -7991,7 +8089,7 @@ function animate(now){
   }else{camera.position.set(eyeX,eyeY,eyeZ);}
 
   const isNight=S.dim==="overworld"&&(S.time>0.55||S.time<0.08);
-  if(!S.paused&&!S.dead){
+  if(!_simPaused){
     // Drops update, pickup & 180s despawn TTL
     for(let i=drops.length-1;i>=0;i--){
       const d=drops[i];d.t+=dt;d.m.rotation.y+=dt*2;
@@ -8029,7 +8127,7 @@ function animate(now){
       }
     }
   }
-  if(!S.paused&&!S.dead){
+  if(!_simPaused){
     if(rosePortalCooldown>0)rosePortalCooldown=Math.max(0,rosePortalCooldown-dt);
     if(waltzCd>0)waltzCd=Math.max(0,waltzCd-dt);
     if(roseBlessCd>0)roseBlessCd=Math.max(0,roseBlessCd-dt);
@@ -8098,7 +8196,7 @@ function animate(now){
     const _sunElev=Math.sin(S.time*Math.PI*2);
     const _phaseLbl=S.dim==="nether"?"炼狱":(S.dim==="end"?"虚空":(S.dim==="rose_kingdom"?"花昼":(_sunElev<-0.05?"夜":(_sunElev<0.15?"暮":"昼"))));
     $id("hud-time").textContent=`${String(hr).padStart(2,"0")}:${String(mn).padStart(2,"0")} ${_phaseLbl}`;
-    $id("hud-weather").textContent=S.raining?"雨":"晴";
+    $id("hud-weather").textContent=S.dim==="overworld"?(S.raining?"雨":"晴"):(S.dim==="nether"?"灼热":(S.dim==="end"?"虚空":"花雨"));
     $id("hud-day").textContent=S.day;
     const hn=$id("hud-noble");if(hn)hn.textContent=getNobleRank(getNobleScore()).title;
     $id("hud-event").textContent=S.eventMode==="bloodmoon"?"血月之夜":(S.eventMode==="meteor"?"流星雨":"");
@@ -8124,7 +8222,7 @@ function damagePlayer(n,reason="生命值归零"){
   if(S.dead||S.invulnTimer>0)return;
   const eff=calcArmorDamage(n,(S.armor?S.armor.def:0)+(S.shieldDef||0));
   S.hp=Math.max(0,S.hp-eff);sfxHurt();renderStatus();
-  const f=document.getElementById("hurt-flash");f.style.opacity=1;setTimeout(()=>f.style.opacity=0,240);
+  const f=document.getElementById("hurt-flash");if(f){f.style.opacity=1;clearTimeout(f._t);f._t=setTimeout(()=>f.style.opacity=0,340);}
   S.pitch=Math.min(1.48,S.pitch+0.045);showDmgPop(`-${eff}`,false);
   if(S.hp<=0){
     S.dead=true;exitPointer();
@@ -9565,11 +9663,11 @@ function renderStartSaveSummary(hasLoaded){
 
 // 5-Step Onboarding Quest Chain
 const OB_STEPS=[
-  {id:"tree",label:"砍伐 1 块原木（长按左键/挖）",check:()=>!!(S.ach&&S.ach.wood)},
-  {id:"craft",label:"按 E 打开背包合成 1 次物品",check:()=>!!(S.ach&&S.ach.craft)},
-  {id:"village",label:"走进鹈鹕村并和村民交易/对话",check:()=>!!(S.quest&&S.quest.traded>0)||!!(S.ach&&S.ach.trade)},
+  {id:"tree",label:"砍伐 1 块原木（长按左键/挖）",check:()=>!!(S.ach&&S.ach.wood)||(S.quest&&S.quest.wood>0)||(S.inv&&((S.inv[B.LOG]||0)>0||(S.inv[B.CHERRY_LOG]||0)>0||(S.inv[B.PLANKS]||0)>0))},
+  {id:"craft",label:"按 E 打开背包合成 1 次物品",check:()=>!!(S.ach&&S.ach.craft)||!!(S.ach&&S.ach.torch)||(S.quest&&S.quest.forged>0)||(S.inv&&((S.inv[IT.STICK]||0)>0||(S.inv[B.CRAFT_TABLE]||0)>0))},
+  {id:"village",label:"走进鹈鹕村并和村民交易/对话",check:()=>!!(S.quest&&S.quest.traded>0)||!!(S.ach&&S.ach.trade)||!!(S.discovered&&S.discovered.village)||(Math.hypot(S.pos.x-VILLAGE.cx,S.pos.z-VILLAGE.cz)<26)},
   {id:"capital",label:"按 J 打开舆图前往晨光王都",check:()=>Math.hypot(S.pos.x,S.pos.z+64)<42||!!(S.discoveredSettlements&&S.discoveredSettlements.capital_dawn)},
-  {id:"noble",label:"晋升爵位至「侍从」或更高",check:()=>typeof getNobleScore==="function"&&getNobleScore()>=15}
+  {id:"noble",label:"晋升爵位至「侍从」或更高",check:()=>(typeof getNobleScore==="function"&&getNobleScore()>=15)||(S.lv>=2)}
 ];
 function updateOnboardingTracker(){
   const wrap=$id("onboard-tracker"), list=$id("ob-list"), prog=$id("ob-prog");
@@ -9790,7 +9888,7 @@ function applyPetHat(hatId){
     const head=pet.m.userData.rig.head;
     const old=head.getObjectByName("petHat");if(old)head.remove(old);
     if(hatId==="none")return;
-    const hg=new THREE.Group();hg.name="petHat";hg.position.set(0,0.23,0);
+    const hg=new THREE.Group();hg.name="petHat";hg.position.set(0,0.21,0);hg.scale.set(0.76,0.76,0.76);
     if(hatId==="crown"){
       const gm=mkMat(0xffd452,true);
       hg.add(mkBox(.22,.06,.22,gm,0,0,0),mkBox(.05,.08,.05,gm,-.07,.06,.07),mkBox(.05,.09,.05,gm,0,.07,.07),mkBox(.05,.08,.05,gm,.07,.06,.07));
@@ -10039,7 +10137,7 @@ if(location.search.includes("test=1")){
 Object.assign(window,{
   S,B,IT,ITEMS,DAY_LEN,HOSTILE_TYPES,
   scene,camera,renderer,mobs,worldBosses,particles,
-  ensureAudio,getSurfaceH,findGroundY,setBlock,getBlock,
+  ensureAudio,getSurfaceH,findGroundY,findSafeLandingPos,isAnyModalOpen,setBlock,getBlock,spawnMob,
   toast,addXP,addItem,logChronicle,applyMobHit,damagePlayer,
   fireArrow,openEnchant,exitPointer,sfxAch,sfxEat,sfxPlace,sfxShoot,
   showDmgPopup,renderHotbar,renderStatus,recordKillCombo,
@@ -10196,8 +10294,19 @@ requestAnimationFrame(animate);
     const oz = Math.floor(S.pos.z + fz * 5);
     let oy = Math.floor(S.pos.y) - 1;
     if(typeof getSurfaceH==="function" && S.dim==="overworld"){
-      const sh = getSurfaceH(ox, oz);
+      const sh = getSurfaceH(ox, oz, S.seedNum, "overworld");
       if(Math.abs(sh - oy) <= 4) oy = sh;
+    }
+    // V30: Move player safely outside blueprint footprint before placing blocks (#388, #413)
+    if(Math.abs(S.pos.x - ox) <= 3.6 && Math.abs(S.pos.z - oz) <= 3.6){
+      const ex = ox - Math.round(fx * 4.5), ez = oz - Math.round(fz * 4.5);
+      if(typeof findSafeLandingPos==="function"){
+        const sp = findSafeLandingPos(ex, ez, oy + 2);
+        S.pos.x = sp.x; S.pos.y = sp.y; S.pos.z = sp.z;
+      } else {
+        S.pos.x = ex + 0.5; S.pos.z = ez + 0.5; S.pos.y = oy + 2.2;
+      }
+      S.vel = {x:0,y:0,z:0}; S.invulnTimer = Math.max(S.invulnTimer||0, 3.0);
     }
     const WOOD = (typeof B!=="undefined" && B.PLANKS) ? B.PLANKS : 5;
     const LOG  = (typeof B!=="undefined" && B.WOOD) ? B.WOOD : 4;
@@ -10703,76 +10812,219 @@ requestAnimationFrame(animate);
     if(btn) btn.textContent = st.bgmOn ? "🎵 音乐:开" : "🎵 音乐:关";
   }
 
-  // Trade price helpers (fluctuate gently by day)
+  // V30 Trade helpers: real city-based arbitrage prevention (#382)
   function getDayNum(){ return (typeof S!=="undefined" && typeof S.day==="number") ? S.day : 1; }
-  function getTradePrice(goodId, mode){
+  function getCurrentTradeCity(){
+    if(typeof S==="undefined") return "野外驿站";
+    if(S.dim==="rose_kingdom") return "玫瑰王城";
+    if(S.dim!=="overworld") return "异界营地";
+    if(typeof KINGDOM!=="undefined" && Array.isArray(KINGDOM)){
+      let best=null, bd=9999;
+      for(const s of KINGDOM){
+        const d=Math.hypot(S.pos.x-s.x, S.pos.z-s.z);
+        if(d < (s.radius||18) + 28 && d < bd){ best=s; bd=d; }
+      }
+      if(best) return best.name;
+    }
+    return "鹈鹕村驿站";
+  }
+  function getTradePrice(goodId, mode, curCity){
     const g = TRADE_GOODS.find(x=>x.id===goodId);
     if(!g) return 10;
     const day = getDayNum();
+    const city = curCity || getCurrentTradeCity();
     const h = Math.sin(day * 1.7 + goodId.charCodeAt(0) * 0.9);
-    const buy = Math.max(6, Math.round(g.base * (0.85 + (h + 1) * 0.14)));
-    const sell = Math.max(buy + 3, Math.round(g.base * (1.18 + (1 - h) * 0.18)));
-    return mode === "sell" ? sell : buy;
+    const buy = Math.max(8, Math.round(g.base * (0.90 + (h + 1) * 0.12)));
+    if(mode !== "sell") return buy;
+    const meta = (st.cargoMeta && st.cargoMeta[goodId]) || null;
+    const boughtHere = meta && meta.buyCity === city;
+    const isOrigin = city.includes(g.city) || g.city.includes(city);
+    if(boughtHere || isOrigin){
+      return Math.max(4, Math.floor(buy * 0.78));
+    }
+    const citySalt = city.split("").reduce((a,c)=>a+c.charCodeAt(0),0) % 7;
+    return Math.max(buy + 4, Math.round(g.base * (1.26 + (1 - h) * 0.14 + citySalt * 0.02)));
   }
   function getRoseRate(){
     const day = getDayNum();
-    return +(1.0 + Math.sin(day * 0.85) * 0.25).toFixed(2); // 1 💎 -> roseRate 🌹
+    return +(1.0 + Math.sin(day * 0.85) * 0.25).toFixed(2);
   }
 
-  // Fishing cast
+  // V30 Fishing: require nearby water + timed cast/bite + daily diminishing cap (#381)
+  function isNearWaterForFishing(){
+    if(typeof S==="undefined") return false;
+    if(S.dim==="rose_kingdom") return Math.hypot(S.pos.x, S.pos.z - 2) < 12;
+    if(S.dim!=="overworld" || typeof getBlock!=="function" || typeof B==="undefined") return false;
+    const px=Math.floor(S.pos.x), py=Math.floor(S.pos.y), pz=Math.floor(S.pos.z);
+    for(let dx=-6;dx<=6;dx+=2) for(let dz=-6;dz<=6;dz+=2) for(let dy=-3;dy<=1;dy++){
+      if(getBlock(px+dx, py+dy, pz+dz) === B.WATER) return true;
+    }
+    return false;
+  }
+  const _v30Fish = { state:"idle", t1:null, t2:null };
+  function resetV30Fish(){
+    clearTimeout(_v30Fish.t1); clearTimeout(_v30Fish.t2);
+    _v30Fish.state = "idle";
+  }
+  function ensureFishDay(){
+    const d = getDayNum();
+    if(st.fishDay !== d){ st.fishDay = d; st.fishToday = 0; saveV20(); }
+  }
   function castFishingLine(){
-    const isRain = typeof S!=="undefined" && S.weather==="rain";
-    const isNight = typeof S!=="undefined" && typeof DAY_LEN==="number" && (S.time/DAY_LEN>0.56 && S.time/DAY_LEN<0.94);
-    const isRose = typeof S!=="undefined" && S.dim==="rose";
-    const pool = FISH_DEX.map(f => {
-      let w = f.w;
-      if(isRain && (f.id==="rain_cat"||f.id==="rose_eel")) w *= 2.4;
-      if(isNight && f.id==="star_koi") w *= 2.8;
-      if(isRose && f.id==="rose_eel") w *= 3.5;
-      return {f, w};
-    });
-    const total = pool.reduce((s,x)=>s+x.w, 0);
-    let r = Math.random() * total, picked = FISH_DEX[0];
-    for(const item of pool){ r -= item.w; if(r <= 0){ picked = item.f; break; } }
-    st.fishBag = (st.fishBag || 0) + 1;
-    st.fishDex[picked.id] = (st.fishDex[picked.id] || 0) + 1;
-    saveV20();
-    if(typeof S!=="undefined"){ addEmeralds(picked.sell); if(typeof addXP==="function")addXP(18); }
-    if(typeof sfxAch==="function" && (picked.rarity==="史诗"||picked.rarity==="传说")) sfxAch();
-    else if(typeof sfxPlace==="function") sfxPlace();
-    if(typeof updateHud==="function") updateHud();
-    toast(`🎣 钓到【${picked.name}】（${picked.rarity}）！+1 鲜鱼食材、+${picked.sell} 💎`);
+    ensureFishDay();
+    if(_v30Fish.state === "waiting"){
+      resetV30Fish();
+      toast("🎣 提竿过早，浮漂还没下沉！");
+      renderWorkshop();
+      return;
+    }
+    if(_v30Fish.state === "bite"){
+      resetV30Fish();
+      const isRain = typeof S!=="undefined" && !!S.raining;
+      const isNight = typeof S!=="undefined" && (S.time > 0.56 || S.time < 0.08);
+      const isRose = typeof S!=="undefined" && S.dim==="rose_kingdom";
+      const pool = FISH_DEX.map(f => {
+        let w = f.w;
+        if(isRain && (f.id==="rain_cat"||f.id==="rose_eel")) w *= 2.4;
+        if(isNight && f.id==="star_koi") w *= 2.8;
+        if(isRose && f.id==="rose_eel") w *= 3.5;
+        return {f, w};
+      });
+      const total = pool.reduce((s,x)=>s+x.w, 0);
+      let r = Math.random() * total, picked = FISH_DEX[0];
+      for(const item of pool){ r -= item.w; if(r <= 0){ picked = item.f; break; } }
+      st.fishToday = (st.fishToday || 0) + 1;
+      st.fishBag = (st.fishBag || 0) + 1;
+      st.fishDex[picked.id] = (st.fishDex[picked.id] || 0) + 1;
+      saveV20();
+      let emGain = picked.sell, xpGain = 14, capNote = "";
+      if(st.fishToday > 12){ emGain = 0; xpGain = 2; capNote = "（今日垂钓收益已达上限，仅获食材）"; }
+      else if(st.fishToday > 6){ emGain = Math.max(2, Math.round(picked.sell * 0.5)); xpGain = 6; capNote = "（收益递减中）"; }
+      if(typeof S!=="undefined"){
+        if(emGain > 0) addEmeralds(emGain);
+        if(typeof addXP==="function" && xpGain > 0) addXP(xpGain);
+      }
+      if(typeof sfxAch==="function" && (picked.rarity==="史诗"||picked.rarity==="传说")) sfxAch();
+      else if(typeof sfxPlace==="function") sfxPlace();
+      if(typeof updateHud==="function") updateHud();
+      toast(`🎣 钓到【${picked.name}】（${picked.rarity}）！+1 食材${emGain>0?`、+${emGain} 💎`:""}${capNote}`);
+      renderWorkshop();
+      return;
+    }
+    if(!isNearWaterForFishing()){
+      toast("🌊 需要靠近水域（河边、湖畔、海岸或玫瑰喷泉）才能甩竿垂钓！");
+      return;
+    }
+    _v30Fish.state = "waiting";
+    if(typeof sfxPlace==="function") sfxPlace();
+    toast("🎣 已抛竿入水，请等待鱼儿咬钩（约 2~4 秒）…");
     renderWorkshop();
+    const waitMs = 2200 + Math.floor(Math.random() * 2000);
+    _v30Fish.t1 = setTimeout(()=>{
+      if(_v30Fish.state !== "waiting") return;
+      _v30Fish.state = "bite";
+      if(typeof sfxAch==="function") sfxAch();
+      toast("❗ 浮漂下沉！快点击「立即提竿」！", 3200);
+      renderWorkshop();
+      _v30Fish.t2 = setTimeout(()=>{
+        if(_v30Fish.state === "bite"){
+          resetV30Fish();
+          toast("🐟 鱼儿脱钩游走了，请重新甩竿");
+          renderWorkshop();
+        }
+      }, 4200);
+    }, waitMs);
   }
 
-  // Daily Trial Tower
+  // V30 Daily Trial Tower: real daily cap (3 tries/day) + actual combat wave (#383)
+  const MAX_TOWER_TRIES_PER_DAY = 3;
   function ensureTowerDay(){
     const d = getDayNum();
-    if(st.towerDay !== d){ st.towerDay = d; st.towerFloor = 0; saveV20(); }
+    if(st.towerDay !== d){
+      st.towerDay = d;
+      st.towerFloor = 0;
+      st.towerTriesToday = 0;
+      saveV20();
+    }
   }
+  window._v30Trial = { active:false, floor:0, total:0, killed:0, timeLeft:0 };
   function challengeNextTowerFloor(){
     ensureTowerDay();
+    if(window._v30Trial.active){
+      toast(`⚔️ 第 ${window._v30Trial.floor} 层试炼正在进行中，请先击败场上试炼敌怪！`);
+      return;
+    }
+    if((st.towerTriesToday || 0) >= MAX_TOWER_TRIES_PER_DAY){
+      toast(`🗼 今日试炼次数已用完（${MAX_TOWER_TRIES_PER_DAY}/${MAX_TOWER_TRIES_PER_DAY}），请明天再来挑战`);
+      return;
+    }
+    if(typeof S==="undefined" || S.dim !== "overworld"){
+      toast("🗼 请先返回主世界空旷地带再开启试炼塔实战！");
+      return;
+    }
     const nextF = (st.towerFloor || 0) + 1;
-    const lv = (typeof S!=="undefined" && S.lv) ? S.lv : 1;
-    const power = lv * 14 + (activeBuffs.feast ? 25 : 0) + (activeBuffs.regen ? 12 : 0) + (S && S.kingState && S.kingState.coronated ? 30 : 0);
-    const req = nextF * 16 + 8;
-    const winChance = Math.min(0.95, Math.max(0.28, 0.55 + (power - req) / 90));
-    if(Math.random() <= winChance){
+    st.towerTriesToday = (st.towerTriesToday || 0) + 1;
+    saveV20();
+    const count = Math.min(5, 1 + nextF);
+    const spawned = [];
+    for(let i=0;i<count;i++){
+      const ang = (Math.PI * 2 * i) / count + 0.3;
+      const sx = S.pos.x + Math.cos(ang) * 9;
+      const sz = S.pos.z + Math.sin(ang) * 9;
+      const tType = (i % 2 === 1 && nextF >= 2) ? "skeleton" : "zombie";
+      if(typeof spawnMob==="function"){
+        const before = (typeof mobs!=="undefined") ? mobs.length : 0;
+        spawnMob(tType, sx, sz);
+        if(typeof mobs!=="undefined" && mobs.length > before){
+          const mb = mobs[mobs.length - 1];
+          mb.isTrialEnemy = true;
+          mb.maxHp = Math.round((mb.maxHp || 16) * (1 + nextF * 0.25));
+          mb.hp = mb.maxHp;
+          spawned.push(mb);
+        }
+      }
+    }
+    window._v30Trial = { active:true, floor:nextF, total:spawned.length||count, killed:0, timeLeft:45, enemies:spawned };
+    const ov = document.getElementById("workshop-overlay");
+    if(ov) ov.style.display = "none";
+    if(typeof sfxAch==="function") sfxAch();
+    toast(`🗼 试炼塔第 ${nextF} 层实战开启！请在 45 秒内击败 ${window._v30Trial.total} 名试炼守卫！（今日第 ${st.towerTriesToday}/${MAX_TOWER_TRIES_PER_DAY} 次）`, 4500);
+  }
+  function tickV30Trial(dt){
+    const tr = window._v30Trial;
+    if(!tr || !tr.active) return;
+    if(typeof isAnyModalOpen==="function" && isAnyModalOpen()) return;
+    if(typeof S!=="undefined" && (S.dead || S.dim !== "overworld")){
+      tr.active = false;
+      toast("🗼 试炼已中断");
+      return;
+    }
+    tr.timeLeft -= dt;
+    const alive = (tr.enemies || []).filter(e => e && e.hp > 0 && typeof mobs!=="undefined" && mobs.includes(e));
+    tr.killed = tr.total - alive.length;
+    if(alive.length === 0){
+      tr.active = false;
+      const nextF = tr.floor;
       st.towerFloor = nextF;
       if(nextF > (st.bestFloor||0)) st.bestFloor = nextF;
       saveV20();
-      const rewE = 10 + nextF * 5;
-      const rewXp = 22 + nextF * 8;
+      const rewE = 12 + nextF * 6;
+      const rewXp = 25 + nextF * 10;
       if(typeof S!=="undefined"){ addEmeralds(rewE); if(typeof addXP==="function")addXP(rewXp); }
       if(typeof triggerCamShake==="function") triggerCamShake(0.2);
       if(typeof sfxAch==="function") sfxAch();
       if(typeof updateHud==="function") updateHud();
-      toast(`🗼 试炼塔第 ${nextF} 层通关！获得 +${rewE} 💎、+${rewXp} XP`);
-    } else {
-      if(typeof damagePlayer==="function") damagePlayer(Math.min(6, 2 + Math.floor(nextF/3)), "试炼塔败北");
-      toast(`⚠️ 第 ${nextF} 层受阻！建议先吃料理 Buff 或提升等级再来挑战`);
+      toast(`🏆 试炼塔第 ${nextF} 层实战通关！获得 +${rewE} 💎、+${rewXp} XP`, 4500);
+      return;
     }
-    renderWorkshop();
+    if(tr.timeLeft <= 0){
+      tr.active = false;
+      alive.forEach(e => {
+        if(e.m && typeof scene!=="undefined") scene.remove(e.m);
+        if(typeof mobs!=="undefined"){ const idx=mobs.indexOf(e); if(idx>=0) mobs.splice(idx,1); }
+      });
+      toast(`⏳ 第 ${tr.floor} 层试炼超时未全歼守卫（已击败 ${tr.killed}/${tr.total}），请强化装备后再战！`, 4000);
+    }
   }
 
   // Workshop UI
@@ -10809,10 +11061,13 @@ requestAnimationFrame(animate);
       });
       body.appendChild(grid);
     } else if(activeWTab === "fish"){
+      ensureFishDay();
       const cnt = Object.keys(st.fishDex||{}).length;
+      const nearW = isNearWaterForFishing();
+      const btnLbl = _v30Fish.state==="bite" ? "❗ 立即提竿！" : (_v30Fish.state==="waiting" ? "等待咬钩中…" : "甩竿垂钓");
       const top = document.createElement("div");
       top.className = "v20-row";
-      top.innerHTML = `<div><b>🎣 快速甩竿垂钓</b><div style="color:#9fb5cc;font-size:11px">图鉴已收录 ${cnt}/${FISH_DEX.length} 种 · 当前食材 ${st.fishBag||0} 份（雨天/夜晚稀有鱼概率飙升）</div></div><button class="btn" id="btn-cast-fish">甩竿！</button>`;
+      top.innerHTML = `<div><b>🎣 水畔垂钓（${nearW?"✅ 已靠近水域":"⚠️ 需靠近水边"}）</b><div style="color:#9fb5cc;font-size:11px">图鉴 ${cnt}/${FISH_DEX.length} · 食材 ${st.fishBag||0} 份 · 今日已钓 ${st.fishToday||0}/12 次（前6次满额）</div></div><button class="btn" id="btn-cast-fish">${btnLbl}</button>`;
       top.querySelector("#btn-cast-fish").onclick = castFishingLine;
       body.appendChild(top);
       const grid = document.createElement("div");
@@ -10826,10 +11081,11 @@ requestAnimationFrame(animate);
       });
       body.appendChild(grid);
     } else if(activeWTab === "trade"){
+      const curCity = getCurrentTradeCity();
       const rate = getRoseRate();
       const fx = document.createElement("div");
       fx.className = "v20-row";
-      fx.innerHTML = `<div><b>🌹 双界汇率：1 💎 ⇄ ${rate} 🌹玫瑰币</b><div style="color:#9fb5cc;font-size:11px">当前持有玫瑰币：${st.roseCoins||0} 🌹（每日波动）</div></div><div style="display:flex;gap:5px"><button class="btn sec" style="padding:4px 8px;font-size:11px" id="btn-fx-buy">10💎换玫瑰</button><button class="btn sec" style="padding:4px 8px;font-size:11px" id="btn-fx-sell">10🌹换绿宝石</button></div>`;
+      fx.innerHTML = `<div><b>🌹 双界汇率：1 💎 ⇄ ${rate} 🌹玫瑰币 · 当前所在地：${curCity}</b><div style="color:#9fb5cc;font-size:11px">持有玫瑰币 ${st.roseCoins||0} 🌹 · 提示：同城倒卖会折价，前往其他城邦出售才可赚取跨城差价！</div></div><div style="display:flex;gap:5px"><button class="btn sec" style="padding:4px 8px;font-size:11px" id="btn-fx-buy">10💎换玫瑰</button><button class="btn sec" style="padding:4px 8px;font-size:11px" id="btn-fx-sell">10🌹换绿宝石</button></div>`;
       fx.querySelector("#btn-fx-buy").onclick = () => {
         if(!S || (!S.creative && getEmeralds()<10)){ toast("需要 10 💎"); return; }
         if(!S.creative) addEmeralds(-10);
@@ -10846,39 +11102,51 @@ requestAnimationFrame(animate);
         toast(`已换回 +${gain} 💎 绿宝石`); renderWorkshop();
       };
       body.appendChild(fx);
+      if(!st.cargoMeta) st.cargoMeta = {};
       TRADE_GOODS.forEach(g => {
-        const bp = getTradePrice(g.id, "buy");
-        const sp = getTradePrice(g.id, "sell");
+        const bp = getTradePrice(g.id, "buy", curCity);
+        const sp = getTradePrice(g.id, "sell", curCity);
         const hold = (st.cargo && st.cargo[g.id]) || 0;
+        const meta = st.cargoMeta[g.id];
+        const tag = sp < bp ? `<span style="color:#ff9b9b">同城折价</span>` : `<span style="color:#7ef0a6">跨城溢价</span>`;
         const row = document.createElement("div");
         row.className = "v20-row";
-        row.innerHTML = `<div><b>${g.name}</b> <span style="color:#9fd4ff">· ${g.city}特产</span><div style="color:#b8cfe6;font-size:11px">收购 ${bp} 💎 · 外销 ${sp} 💎 · 持有 ${hold} 箱</div></div><div style="display:flex;gap:5px"><button class="btn sec" style="padding:4px 8px;font-size:11px" data-buy="1">买1箱</button><button class="btn" style="padding:4px 8px;font-size:11px" data-sell="1" ${hold>0?"":"disabled"}>卖1箱</button></div>`;
+        row.innerHTML = `<div><b>${g.name}</b> <span style="color:#9fd4ff">· ${g.city}特产</span> ${tag}<div style="color:#b8cfe6;font-size:11px">买入 ${bp} 💎 · 本城收购 ${sp} 💎 · 持有 ${hold} 箱${meta&&hold>0?`（购于${meta.buyCity}）`:""}</div></div><div style="display:flex;gap:5px"><button class="btn sec" style="padding:4px 8px;font-size:11px" data-buy="1">买1箱</button><button class="btn" style="padding:4px 8px;font-size:11px" data-sell="1" ${hold>0?"":"disabled"}>卖1箱</button></div>`;
         row.querySelector("[data-buy]").onclick = () => {
           if(!S || (!S.creative && getEmeralds()<bp)){ toast(`绿宝石不足（需要 ${bp} 💎）`); return; }
           if(!S.creative) addEmeralds(-bp);
-          st.cargo[g.id] = hold + 1; saveV20();
+          const prevHold = (st.cargo && st.cargo[g.id]) || 0;
+          const prevCost = (st.cargoMeta[g.id] && st.cargoMeta[g.id].avgCost) || bp;
+          st.cargo[g.id] = prevHold + 1;
+          st.cargoMeta[g.id] = { buyCity: curCity, avgCost: Math.round((prevCost * prevHold + bp) / (prevHold + 1)) };
+          saveV20();
           if(typeof updateHud==="function") updateHud();
-          toast(`已采购 1 箱${g.name}`); renderWorkshop();
+          toast(`已在【${curCity}】采购 1 箱${g.name}（-${bp} 💎）`); renderWorkshop();
         };
         const sBtn = row.querySelector("[data-sell]");
         if(sBtn && hold>0) sBtn.onclick = () => {
-          st.cargo[g.id] = hold - 1; saveV20();
+          const avgCost = (st.cargoMeta[g.id] && st.cargoMeta[g.id].avgCost) || bp;
+          const net = sp - avgCost;
+          st.cargo[g.id] = hold - 1;
+          if(st.cargo[g.id] <= 0) delete st.cargoMeta[g.id];
+          saveV20();
           if(S) addEmeralds(sp);
           if(typeof sfxAch==="function") sfxAch();
           if(typeof updateHud==="function") updateHud();
-          toast(`🐫 跨城出售【${g.name}】净赚 +${sp} 💎！`); renderWorkshop();
+          toast(`🐫 在【${curCity}】售出【${g.name}】入账 ${sp} 💎（净${net>=0?"赚 +"+net:"亏 "+net} 💎）`); renderWorkshop();
         };
         body.appendChild(row);
       });
     } else {
       ensureTowerDay();
+      const triesLeft = Math.max(0, MAX_TOWER_TRIES_PER_DAY - (st.towerTriesToday||0));
       const card = document.createElement("div");
       card.className = "v20-card";
       card.style.padding = "14px";
-      card.innerHTML = `<b style="font-size:15px">🗼 每日试炼塔 · 今日已通 ${st.towerFloor||0} 层</b>
-        <div style="font-size:12px;margin:4px 0">历史最高纪录：<span style="color:#6ef07a;font-weight:700">第 ${st.bestFloor||0} 层</span></div>
-        <div style="font-size:11.5px;color:#b8cfe6">战力取决于角色等级、加冕状态与烹饪 Buff。层数越高，绿宝石与经验奖励越丰厚！</div>
-        <button class="btn" style="margin-top:10px;align-self:flex-start" id="btn-tower-go">⚔️ 挑战第 ${(st.towerFloor||0)+1} 层</button>`;
+      card.innerHTML = `<b style="font-size:15px">🗼 每日试炼塔（实战模式）· 今日已通 ${st.towerFloor||0} 层</b>
+        <div style="font-size:12px;margin:4px 0">历史最高纪录：<span style="color:#6ef07a;font-weight:700">第 ${st.bestFloor||0} 层</span> · 今日剩余次数：<span style="color:#ffd452;font-weight:700">${triesLeft}/${MAX_TOWER_TRIES_PER_DAY}</span></div>
+        <div style="font-size:11.5px;color:#b8cfe6">开启后将在主世界刷出试炼守卫波次，45 秒内全部击败即可通关领奖。</div>
+        <button class="btn" style="margin-top:10px;align-self:flex-start" id="btn-tower-go" ${triesLeft<=0?"disabled":""}>${triesLeft>0?`⚔️ 实战挑战第 ${(st.towerFloor||0)+1} 层`:"今日次数已用完"}</button>`;
       card.querySelector("#btn-tower-go").onclick = challengeNextTowerFloor;
       body.appendChild(card);
     }
@@ -10915,6 +11183,7 @@ requestAnimationFrame(animate);
   // Main tick hooked into animate()
   let buffAcc = 0, regenAcc = 0, bgmInit = false;
   window.v20Tick = function(dt, now){
+    tickV30Trial(dt);
     if(!bgmInit){ bgmInit = true; syncBgmBtn(); }
     if(typeof S==="undefined" || S.paused) return;
 
