@@ -1233,6 +1233,88 @@ body.map-active #fabTop {
   border-color: transparent;
 }
 
+
+/* === v12: Forgetting Curve, Weekday Streak, Makeup Card & Exam Credibility === */
+.today-sec-head {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sub);
+  margin: 10px 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.today-sec-head:first-child { margin-top: 2px; }
+.today-sec-head.due { color: #b45309; }
+[data-theme="dark"] .today-sec-head.due { color: #fbbf24; }
+.wbar-weekday {
+  font-size: 10px;
+  color: var(--sub);
+  margin-top: 2px;
+  line-height: 1.1;
+}
+.wbar-col.missed .wbar-track {
+  background: rgba(148, 163, 184, 0.16);
+  border: 1px dashed rgba(148, 163, 184, 0.45);
+}
+.makeup-bar {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.round-plan-box {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--accent-soft, #eef2ff);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--ink);
+  line-height: 1.5;
+}
+.diff-badge {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.diff-badge.d3 { background: #fee2e2; color: #b91c1c; }
+.diff-badge.d2 { background: #e0f2fe; color: #0369a1; }
+.diff-badge.d1 { background: #f3e8ff; color: #6d28d9; }
+[data-theme="dark"] .diff-badge.d3 { background: rgba(239,68,68,.2); color: #fca5a5; }
+[data-theme="dark"] .diff-badge.d2 { background: rgba(14,165,233,.2); color: #7dd3fc; }
+[data-theme="dark"] .diff-badge.d1 { background: rgba(139,92,246,.2); color: #c4b5fd; }
+.writing-rule-box {
+  margin: 8px 0 12px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+[data-theme="dark"] .writing-rule-box {
+  background: rgba(245,158,11,.12);
+  border-color: rgba(251,191,36,.3);
+  color: #fcd34d;
+}
+.jump-pill.empty-filter {
+  opacity: 0.42;
+  border-style: dashed;
+}
+
 </style>
 </head>
 <body data-subject="math" data-theme="light">
@@ -3792,8 +3874,14 @@ function setMastery(node, path, val) {
   const key = nodeKey(node, path);
   if (!state.mastery) state.mastery = {};
   const prev = state.mastery[key] || 'todo';
-  if (val === 'todo') delete state.mastery[key];
-  else state.mastery[key] = val;
+  if (!state.masteryTs || typeof state.masteryTs !== 'object') state.masteryTs = {};
+  if (val === 'todo') {
+    delete state.mastery[key];
+    delete state.masteryTs[key];
+  } else {
+    state.mastery[key] = val;
+    state.masteryTs[key] = Date.now();
+  }
   if (val === 'mastered' && prev !== 'mastered') recordMasteryForStreak(key, true);
   else if (prev === 'mastered' && val !== 'mastered') recordMasteryForStreak(key, false);
   saveState();
@@ -3976,6 +4064,50 @@ function updateProgress() {
 
 
 /* === v11: Wrong-Point Notebook, SpeechSynthesis TTS & Resume Anchor === */
+
+/* === v12: Forgetting Curve, Weekday Labels & Monthly Makeup Cards === */
+function getWeekdayCN(dateKey) {
+  const parts = String(dateKey || '').split('-').map(Number);
+  if (parts.length !== 3) return '';
+  const d = new Date(parts[0], parts[1] - 1, parts[2]);
+  return ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()] || '';
+}
+function getMakeupCardsLeft() {
+  const ym = getLocalDateKey(0).slice(0, 7);
+  if (!state.makeupUsed || typeof state.makeupUsed !== 'object') state.makeupUsed = {};
+  const used = Number(state.makeupUsed[ym] || 0);
+  return Math.max(0, 2 - used);
+}
+function canUseMakeupYesterday() {
+  const yKey = getLocalDateKey(-1);
+  const yCnt = dayLogCount((state.studyLog || {})[yKey]);
+  return yCnt === 0 && getMakeupCardsLeft() > 0;
+}
+function useMakeupCardYesterday() {
+  if (!canUseMakeupYesterday()) {
+    toast('昨天已打卡或本月补签卡已用完');
+    return;
+  }
+  const ym = getLocalDateKey(0).slice(0, 7);
+  const yKey = getLocalDateKey(-1);
+  if (!state.studyLog || typeof state.studyLog !== 'object') state.studyLog = {};
+  if (!state.makeupUsed || typeof state.makeupUsed !== 'object') state.makeupUsed = {};
+  state.studyLog[yKey] = ['__makeup__'];
+  state.makeupUsed[ym] = Number(state.makeupUsed[ym] || 0) + 1;
+  saveState();
+  render();
+  toast(`🩹 已用补签卡补签昨天（${yKey}），本月剩余 ${getMakeupCardsLeft()} 张`);
+}
+function isDueForCurveReview(key, st) {
+  if (getWrongCount(key) > 0 && st !== 'mastered') return true;
+  if (st === 'reviewing') return true;
+  if (st === 'mastered' && state.masteryTs && state.masteryTs[key]) {
+    const daysAgo = (Date.now() - Number(state.masteryTs[key])) / 86400000;
+    if (daysAgo >= 3) return true;
+  }
+  return false;
+}
+
 function getWrongCount(key) {
   if (!state.wrongCounts || typeof state.wrongCounts !== 'object') return 0;
   return Number(state.wrongCounts[key] || 0);
@@ -4579,7 +4711,15 @@ function renderListView() {
       const chapCleared = chapCounter.total > 0 && chapCounter.mastered >= chapCounter.total;
       bodyHtml += `
         <div class="chap-foot-bar ${chapCleared ? 'cleared' : ''}">
-          <span>${chapCleared ? `🎉 本章已全部通关（${chapCounter.mastered}/${chapCounter.total}）` : `📌 本章小结：已掌握 ${chapCounter.mastered}/${chapCounter.total}（${chapPct}%）`}</span>
+          <span>${(() => {
+            if (chapCleared) return `🎉 本章已全部通关（${chapCounter.mastered}/${chapCounter.total}）`;
+            const hfLeft = [];
+            (function scanHf(nd, pp){
+              if (isPointNode(nd) && Number((info(nd)||{}).freq) === 3 && getMastery(nd, pp) !== 'mastered') hfLeft.push(nd);
+              (nd.children||[]).forEach((cc, ii) => scanHf(cc, pp + '.' + ii));
+            })(ch, cPath);
+            return `📌 本章小结：已掌握 ${chapCounter.mastered}/${chapCounter.total}（${chapPct}%）${hfLeft.length ? ' · 高频待攻 ' + hfLeft.length + ' 个' : ''}`;
+          })()}</span>
           <div class="chap-foot-actions">
             <button class="icon-btn" style="height:28px;font-size:11.8px" data-chap-quiz="${ci}">📝 本章自测</button>
             ${chapCleared ? `<button class="icon-btn primary" style="height:28px;font-size:11.8px" data-chap-share="${ci}">📤 分享通关卡</button>` : ''}
@@ -4707,9 +4847,11 @@ function renderListView() {
     </div>`;
   }
 
-  if (searchKw && otherMatchCnt > 0 && visibleUniqueKeys.size > 0) {
+  if (searchKw && otherMatchCnt > 0) {
+    const crossVerb = visibleUniqueKeys.size > 0 ? '中也有' : '中有';
+    const curPrefix = visibleUniqueKeys.size > 0 ? '' : '当前科目暂无结果，';
     bannerHtml += `<div class="cross-sub-banner">
-      <span>💡 另一科<b>「${otherSubName}」</b>中也有 <b>${otherMatchCnt}</b> 个匹配「${esc(searchKw)}」的考点</span>
+      <span>💡 ${curPrefix}另一科<b>「${otherSubName}」</b>${crossVerb} <b>${otherMatchCnt}</b> 个匹配「${esc(searchKw)}」的考点</span>
       <button class="icon-btn primary" id="crossSubSwitchBtn" style="height:28px;font-size:12px">切到${otherSubName}查看 →</button>
     </div>`;
   }
@@ -4988,7 +5130,14 @@ function renderStatsView() {
       </div>
       <div class="stats-hero-right">
         <h2>${subject === 'math' ? '高等数学' : '大学英语'} · 复习进度</h2>
-        <div style="font-size:12px;color:var(--sub);margin:2px 0 6px">⏳ 距目标考试（${esc(examDateStr)}）还有 <b>${daysLeft}</b> 天 · 建议每天攻克 <b>${perDay}</b> 个考点</div>
+        <div style="font-size:12px;color:var(--sub);margin:2px 0 4px">⏳ 距参考考期（${esc(examDateStr)}，以浙江省教育考试院公告为准）还有 <b>${daysLeft}</b> 天</div>
+        ${(() => {
+          const msAll = getSubjectStats('math'), esAll = getSubjectStats('english');
+          const dualDone = msAll.mastered + esAll.mastered, dualTot = msAll.total + esAll.total;
+          const daysPerRound = Math.max(1, Math.ceil(s.total / 5));
+          const rounds = Math.max(1, Math.floor(daysLeft / daysPerRound));
+          return `<div class="round-plan-box">📊 双科总进度：<b>${dualDone}/${dualTot}</b>（高数 ${msAll.mastered}/${msAll.total} · 英语 ${esAll.mastered}/${esAll.total}）<br>🗓 按每天 5 点节奏，距考还可完整过 <b>${rounds} 轮</b>（一轮打基础 → 二轮攻高频 → 三轮清易错）</div>`;
+        })()}
         <div class="stats-kpi-row">
           <span class="stats-kpi"><b>${s.mastered}</b>已掌握</span>
           <span class="stats-kpi"><b>${s.reviewing}</b>复习中</span>
@@ -5013,8 +5162,13 @@ function renderStatsView() {
       <div class="week-bars">
         ${streakInfo.last7.map(d => {
           const pctH = d.count ? Math.min(100, Math.max(18, d.count * 20)) : 4;
-          return `<div class="wbar-col"><div class="wbar-track"><div class="wbar-fill" style="height:${pctH}%;opacity:${d.count?1:.22}"></div></div><span>${d.label}</span></div>`;
+          const wd = getWeekdayCN(d.key);
+          return `<div class="wbar-col ${d.count ? '' : 'missed'}"><div class="wbar-track"><div class="wbar-fill" style="height:${pctH}%;opacity:${d.count?1:.22}"></div></div><span>${d.label}</span><span class="wbar-weekday">${wd}</span></div>`;
         }).join('')}
+      </div>
+      <div class="makeup-bar">
+        <span>${canUseMakeupYesterday() ? '🌱 昨天漏打卡了？别焦虑，用补签卡续上节奏' : (streakInfo.streak > 0 ? '🔥 节奏很稳！本月剩余补签卡 ' + getMakeupCardsLeft() + ' 张' : '🌱 今天学完 1 个考点即可开启新打卡（本月补签卡 ' + getMakeupCardsLeft() + ' 张）')}</span>
+        ${canUseMakeupYesterday() ? '<button class="icon-btn" id="useMakeupYesterdayBtn" style="height:28px;font-size:11.5px">🩹 补签昨天</button>' : ''}
       </div>
     </div>
 
@@ -5035,6 +5189,7 @@ function renderStatsView() {
     startQuickReview();
   });
   $('#statsBackupBtn').addEventListener('click', () => openBackupModal('export'));
+  if ($('#useMakeupYesterdayBtn')) $('#useMakeupYesterdayBtn').addEventListener('click', useMakeupCardYesterday);
   if ($('#statsShareBtn')) $('#statsShareBtn').addEventListener('click', () => openProgressShareCard());
   $$('[data-jump-chap]').forEach(el => {
     el.addEventListener('click', () => {
@@ -5421,8 +5576,13 @@ function renderDrawer(path) {
     html += `<div class="pitfall-box"><b>⚠ 高频易错避坑：</b>${renderMathInHTML(x.pitfall)}</div>`;
   }
 
+  if (subject === 'english' && /写作|作文|书信|议论文|图表/.test((x.title || '') + (x.chapter || ''))) {
+    html += `<div class="writing-rule-box"><b>📏 浙江专升本英语写作词数与评分口径：</b>真题要求约 <b>120 词</b>（最佳安全区间 <b>110–140 词</b>）；低于 100 词通常按档降分，超过 160 词易增加语法失误与时间风险，建议控制在 3 段 10–12 句。</div>`;
+  }
   if (x.example) {
-    html += `<div class="sec-label">典型例题 / 实战模板 <span style="font-weight:500;font-size:11px;color:var(--sub);margin-left:6px">（2022–2026 浙江真题母题）</span></div>
+    const dLvl = Number(x.freq || 2);
+    const dLabel = dLvl === 3 ? '真题高频' : (dLvl === 2 ? '基础巩固' : '拔高拓展');
+    html += `<div class="sec-label">典型例题 / 实战模板 <span class="diff-badge d${dLvl}">${dLabel}</span><span style="font-weight:500;font-size:11px;color:var(--sub);margin-left:6px">（2022–2026 浙江真题母题）</span></div>
       <details class="ex-collapse">
         <summary><span>👁 点击展开典型例题与解析（防偷看）</span><span style="font-size:11px;color:var(--sub)">展开 ▾</span></summary>
         <div class="example-box">${renderMathInHTML(x.example)}</div>
@@ -5870,19 +6030,31 @@ function openTodayModal() {
   const doneCnt = plan.items.filter(it => getMastery(it.node, it.path) === 'mastered').length;
   $('#todayModalTitle').textContent = `⚡ ${subject === 'math' ? '高等数学' : '大学英语'} · 今日任务（${doneCnt}/${plan.items.length}）`;
   $('#todayModalSub').textContent = '优先安排复习中与高频未学考点。点任意条目直接学习，抽屉内「下一考点」将按本清单顺序推进。';
-  $('#todayTaskList').innerHTML = plan.items.map((it, i) => {
+  const allPtsNow = collectSubjectPoints(subject);
+  const dueReviewPts = allPtsNow.filter(it => isDueForCurveReview(it.key, getMastery(it.node, it.path))).slice(0, 3);
+  const dueKeys = new Set(dueReviewPts.map(it => it.key));
+  const newLearnPts = plan.items.filter(it => !dueKeys.has(it.key));
+  const renderTodayRow = (it, idx, badgeTxt) => {
     const x = info(it.node);
     const st = getMastery(it.node, it.path);
     return `
       <button class="today-item ${st === 'mastered' ? 'done' : ''}" data-today-path="${it.path}">
         <div class="today-item-left">
-          <div class="today-item-title">${i + 1}. ${esc(x.title)}</div>
+          <div class="today-item-title">${idx + 1}. ${esc(x.title)}</div>
           <div class="today-item-sub">${esc(x.brief || '')}</div>
         </div>
-        <span class="tag">${statusLabel(st)}</span>
+        <span class="tag">${badgeTxt || statusLabel(st)}</span>
       </button>
     `;
-  }).join('');
+  };
+  let listHtml = '';
+  if (dueReviewPts.length) {
+    listHtml += `<div class="today-sec-head due"><span>⏰ 遗忘曲线到期必复习（${dueReviewPts.length} 个）</span><span>优先巩固</span></div>`;
+    listHtml += dueReviewPts.map((it, i) => renderTodayRow(it, i, getWrongCount(it.key) > 0 ? `错${getWrongCount(it.key)}次` : '到期复习')).join('');
+  }
+  listHtml += `<div class="today-sec-head"><span>✨ 今日新学计划（${newLearnPts.length} 个 · 高频优先）</span><span>完成即打卡</span></div>`;
+  listHtml += newLearnPts.map((it, i) => renderTodayRow(it, i)).join('');
+  $('#todayTaskList').innerHTML = listHtml;
   $$('#todayTaskList [data-today-path]').forEach(btn => {
     btn.addEventListener('click', () => {
       mode = 'chapter'; viewMode = 'list';
@@ -6555,6 +6727,8 @@ function buildCompactBackupCode() {
     m: state.mastery || {},
     s: state.studyLog || {},
     w: state.wrongCounts || {},
+    mt: state.masteryTs || {},
+    mk: state.makeupUsed || {},
     n: notes,
     e: edits,
     c: {
