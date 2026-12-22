@@ -3490,6 +3490,8 @@ function switchDimension(dim){
   if(dim!=="rose_kingdom"&&typeof roseBgmOn!=="undefined"&&roseBgmOn)toggleRoseMusicBox();
   if(kingNpcMesh)kingNpcMesh.visible=(dim==="overworld");
   if(roseKingdomGroup)roseKingdomGroup.visible=(dim==="rose_kingdom");
+  if(typeof window.v21ResetCharge==="function")window.v21ResetCharge();
+  if(typeof window.v22OnDimChange==="function")window.v22OnDimChange(dim);
   clearAllChunks();clearEntities();
   if(dim==="rose_kingdom"){
     unlockAch("rose_portal");
@@ -4948,12 +4950,20 @@ window.addEventListener("keydown",e=>{
   if(code==="KeyM"){toggleMute();return;}
   if(S.paused)return;
   if(code==="KeyR"){toggleWeather();return;}
-  if(code==="KeyZ"||code==="AltLeft"){e.preventDefault();triggerTacticalDash();return;}
+  if(code==="KeyZ"||code==="AltLeft"){
+    e.preventDefault();
+    if(code==="KeyZ"&&(!S.onGround||(typeof v20IsGliderOn==="function"&&v20IsGliderOn())))return;
+    triggerTacticalDash();return;
+  }
   if(code==="KeyB"){addWaypoint();return;}
   if(code==="KeyQ"){castRoyalSmite();return;}
   if(code==="KeyV"){castRoyalRallyHorn();return;}
   if(code==="KeyX"){castRoyalTreasureRain();return;}
-  if(code==="KeyF"){S.flying=!S.flying;toast(S.flying?"飞行模式：开":"飞行模式：关");return;}
+  if(code==="KeyF"){
+    const _hf=S.hotbar[S.sel];
+    if(_hf&&_hf.id===IT.BOW)return; // Holding bow: F is dedicated to V21 bow charge
+    S.flying=!S.flying;toast(S.flying?"飞行模式：开":"飞行模式：关");return;
+  }
   if(code==="F5"){e.preventDefault();S.thirdPerson=!S.thirdPerson;playerModel.visible=S.thirdPerson;toast(S.thirdPerson?"第三人称视角":"第一人称视角");return;}
   if(code.startsWith("Digit")){const n=Number(code[5])-1;if(n>=0&&n<9){S.sel=n;renderHotbar();showItemLabel();}}
   if(code==="Space"){
@@ -5015,12 +5025,26 @@ function clearInputState(){
   for(const k in keys)keys[k]=false;
   mining=false;mineProg=0;mineTarget=null;dragLook=false;placingHold=false;placeCd=0;
 }
+const _FLEX_MODALS=["blueprint-overlay","bounty-overlay","workshop-overlay","siege-result-overlay","legion-v22-overlay"];
+function isAnyModalOpen(){
+  if(document.querySelector(".overlay.show"))return true;
+  for(const id of _FLEX_MODALS){
+    const el=document.getElementById(id);
+    if(el&&el.style.display&&el.style.display!=="none")return true;
+  }
+  return false;
+}
+window.isAnyModalOpen=isAnyModalOpen;
 function closeAllModals(resume=true){
   const ids=["inv-overlay","settings-overlay","sign-overlay","geo-overlay","furnace-overlay","chest-overlay","trade-overlay","enchant-overlay","tribute-overlay","diplo-overlay","court-overlay","gov-overlay","map-overlay","chron-overlay","pet-overlay","ach-overlay","rose-portal-overlay","mp-overlay","help-overlay","wardrobe-overlay"];
   let closed=false;
   ids.forEach(id=>{
     const el=document.getElementById(id);
     if(el&&el.classList.contains("show")){el.classList.remove("show");closed=true;}
+  });
+  _FLEX_MODALS.forEach(id=>{
+    const el=document.getElementById(id);
+    if(el&&el.style.display&&el.style.display!=="none"){el.style.display="none";closed=true;}
   });
   if(closed&&resume&&!S.dead&&!document.getElementById("start-overlay").classList.contains("show")){
     S.paused=false;
@@ -10803,9 +10827,13 @@ requestAnimationFrame(animate);
       renderWorkshop();
     });
   });
+  window.v20IsGliderOn = () => !!gliderOn;
   window.addEventListener("keydown", e => {
     if(e.target && (e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA")) return;
-    if(e.key==="z" || e.key==="Z") setGlider(!gliderOn);
+    if(typeof isAnyModalOpen==="function" && isAnyModalOpen()) return;
+    if((e.key==="z" || e.key==="Z") && typeof S!=="undefined" && !S.paused && !S.dead){
+      if(!S.onGround || gliderOn) setGlider(!gliderOn);
+    }
   });
 
   // Main tick hooked into animate()
@@ -10955,12 +10983,18 @@ requestAnimationFrame(animate);
   // Bow Charge & 3D Parabolic Trajectory Preview (hold F key to charge & release to fire!)
   let charging=false, chargeT=0, arcLine=null;
   function clearArc(){
-    if(arcLine && typeof scene!=="undefined"){ scene.remove(arcLine); arcLine=null; }
+    if(arcLine && typeof scene!=="undefined"){
+      scene.remove(arcLine);
+      if(arcLine.geometry)arcLine.geometry.dispose();
+      if(arcLine.material)arcLine.material.dispose();
+      arcLine=null;
+    }
     const w=document.getElementById("bow-charge-wrap");
     const l=document.getElementById("bow-charge-lbl");
     if(w)w.style.display="none";
     if(l)l.style.display="none";
   }
+  window.v21ResetCharge = function(){ charging=false; chargeT=0; clearArc(); };
   function updateArc(cf){
     if(typeof THREE==="undefined"||typeof scene==="undefined"||typeof S==="undefined")return;
     const dir=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(S.pitch,S.yaw,0,"YXZ")).normalize();
@@ -10992,9 +11026,13 @@ requestAnimationFrame(animate);
 
   window.addEventListener("keydown", e=>{
     if(e.target&&(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"))return;
+    if(typeof isAnyModalOpen==="function"&&isAnyModalOpen())return;
     if((e.key==="f"||e.key==="F")&&!e.repeat&&!charging){
-      if(typeof S!=="undefined"&&!S.paused){
-        charging=true; chargeT=0.2;
+      if(typeof S!=="undefined"&&!S.paused&&!S.dead){
+        const held=S.hotbar&&S.hotbar[S.sel];
+        if(held&&typeof IT!=="undefined"&&held.id===IT.BOW){
+          charging=true; chargeT=0.2;
+        }
       }
     }
   });
@@ -11258,8 +11296,10 @@ requestAnimationFrame(animate);
       });
     }
 
-    // 2. Auto-defense watchtowers
+    // 2. Auto-defense watchtowers (overworld only)
+    const _inOW = (S.dim === "overworld");
     for(const t of towers){
+      if(!_inOW) break;
       if(t.mesh.userData.crystal) t.mesh.userData.crystal.rotation.y += dt * 1.8;
       t.cd -= dt;
       if(t.cd <= 0){
@@ -11315,6 +11355,19 @@ requestAnimationFrame(animate);
 
     uiAcc += dt;
     if(uiAcc >= 1){ uiAcc = 0; syncV22UI(); }
+  };
+
+  window.v22OnDimChange = function(dim){
+    const isOW = (dim === "overworld");
+    if(typeof towers!=="undefined") towers.forEach(t => { if(t&&t.mesh) t.mesh.visible = isOW; });
+    if(typeof guardMeshes!=="undefined") guardMeshes.forEach(g => { if(g&&g.mesh) g.mesh.visible = isOW && !!st.guardsOut; });
+    if(typeof allies!=="undefined") allies.forEach(a => { if(a&&a.mesh) a.mesh.visible = isOW; });
+    for(let i=bolts.length-1;i>=0;i--){
+      scene.remove(bolts[i].line);
+      if(bolts[i].line.geometry)bolts[i].line.geometry.dispose();
+      if(bolts[i].line.material)bolts[i].line.material.dispose();
+      bolts.splice(i,1);
+    }
   };
 })();
 </script>
