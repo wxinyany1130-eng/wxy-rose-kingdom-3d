@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pelican-continent-v18';
+const CACHE_NAME = 'pelican-continent-v19';
 const CORE_ASSETS = [
   './pelican.html',
   './three.min.js',
