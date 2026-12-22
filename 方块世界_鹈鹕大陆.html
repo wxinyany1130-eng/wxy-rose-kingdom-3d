@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="鹈鹕大陆">
 <link rel="manifest" href='data:application/manifest+json,{"name":"方块世界 · 鹈鹕大陆","short_name":"鹈鹕大陆","display":"standalone","background_color":"#0d1522","theme_color":"#101a2a","orientation":"any"}'>
-<title>方块世界 · 鹈鹕大陆</title>
+<title>方块世界 · 鹈鹕大陆 V27</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
 input,textarea,select{user-select:text;-webkit-user-select:text}
@@ -698,7 +698,7 @@ body.on-start-screen #v22-legion-pill,body.photo-mode #v22-legion-pill{display:n
 <div class="overlay show" id="start-overlay">
   <div class="panel">
     <h1>方块世界 · 鹈鹕大陆</h1>
-    <p class="sub">不用下载、点开链接，就能当国王的方块王国 · V18</p>
+    <p class="sub">不用下载、点开链接，就能当国王的方块王国 · V27</p>
     <div id="start-save-card"></div>
     <div class="start-pillars">
       <div class="start-pillar"><b>👑 爵位治国</b>从旅人晋升骑士、领主直至加冕，统领军团与附属国</div>
@@ -10015,6 +10015,22 @@ if(location.search.includes("test=1")){
   tp.style.display="block";
   tp.innerHTML=`<b>?test=1 确定性自检结果</b><br>种子: ${res.seed} | 出生点地表: <b>${res.spawnSurfaceBlock}</b><br>(0,y,0) 哈希: ${res.hash0} | (100,y,100) 哈希: ${res.hash100}<br>玻璃放置→挖掘往返: <b>${res.glassRoundTrip}</b> | 已加载区块数: <b>${res.chunksLoaded}</b>`;
 }
+Object.assign(window,{
+  S,B,IT,ITEMS,DAY_LEN,HOSTILE_TYPES,
+  scene,camera,renderer,mobs,worldBosses,particles,
+  ensureAudio,getSurfaceH,findGroundY,setBlock,getBlock,
+  toast,addXP,addItem,logChronicle,applyMobHit,damagePlayer,
+  fireArrow,openEnchant,exitPointer,sfxAch,sfxEat,sfxPlace,sfxShoot,
+  showDmgPopup,renderHotbar,renderStatus,recordKillCombo,
+  triggerSlowMo,triggerCamShake,spawnSiegeWave,startSiegeEvent,
+  onSiegeEnemyDefeated,updateSiegeHUD,syncSharedCrossWorld,saveGame
+});
+Object.defineProperties(window,{
+  KINGDOM:{configurable:true,get:()=>KINGDOM},
+  audioCtx:{configurable:true,get:()=>audioCtx},
+  masterGain:{configurable:true,get:()=>masterGain},
+  isMuted:{configurable:true,get:()=>isMuted}
+});
 requestAnimationFrame(animate);
 })();
 </script>
@@ -11027,11 +11043,12 @@ requestAnimationFrame(animate);
     if(l)l.style.display="none";
   }
   window.v21ResetCharge = function(){ charging=false; chargeT=0; clearArc(); };
-  const _arcDir=new THREE.Vector3(), _arcEuler=new THREE.Euler(0,0,0,"YXZ");
+  let _arcDir=null, _arcEuler=null;
   const _arcBuf=new Float32Array(16*3);
   let _bwEl=null,_bfEl=null,_blEl=null;
   function updateArc(cf){
     if(typeof THREE==="undefined"||typeof scene==="undefined"||typeof S==="undefined")return;
+    if(!_arcDir){ _arcDir=new THREE.Vector3(); _arcEuler=new THREE.Euler(0,0,0,"YXZ"); }
     _arcEuler.set(S.pitch,S.yaw,0,"YXZ");
     _arcDir.set(0,0,-1).applyEuler(_arcEuler).normalize();
     const spd=18+cf*20;
