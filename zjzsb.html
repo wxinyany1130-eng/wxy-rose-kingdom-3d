@@ -3669,7 +3669,7 @@ let examTrack = prefs.examTrack || 'science';
 let examDateStr = prefs.examDateStr || '2027-04-18';
 let filterMode = 'all';
 let searchKw = '';
-let selectedPath = null; activeTodayPaths = null;
+let selectedPath = null;
 let editorAction = null;
 let zoom = window.innerWidth < 840 ? 0.66 : 0.82;
 let collapsedChapters = {};
@@ -7008,11 +7008,14 @@ if (typeof ResizeObserver !== 'undefined' && $('#topHeader')) {
   new ResizeObserver(updateHeaderHeightVar).observe($('#topHeader'));
 }
 
-render();
-(function finishBoot() {
+try {
+  render();
+} catch (bootErr) {
+  console.error('[zjzsb boot error]', bootErr);
+} finally {
   const sk = document.getElementById('bootSkeleton');
   if (sk) sk.classList.add('done');
-})();
+}
 
 // Deferred, font-safe KaTeX loader (never blocks first paint, never blanks out ∫)
 (function loadKatexDeferred() {
@@ -7035,7 +7038,7 @@ render();
     const el = document.createElement(tag);
     Object.keys(attrs).forEach(k => { el[k] = attrs[k]; });
     let done = false;
-    const timer = setTimeout(() => { if (!done) { done = true; fail(); } }, 3500);
+    const timer = setTimeout(() => { if (!done) { done = true; fail(); } }, 2000);
     el.onload = () => { if (!done) { done = true; clearTimeout(timer); ok(); } };
     el.onerror = () => { if (!done) { done = true; clearTimeout(timer); fail(); } };
     document.head.appendChild(el);
@@ -7065,7 +7068,7 @@ render();
     loadAsset('link', { rel: 'stylesheet', href: s.css }, () => { cssOk = true; check(); }, onFail);
     loadAsset('script', { src: s.js, async: true }, () => { jsOk = true; check(); }, onFail);
   }
-  setTimeout(() => tryIdx(0), 60);
+  window.addEventListener('load', () => setTimeout(() => tryIdx(0), 400));
 })();
 
 window.addEventListener('load', () => {
