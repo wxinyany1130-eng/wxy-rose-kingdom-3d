@@ -2641,6 +2641,95 @@ header {
   color: var(--main);
 }
 
+
+/* === v20: 3-Level Font Scaling (#281) & Drawer Quick Anchors (#282) === */
+.font-scale-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.font-scale-btns {
+  display: inline-flex;
+  gap: 4px;
+}
+.fs-btn {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--ink-2);
+  border-radius: 7px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fs-btn.on {
+  background: var(--main);
+  border-color: var(--main);
+  color: #ffffff;
+}
+[data-theme="dark"] .fs-btn.on {
+  color: #131417;
+}
+
+/* Comfortable Large Font Scale (md) */
+body[data-font-scale="md"] .point-title,
+body[data-font-scale="md"] .pcard-title { font-size: 15.5px !important; }
+body[data-font-scale="md"] .point-brief,
+body[data-font-scale="md"] .pcard-brief { font-size: 13.8px !important; line-height: 1.65 !important; }
+body[data-font-scale="md"] .drawer-body .content-box,
+body[data-font-scale="md"] .drawer-body .pitfall-box,
+body[data-font-scale="md"] .drawer-body .example-box { font-size: 15px !important; line-height: 1.72 !important; }
+
+/* Standing Recite Extra-Large Font Scale (lg) */
+body[data-font-scale="lg"] .point-title,
+body[data-font-scale="lg"] .pcard-title { font-size: 17px !important; }
+body[data-font-scale="lg"] .point-brief,
+body[data-font-scale="lg"] .pcard-brief { font-size: 15.5px !important; line-height: 1.72 !important; }
+body[data-font-scale="lg"] .drawer-body .content-box,
+body[data-font-scale="lg"] .drawer-body .pitfall-box,
+body[data-font-scale="lg"] .drawer-body .example-box { font-size: 16.5px !important; line-height: 1.78 !important; }
+body[data-font-scale="lg"] .recite-mask { font-size: 15px !important; padding: 14px !important; }
+
+/* Drawer Quick-Jump Anchor Bar */
+.drawer-anchors {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--soft-2);
+  border: 1px solid var(--border);
+}
+.d-anchor-btn {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--ink-2);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.d-anchor-btn:hover {
+  border-color: var(--main);
+  color: var(--main);
+}
+.share-privacy-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+  margin: 4px 0 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
 </style>
 </head>
 <body data-subject="math" data-theme="light">
@@ -2689,12 +2778,20 @@ setTimeout(function(){
             <button id="openWrongMenuBtn">⚠ 查看我的易错本</button>
             <button id="openTrackMenuBtn">🎓 切换报考类别与覆盖范围</button>
             <button id="openHelpMenuBtn">❓ 打卡口径与备考规则说明</button>
+            <div class="font-scale-row">
+              <span>🔤 阅读字号</span>
+              <div class="font-scale-btns" id="fontScaleBtns">
+                <button type="button" class="fs-btn on" data-fs="sm">标准</button>
+                <button type="button" class="fs-btn" data-fs="md">舒适</button>
+                <button type="button" class="fs-btn" data-fs="lg">大字</button>
+              </div>
+            </div>
             <hr>
             <button id="openBackupBtn">💾 备份 / 恢复进度（微信 & JSON）</button>
             <hr>
             <button id="resetProgressBtn">↺ 清空掌握进度</button>
             <button id="resetBtn" class="danger">⚠ 恢复初始图谱</button>
-            <div style="padding:6px 10px 2px;font-size:10.5px;color:var(--sub);border-top:1px solid var(--border);margin-top:4px;text-align:center">版本 v19 · 2026-12-23</div>
+            <div style="padding:6px 10px 2px;font-size:10.5px;color:var(--sub);border-top:1px solid var(--border);margin-top:4px;text-align:center">版本 v20 · 2026-12-23</div>
           </div>
         </div>
       </div>
@@ -2937,6 +3034,10 @@ setTimeout(function(){
       <img id="sharePreviewImg" alt="分享卡片预览">
       <div class="share-tip">📱 微信内直接<b>长按上方图片</b>即可保存或转发给研友/朋友圈</div>
     </div>
+    <label class="share-privacy-row" id="sharePrivacyWrap">
+      <input type="checkbox" id="shareHideNameChk" style="margin:0;width:15px;height:15px">
+      <span>🙈 隐藏我的考生昵称再分享（显示为「浙江专升本考生」）</span>
+    </label>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px">
       <button class="icon-btn primary" id="shareDownloadBtn" style="flex:1;height:36px">⬇ 保存图片 (PNG)</button>
       <button class="icon-btn" id="shareCopyTextBtn" style="flex:1;height:36px">📋 复制配图文案</button>
@@ -5651,6 +5752,7 @@ if (!getTrackSubjects(examTrack).includes(subject)) subject = getPrimarySubject(
 let mode = prefs.mode || 'chapter';
 let viewMode = prefs.viewMode || 'list'; // 'list' | 'map' | 'stats' (v18: default outline cards)
 let theme = prefs.theme || 'light';
+let fontScale = prefs.fontScale || 'sm';
 let reciteMode = !!prefs.reciteMode;
 let examDateStr = prefs.examDateStr || '2027-04-18';
 let filterMode = 'all';
@@ -5717,7 +5819,7 @@ function loadPrefs() {
 function savePrefs() {
   try {
     const savedView = viewMode === 'stats' ? 'list' : viewMode;
-    localStorage.setItem(PREF_KEY, JSON.stringify({ subject, mode, viewMode: savedView, theme, reciteMode, examTrack, examDateStr, trackLastSubject }));
+    localStorage.setItem(PREF_KEY, JSON.stringify({ subject, mode, viewMode: savedView, theme, fontScale, reciteMode, examTrack, examDateStr, trackLastSubject }));
   } catch (e) {}
 }
 
@@ -6591,6 +6693,8 @@ function getBlueprintHTML(sub) {
 function applyThemeAndPrefs() {
   document.body.dataset.subject = subject;
   document.body.dataset.theme = theme;
+  document.body.dataset.fontScale = fontScale;
+  $$('#fontScaleBtns [data-fs]').forEach(b => b.classList.toggle('on', b.dataset.fs === fontScale));
   document.body.classList.toggle('recite-mode', reciteMode);
   $('#themeBtn').textContent = theme === 'dark' ? '☀️' : '🌙';
   if ($('#reciteToggleBtn')) $('#reciteToggleBtn').textContent = reciteMode ? '👁 关闭背诵遮罩模式' : '👁 开启背诵遮罩模式';
@@ -6805,6 +6909,7 @@ function renderListView() {
             return `📌 本章小结：已掌握 ${chapCounter.mastered}/${chapCounter.total}（${chapPct}%）${hfLeft.length ? ' · 高频待攻 ' + hfLeft.length + ' 个' : ''}`;
           })()}</span>
           <div class="chap-foot-actions">
+            <button class="icon-btn" style="height:28px;font-size:11.8px" data-chap-batch-rev="${ci}" title="将本章未学考点一键标为复习中">↻ 全章标复习</button>
             <button class="icon-btn" style="height:28px;font-size:11.8px" data-chap-quiz="${ci}">📝 本章自测</button>
             ${chapCleared ? `<button class="icon-btn primary" style="height:28px;font-size:11.8px" data-chap-share="${ci}">📤 分享通关卡</button>` : ''}
           </div>
@@ -7024,6 +7129,32 @@ function renderListView() {
   if ($('#heroShareBtn')) $('#heroShareBtn').addEventListener('click', () => openProgressShareCard());
   $$('[data-chap-quiz]').forEach(btn => {
     btn.addEventListener('click', e => { e.stopPropagation(); startChapterQuiz(Number(btn.dataset.chapQuiz)); });
+  });
+  $$('[data-chap-batch-rev]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const ci = Number(btn.dataset.chapBatchRev);
+      const ch = chapters[ci];
+      if (!ch) return;
+      const changed = [];
+      (function w(n, p) {
+        if (isPointNode(n)) {
+          const cur = getMastery(n, p);
+          if (cur === 'todo') {
+            changed.push({ node: n, path: p, prev: cur });
+            setMastery(n, p, 'reviewing');
+          }
+        }
+        (n.children || []).forEach((c, i) => w(c, p + '.' + i));
+      })(ch, '0.' + ci);
+      if (!changed.length) { toast('本章已没有「未学」考点啦'); return; }
+      render();
+      toast(`已将本章 ${changed.length} 个未学考点标为「复习中 ◐」`, () => {
+        changed.forEach(item => setMastery(item.node, item.path, item.prev));
+        render();
+        toast('已撤销整章批量标记 ✓');
+      });
+    });
   });
   $$('[data-chap-share]').forEach(btn => {
     btn.addEventListener('click', e => {
@@ -8053,8 +8184,19 @@ function renderDrawer(path) {
     html += renderDecisionFlowCard(n.tip, '考场解题步骤');
   }
 
+  if (point) {
+    const anchors = [];
+    if (x.body) anchors.push(['dSecCore', '📖 要点']);
+    if (x.pitfall) anchors.push(['dSecPit', '⚠ 避坑']);
+    if (x.example) anchors.push(['dSecEx', '📝 例题']);
+    anchors.push(['dSecNote', '✎ 笔记']);
+    if (anchors.length > 1) {
+      html += `<div class="drawer-anchors">${anchors.map(([id, lbl]) => `<button type="button" class="d-anchor-btn" data-d-jump="${id}">${lbl}</button>`).join('')}</div>`;
+    }
+  }
+
   if (x.body) {
-    html += `<div class="sec-label">核心要点与公式</div><div class="content-box">${renderMathInHTML(x.body)}</div>`;
+    html += `<div class="sec-label" id="dSecCore">核心要点与公式</div><div class="content-box">${renderMathInHTML(x.body)}</div>`;
   } else if (!point) {
     html += `<p style="font-size:13.5px;color:var(--sub)">这是一个章节/题型分类节点，包含 ${(n.children||[]).length} 个下级分支。你可以点击“管理”或下方“＋ 添加子考点”补充新内容，或记录本板块复习心得。</p>`;
   } else if (x.brief) {
@@ -8062,7 +8204,7 @@ function renderDrawer(path) {
   }
 
   if (x.pitfall) {
-    html += `<div class="pitfall-box"><b>⚠ 高频易错避坑：</b>${renderMathInHTML(x.pitfall)}</div>`;
+    html += `<div class="pitfall-box" id="dSecPit"><b>⚠ 高频易错避坑：</b>${renderMathInHTML(x.pitfall)}</div>`;
   }
 
   if (subject === 'english' && /写作|作文|书信|议论文|图表/.test((x.title || '') + (x.chapter || ''))) {
@@ -8072,7 +8214,7 @@ function renderDrawer(path) {
     const dLvl = Number(x.freq || 2);
     const dLabel = dLvl === 3 ? '真题高频' : (dLvl === 2 ? '基础巩固' : '拔高拓展');
     html += `<div class="sec-label">典型例题 / 实战模板 <span class="diff-badge d${dLvl}">${dLabel}</span><span style="font-weight:500;font-size:11px;color:var(--sub);margin-left:6px">（浙江历年真题母题）</span></div>
-      <details class="ex-collapse">
+      <details class="ex-collapse" id="dSecEx">
         <summary><span>👁 点击展开典型例题与解析（防偷看）</span><span style="font-size:11px;color:var(--sub)">展开 ▾</span></summary>
         <div class="example-box">${renderMathInHTML(x.example)}</div>
       </details>`;
@@ -8085,7 +8227,7 @@ function renderDrawer(path) {
   }
 
   html += `
-    <div class="note-editor">
+    <div class="note-editor" id="dSecNote">
       <div class="note-editor-head">
         <b>📝 我的笔记 / 错题记录</b>
         <span class="note-status" id="noteStatus">输入即自动保存</span>
@@ -8097,6 +8239,12 @@ function renderDrawer(path) {
 
   $('#drawerBody').innerHTML = html;
   $('#drawerBody').scrollTop = 0;
+  $$('#drawerBody [data-d-jump]').forEach(b => {
+    b.addEventListener('click', () => {
+      const target = document.getElementById(b.dataset.dJump);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
   renderMath($('#drawerBody'));
 
   $$('#drawerBody .mastery-btn').forEach(btn => {
@@ -9099,7 +9247,10 @@ function openProgressShareCard(customBadge = '') {
   const activeProf = getActiveProfile();
   ctx.fillStyle = 'rgba(255,255,255,0.9)';
   ctx.font = '600 23px "PingFang SC","Microsoft YaHei",sans-serif';
-  ctx.fillText(`👤 ${activeProf.name}  ·  ${today}  ·  距考 ${daysLeft} 天`, 48, 136);
+  const hideName = !!($('#shareHideNameChk') && $('#shareHideNameChk').checked);
+  const displayProfName = hideName ? '浙江专升本考生' : (activeProf.name || '浙江专升本考生');
+  window._lastProgressShareBadge = customBadge;
+  ctx.fillText(`👤 ${displayProfName}  ·  ${today}  ·  距考 ${daysLeft} 天`, 48, 136);
 
   if (customBadge) {
     canvasRoundRect(ctx, 48, 158, Math.min(654, ctx.measureText(customBadge).width + 64), 46, 23);
@@ -9200,6 +9351,7 @@ function openProgressShareCard(customBadge = '') {
   lastShareFilename = `浙江专升本战绩卡-${today}.png`;
   lastShareCopyText = `📚 浙江专升本（${curTr.name}）备考打卡第 ${st.streak} 天！${customBadge ? '（' + customBadge + '）' : ''}${primMeta.short}已掌握 ${ms.mastered}/${ms.total}，英语已掌握 ${es.mastered}/${es.total}，距考试还有 ${daysLeft} 天，冲！`;
   $('#shareModalTitle').textContent = '📤 我的备考战绩分享图';
+  if ($('#sharePrivacyWrap')) $('#sharePrivacyWrap').style.display = 'flex';
   $('#sharePreviewImg').src = lastShareDataUrl;
   $('#shareModal').classList.add('show');
 }
@@ -9295,6 +9447,7 @@ function openMnemonicShareCard(node, path) {
   lastShareFilename = `口诀卡-${x.title.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 24)}.png`;
   lastShareCopyText = `📌【浙江专升本${curMeta.short}口诀】${x.title}\n💡 ${x.brief}\n⚠ 避坑：${pitTxt.slice(0, 70)}`;
   $('#shareModalTitle').textContent = '📤 口诀分享卡（已生成高清图）';
+  if ($('#sharePrivacyWrap')) $('#sharePrivacyWrap').style.display = 'none';
   $('#sharePreviewImg').src = lastShareDataUrl;
   $('#shareModal').classList.add('show');
 }
@@ -9827,6 +9980,24 @@ document.addEventListener('keydown', e => {
     else if (e.key === 'ArrowRight') { e.preventDefault(); goStep(1); }
   }
 });
+
+
+/* === v20: Font Scale Switcher & Share Privacy Toggle Bindings === */
+$$('#fontScaleBtns [data-fs]').forEach(btn => {
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    fontScale = btn.dataset.fs || 'sm';
+    savePrefs();
+    applyThemeAndPrefs();
+    const names = { sm: '标准字号', md: '舒适大字', lg: '站背超大字' };
+    toast(`已切换至「${names[fontScale] || fontScale}」✓`);
+  });
+});
+if ($('#shareHideNameChk')) {
+  $('#shareHideNameChk').addEventListener('change', () => {
+    openProgressShareCard(window._lastProgressShareBadge || '');
+  });
+}
 
 </script>
 </body>
