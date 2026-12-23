@@ -1113,7 +1113,7 @@ body.map-active #fabTop {
   padding: 8px 12px;
   margin: 0 0 10px;
   border-radius: 10px;
-  background: var(--accent-soft, #eef2ff);
+  background: rgba(var(--main-rgb, 79, 70, 229), 0.12);
   border: 1px solid var(--border);
   font-size: 12.5px;
   color: var(--ink);
@@ -1274,7 +1274,7 @@ body.map-active #fabTop {
   margin-top: 8px;
   padding: 8px 10px;
   border-radius: 10px;
-  background: var(--accent-soft, #eef2ff);
+  background: rgba(var(--main-rgb, 79, 70, 229), 0.12);
   border: 1px solid var(--border);
   font-size: 12px;
   color: var(--ink);
@@ -1707,6 +1707,111 @@ body.map-active #fabTop {
   .map-shell.mode-radial .map-hint { display: block; }
 }
 
+
+/* === v14: Multi-Profile Accounts + Third-Batch P0 Polish === */
+.mf-block, .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.empty-state {
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 18px;
+  text-align: center;
+}
+.empty-state b { color: var(--ink); font-size: 15px; display: block; margin-bottom: 6px; }
+.empty-state span { color: var(--sub); font-size: 13px; display: block; }
+.resume-last-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.45);
+  background: rgba(15, 23, 42, 0.28);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rj-btn.locked, .rj-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.profile-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 14px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.profile-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.profile-row.active {
+  border-color: var(--main);
+  background: rgba(var(--main-rgb, 79, 70, 229), 0.10);
+}
+.profile-row-left { min-width: 0; }
+.profile-row-name { font-size: 13.5px; font-weight: 800; color: var(--ink); }
+.profile-row-sub { font-size: 11.5px; color: var(--sub); margin-top: 2px; }
+.profile-info-box {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(var(--main-rgb, 79, 70, 229), 0.09);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--ink);
+  line-height: 1.55;
+  margin-bottom: 12px;
+}
+.sec-pill-badge {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(var(--main-rgb, 79, 70, 229), 0.14);
+  color: var(--main);
+  margin-right: 6px;
+}
+
 </style>
 </head>
 <body data-subject="math" data-theme="light">
@@ -1751,6 +1856,7 @@ setTimeout(function(){
         <div class="menu-wrap">
           <button id="moreBtn" class="icon-btn" aria-label="更多操作">⋯</button>
           <div class="dropdown" id="moreMenu">
+            <button id="openProfileMenuBtn">👤 我的专属账号 / 多人切换</button>
             <button id="openWrongMenuBtn">⚠ 查看我的易错本</button>
             <button id="openTrackMenuBtn">🎓 切换报考类别与覆盖范围</button>
             <hr>
@@ -2011,6 +2117,28 @@ setTimeout(function(){
 </div>
 
 <!-- Exam Track / Coverage Modal (P0 #6) -->
+
+<!-- Learner Profile / Multi-Account Modal (v14) -->
+<div class="modal" id="profileModal">
+  <div class="dialog" style="width:min(440px,100%)">
+    <h3>👤 专属考生学习空间</h3>
+    <div class="profile-info-box">
+      <b>🔒 隐私与隔离说明：</b>每位同学用自己手机/微信打开链接，进度都<b>天然保存在各自本机、互不干扰</b>。<br>
+      如需在同一台平板/电脑多人共用，或想用专属昵称进入与晒战绩卡，可在此新建独立账号或生成专属链接。
+    </div>
+    <div style="font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:4px">当前账号列表（点切换立即隔离数据）</div>
+    <div class="profile-list" id="profileList"></div>
+    <div style="display:flex;gap:6px;margin-bottom:12px">
+      <input id="newProfileNameInput" type="text" maxlength="16" placeholder="输入新考生昵称（如：小王同学）" style="flex:1;margin:0">
+      <button class="icon-btn primary" id="createProfileBtn" style="white-space:nowrap">＋ 新建空间</button>
+    </div>
+    <div class="dialog-foot" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <button class="icon-btn" id="copyProfileLinkBtn">🔗 复制我的专属进入链接</button>
+      <button class="icon-btn" id="profileCloseBtn">关闭</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="trackModal">
   <div class="dialog" style="width:min(480px,100%)">
     <h3>🎓 选择浙江专升本报考类别</h3>
@@ -4038,12 +4166,45 @@ const STORE_V3 = 'zjzsb_editable_mindmap_v5';
 const STORE_V4_OLD = 'zjzsb_editable_mindmap_v4';
 const STORE_V3_OLD = 'zjzsb_editable_mindmap_v3';
 const STORE_V2 = 'zjzsb_editable_mindmap_v2';
-const PREF_KEY = 'zjzsb_mindmap_prefs_v1';
+const PROFILE_META_KEY = 'zjzsb_profiles_meta_v14';
+function initProfileSystem() {
+  let meta = null;
+  try { meta = JSON.parse(localStorage.getItem(PROFILE_META_KEY)); } catch (e) {}
+  if (!meta || !Array.isArray(meta.list) || !meta.list.length) {
+    meta = { activeId: 'default', list: [{ id: 'default', name: '默认考生', created: Date.now() }] };
+  }
+  // Support personalized entry link: ?u=昵称
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const uParam = (params.get('u') || '').trim().slice(0, 16);
+    if (uParam) {
+      let found = meta.list.find(p => p.name === uParam);
+      if (!found) {
+        const pid = 'p_' + Math.abs(Array.from(uParam).reduce((a, c) => ((a << 5) - a + c.charCodeAt(0)) | 0, 7)).toString(36);
+        found = { id: pid, name: uParam, created: Date.now() };
+        meta.list.push(found);
+      }
+      meta.activeId = found.id;
+    }
+  } catch (e) {}
+  if (!meta.list.some(p => p.id === meta.activeId)) meta.activeId = meta.list[0].id;
+  try { localStorage.setItem(PROFILE_META_KEY, JSON.stringify(meta)); } catch (e) {}
+  return meta;
+}
+let profileMeta = initProfileSystem();
+function getActiveProfile() {
+  return profileMeta.list.find(p => p.id === profileMeta.activeId) || profileMeta.list[0];
+}
+function saveProfileMeta() {
+  try { localStorage.setItem(PROFILE_META_KEY, JSON.stringify(profileMeta)); } catch (e) {}
+}
+const _pid = profileMeta.activeId;
+const PREF_KEY = _pid === 'default' ? 'zjzsb_mindmap_prefs_v1' : ('zjzsb_mindmap_prefs_v1__' + _pid);
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 
-const STORE_V7 = 'zjzsb_mindmap_v7';
+const STORE_V7 = _pid === 'default' ? 'zjzsb_mindmap_v7' : ('zjzsb_mindmap_v7__' + _pid);
 const EXAM_TRACKS = [
   { id: 'science', name: '理工类', exams: '高等数学 + 大学英语', full: true, note: '本图谱已完整覆盖理工类全部 2 门统考科目（高数 60 + 英语 33 = 93 个核心考点）。' },
   { id: 'econ', name: '经管类', exams: '高等数学 + 大学英语', full: true, note: '本图谱已完整覆盖经管类全部 2 门统考科目（高数 60 + 英语 33 = 93 个核心考点）。' },
@@ -4081,6 +4242,7 @@ let drawerSessionNextPath = null;
 const LIVE_QR_MATRIX = ["111111100100101101111001001111111", "100000100011100111111111101000001", "101110101110101110000010101011101", "101110100111000110110010001011101", "101110100010011101110111001011101", "100000100100001100011101101000001", "111111101010101010101010101111111", "000000001110110001100100100000000", "111011111011010101000100111000100", "011010000011000010001110101001001", "001011101100001010100000100001011", "000111011001010001101110100011010", "100101110000110111011101101001001", "011100001101111010001100001001101", "001100100001100011001110001110011", "111000011110110001000100100101010", "011001110011010101000110101000011", "000100000101000011001000101000101", "000000110010000001000100101111011", "110010011101011011111100100111010", "100001101000110111011101101100011", "001011000111100001000000101000101", "100110101101100010000010001001011", "011100010100110111010111101010010", "101010110101001011010100111111000", "000000001101000010001001100010011", "111111101100010001001101101011011", "100000101011000001110110100010000", "101110101110100001010110111111001", "101110100111110000001000010111110", "101110101011101000000101010110111", "100000101000111111101111110000010", "111111101001001111100100101000011"];
 const LIVE_SHORT_URL = 'wxinyany1130-eng.github.io/wxy-rose-kingdom-3d/zjzsb.html';
 let revealedRecitePaths = new Set();
+let judgedRecitePaths = new Set();
 let reciteSession = { ok: [], forgot: [] };
 let activeTodayPaths = null;
 let trackLastSubject = prefs.trackLastSubject || { science: 'math', econ: 'math', agri: 'math', med: 'math', arts: 'english', edu: 'english' };
@@ -4326,12 +4488,14 @@ function setMastery(node, path, val) {
 }
 
 function cycleMastery(node, path) {
+  const prevY = window.scrollY || 0;
   const cur = getMastery(node, path);
   const next = cur === 'todo' ? 'reviewing' : (cur === 'reviewing' ? 'mastered' : 'todo');
   setMastery(node, path, next);
   const label = next === 'mastered' ? '已掌握 ✓' : (next === 'reviewing' ? '复习中 ◐' : '未学 ○');
   toast('已标记为：' + label);
   render();
+  requestAnimationFrame(() => window.scrollTo(0, prevY));
   if (selectedPath === path) renderDrawer(path);
 }
 
@@ -4864,7 +5028,9 @@ function texParse(raw) {
 }
 
 function renderTexSegment(tex, displayMode) {
-  if (window.__katexReady && window.katex && typeof window.katex.renderToString === 'function') {
+  const fontsReady = !!(document.fonts && typeof document.fonts.check === 'function'
+    && document.fonts.check('16px KaTeX_Main') && document.fonts.check('16px KaTeX_Math'));
+  if (window.__katexReady && fontsReady && window.katex && typeof window.katex.renderToString === 'function') {
     try {
       return window.katex.renderToString(tex, { displayMode: !!displayMode, throwOnError: false });
     } catch (e) {}
@@ -5212,7 +5378,7 @@ function renderListView() {
   const trackBarHtml = `
     <div class="slim-meta-bar">
       <div class="slim-meta-left">
-        <button class="track-btn" id="openTrackBtn" style="padding:2px 8px">${esc(curTrack.name)} · ${curTrack.full ? '高数+英语' : '英语(语文筹备)'} ▾</button>
+        <button class="profile-chip-btn" id="openProfileQuickBtn">👤 ${esc(getActiveProfile().name)}</button><button class="track-btn" id="openTrackBtn" style="padding:2px 8px">${esc(curTrack.name)} · ${curTrack.full ? '高数+英语' : '英语(语文筹备)'} ▾</button>
         <span style="color:var(--sub)">${esc(stageTxt)}</span>
       </div>
       <button class="slim-cd-btn" id="editExamDateBtn" title="点击修改目标考试日期">⏳ 距考 ${daysLeft} 天 ✎</button>
@@ -5250,7 +5416,8 @@ function renderListView() {
       </div>
       <div class="slim-hero-btns">
         <button class="slim-btn solid" id="openTodayModalBtn">今日任务</button>
-        <button class="slim-btn" id="highFreqStartBtn">🔥 先攻高频</button>
+        <button class="slim-btn" id="heroReciteBtn">👁 背诵</button>
+        <button class="slim-btn" id="highFreqStartBtn">🔥 高频</button>
         <button class="slim-btn" id="heroShareBtn" title="生成进度分享图">📤</button>
       </div>
     </div>
@@ -5272,7 +5439,7 @@ function renderListView() {
   const otherMatchCnt = searchKw ? countMatchesInSubject(otherSub, searchKw) : 0;
 
   if (searchKw || filterMode !== 'all') {
-    const filterNames = { all: '全部', todo: '未学', reviewing: '复习中', high: '高频★★★', noted: '有笔记' };
+    const filterNames = { all: '全部', todo: '未学', reviewing: '复习中', high: '高频★★★', wrong: '我的易错', noted: '有笔记' };
     const uniqCnt = visibleUniqueKeys.size;
     const dupNote = (mode === 'type' && totalVisibleEntries > uniqCnt) ? `（按题型展开 ${totalVisibleEntries} 条，跨题型重复只计 1 次）` : '';
     bannerHtml = `<div class="search-banner">
@@ -5320,7 +5487,7 @@ function renderListView() {
     jumpBar.classList.add('hidden');
   }
 
-  $('#listPane').innerHTML = trackBarHtml + mobileFiltersHtml + quickHeroHtml + activeFilterBannerHtml + bannerHtml + hotSearchHtml + toolbarHtml + (cardsHtml || `
+  $('#listPane').innerHTML = trackBarHtml + mobileFiltersHtml + quickHeroHtml + bannerHtml + hotSearchHtml + toolbarHtml + (cardsHtml || `
     <div class="empty-state">
       <b>当前科目没有匹配的考点</b>
       <span>${otherMatchCnt > 0 ? `在「${otherSubName}」中找到 ${otherMatchCnt} 个相关考点，可直接切换查看！` : '试试换个更短的关键词，或点击下方热门词 / 切到另一科目。'}</span>
@@ -5331,6 +5498,7 @@ function renderListView() {
     </div>
   `);
 
+  if ($('#openProfileQuickBtn')) $('#openProfileQuickBtn').addEventListener('click', openProfileModal);
   if ($('#openTrackBtn')) $('#openTrackBtn').addEventListener('click', openTrackModal);
   if ($('#jumpEngBtn')) $('#jumpEngBtn').addEventListener('click', () => { subject = 'english'; savePrefs(); resetScrollAndJump(); render(); });
   if ($('#editExamDateBtn')) $('#editExamDateBtn').addEventListener('click', openExamDateModal);
@@ -5341,6 +5509,7 @@ function renderListView() {
     if (rp && getNode(rp)) openDrawer(rp);
   });
   if ($('#openReciteSettleBtn')) $('#openReciteSettleBtn').addEventListener('click', openReciteSettleModal);
+  if ($('#heroReciteBtn')) $('#heroReciteBtn').addEventListener('click', toggleReciteMode);
   if ($('#highFreqStartBtn')) $('#highFreqStartBtn').addEventListener('click', startHighFreqReview);
   if ($('#heroShareBtn')) $('#heroShareBtn').addEventListener('click', () => openProgressShareCard());
   $$('[data-chap-quiz]').forEach(btn => {
@@ -5432,8 +5601,10 @@ function renderListView() {
       const p = btn.dataset.rjPath;
       const act = btn.dataset.rjAct;
       if (act === 'detail') { openDrawer(p); return; }
+      if (judgedRecitePaths.has(p)) return;
       const n = getNode(p);
       if (!n) return;
+      judgedRecitePaths.add(p);
       const xTitle = info(n).title;
       const k = nodeKey(n, p);
       reciteSession.ok = reciteSession.ok.filter(i => i.key !== k);
@@ -5496,9 +5667,9 @@ function renderPointCard(pt, pPath, dupMap = {}, isSub = false) {
         : `<div class="pcard-brief">${formatInlineMathLite(hl(x.brief || '点击查看详细考纲与典型例题'))}</div>`}
       ${isRevealed ? `
         <div class="recite-judge-bar">
-          <button class="rj-btn ok" data-rj-path="${pPath}" data-rj-act="ok">✓ 记得</button>
-          <button class="rj-btn fuzzy" data-rj-path="${pPath}" data-rj-act="fuzzy">~ 模糊</button>
-          <button class="rj-btn forgot" data-rj-path="${pPath}" data-rj-act="forgot">✗ 忘了</button>
+          <button class="rj-btn ok ${judgedRecitePaths.has(pPath)?'locked':''}" ${judgedRecitePaths.has(pPath)?'disabled':''} data-rj-path="${pPath}" data-rj-act="ok">✓ 记得</button>
+          <button class="rj-btn fuzzy ${judgedRecitePaths.has(pPath)?'locked':''}" ${judgedRecitePaths.has(pPath)?'disabled':''} data-rj-path="${pPath}" data-rj-act="fuzzy">~ 模糊</button>
+          <button class="rj-btn forgot ${judgedRecitePaths.has(pPath)?'locked':''}" ${judgedRecitePaths.has(pPath)?'disabled':''} data-rj-path="${pPath}" data-rj-act="forgot">✗ 忘了</button>
           <button class="rj-btn detail" data-rj-path="${pPath}" data-rj-act="detail">详情 ›</button>
         </div>
       ` : ''}
@@ -5572,8 +5743,7 @@ function renderStatsView() {
         ${(() => {
           const msAll = getSubjectStats('math'), esAll = getSubjectStats('english');
           const dualDone = msAll.mastered + esAll.mastered, dualTot = msAll.total + esAll.total;
-          const daysPerRound = Math.max(1, Math.ceil(s.total / 5));
-          const rounds = Math.max(1, Math.floor(daysLeft / daysPerRound));
+          const rounds = Math.max(1, Math.floor((daysLeft * 5) / Math.max(1, dualTot)));
           return `<div class="round-plan-box">📊 双科总进度：<b>${dualDone}/${dualTot}</b>（高数 ${msAll.mastered}/${msAll.total} · 英语 ${esAll.mastered}/${esAll.total}）<br>🗓 按每天 5 点节奏，距考还可完整过 <b>${rounds} 轮</b>（一轮打基础 → 二轮攻高频 → 三轮清易错）</div>`;
         })()}
         <div class="stats-kpi-row">
@@ -6190,7 +6360,8 @@ function renderDrawer(path) {
     $('#drawerNavBar').classList.remove('hidden');
     $('#drawerPrevBtn').disabled = idx <= 0;
     $('#drawerNextBtn').disabled = idx >= navList.length - 1;
-    $('#drawerIndexInfo').textContent = isTodayNav ? `今日任务 ${idx + 1}/${navList.length}` : (navList.length === 1 ? '当前筛选仅 1 个' : `${idx + 1}/${navList.length}`);
+    const todayDoneNow = isTodayNav ? navList.filter(tp => { const tn = getNode(tp); return tn && getMastery(tn, tp) === 'mastered'; }).length : 0;
+    $('#drawerIndexInfo').textContent = isTodayNav ? `第 ${idx + 1}/${navList.length} 个 · 已完成 ${todayDoneNow}` : (navList.length === 1 ? '当前筛选仅 1 个' : `${idx + 1}/${navList.length}`);
   } else if (point && drawerSessionNextPath && visiblePointPaths.includes(drawerSessionNextPath)) {
     $('#drawerNavBar').classList.remove('hidden');
     $('#drawerPrevBtn').disabled = true;
@@ -6442,7 +6613,7 @@ function openBlueprintModal() {
 
 function toggleReciteMode() {
   reciteMode = !reciteMode;
-  revealedRecitePaths.clear();
+  revealedRecitePaths.clear(); judgedRecitePaths.clear();
   reciteSession = { ok: [], forgot: [] };
   savePrefs();
   $('#moreMenu').classList.remove('show');
@@ -6499,6 +6670,85 @@ $('#themeBtn').addEventListener('click', () => {
   applyThemeAndPrefs();
   toast(theme === 'dark' ? '已切换护眼夜间模式 🌙' : '已切换明亮模式 ☀️');
 });
+
+/* === v14: Multi-Profile Account & Personalized Entry Link Engine === */
+function openProfileModal() {
+  if ($('#moreMenu')) $('#moreMenu').classList.remove('show');
+  const listEl = $('#profileList');
+  if (listEl) {
+    listEl.innerHTML = profileMeta.list.map(p => {
+      const isAct = p.id === profileMeta.activeId;
+      return `
+        <div class="profile-row ${isAct ? 'active' : ''}">
+          <div class="profile-row-left">
+            <div class="profile-row-name">${isAct ? '✓ ' : ''}${esc(p.name)}</div>
+            <div class="profile-row-sub">${isAct ? '当前使用中 · 数据独立隔离' : '独立学习空间'}</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0">
+            ${isAct ? '<span class="tag">使用中</span>' : `<button class="icon-btn primary" style="height:28px;font-size:12px" data-switch-prof="${esc(p.id)}">切换</button>`}
+            ${p.id !== 'default' && !isAct ? `<button class="icon-btn" style="height:28px;font-size:12px;color:#dc2626" data-del-prof="${esc(p.id)}">删</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+    $$('[data-switch-prof]').forEach(b => {
+      b.addEventListener('click', () => {
+        profileMeta.activeId = b.dataset.switchProf;
+        saveProfileMeta();
+        const url = new URL(window.location.href);
+        const target = profileMeta.list.find(x => x.id === profileMeta.activeId);
+        if (target && target.id !== 'default') url.searchParams.set('u', target.name);
+        else url.searchParams.delete('u');
+        window.location.href = url.toString();
+      });
+    });
+    $$('[data-del-prof]').forEach(b => {
+      b.addEventListener('click', () => {
+        const pid = b.dataset.delProf;
+        profileMeta.list = profileMeta.list.filter(x => x.id !== pid);
+        saveProfileMeta();
+        try {
+          localStorage.removeItem('zjzsb_mindmap_v7__' + pid);
+          localStorage.removeItem('zjzsb_mindmap_prefs_v1__' + pid);
+        } catch (e) {}
+        openProfileModal();
+        toast('已移除该本地学习空间');
+      });
+    });
+  }
+  $('#profileModal').classList.add('show');
+}
+
+if ($('#openProfileMenuBtn')) $('#openProfileMenuBtn').addEventListener('click', openProfileModal);
+if ($('#profileCloseBtn')) $('#profileCloseBtn').addEventListener('click', () => $('#profileModal').classList.remove('show'));
+if ($('#profileModal')) $('#profileModal').addEventListener('click', e => { if (e.target === $('#profileModal')) $('#profileModal').classList.remove('show'); });
+if ($('#createProfileBtn')) {
+  $('#createProfileBtn').addEventListener('click', () => {
+    const name = ($('#newProfileNameInput').value || '').trim().slice(0, 16);
+    if (!name) { toast('请输入考生昵称'); return; }
+    let existing = profileMeta.list.find(p => p.name === name);
+    if (!existing) {
+      const pid = 'p_' + Date.now().toString(36);
+      existing = { id: pid, name, created: Date.now() };
+      profileMeta.list.push(existing);
+    }
+    profileMeta.activeId = existing.id;
+    saveProfileMeta();
+    const url = new URL(window.location.href);
+    url.searchParams.set('u', existing.name);
+    window.location.href = url.toString();
+  });
+}
+if ($('#copyProfileLinkBtn')) {
+  $('#copyProfileLinkBtn').addEventListener('click', () => {
+    const prof = getActiveProfile();
+    const base = 'https://wxinyany1130-eng.github.io/wxy-rose-kingdom-3d/zjzsb.html';
+    const link = prof.id === 'default' ? base : `${base}?u=${encodeURIComponent(prof.name)}`;
+    copyTextSafe(link);
+    toast(`已复制「${prof.name}」专属进入链接 ✓`);
+  });
+}
+
 if ($('#openWrongMenuBtn')) $('#openWrongMenuBtn').addEventListener('click', () => {
   $('#moreMenu').classList.remove('show');
   viewMode = 'list';
@@ -6560,6 +6810,16 @@ function purgeNodeGlobally(removedNode) {
   // Purge from mastery, studyLog, and todayPlan
   idSet.forEach(id => {
     if (state.mastery) delete state.mastery[id];
+    if (state.masteryTs) delete state.masteryTs[id];
+    if (state.wrongCounts) delete state.wrongCounts[id];
+    if (state.library && !INITIAL.library[id]) delete state.library[id];
+    if (state.todayPlans) {
+      Object.keys(state.todayPlans).forEach(subK => {
+        if (state.todayPlans[subK] && Array.isArray(state.todayPlans[subK].keys)) {
+          state.todayPlans[subK].keys = state.todayPlans[subK].keys.filter(x => x !== id);
+        }
+      });
+    }
     if (state.studyLog) {
       Object.keys(state.studyLog).forEach(dk => {
         if (Array.isArray(state.studyLog[dk])) {
@@ -6804,7 +7064,7 @@ function openReciteSettleModal() {
   if ($('#retestForgotBtn')) {
     $('#retestForgotBtn').addEventListener('click', () => {
       filterMode = 'reviewing';
-      revealedRecitePaths.clear();
+      revealedRecitePaths.clear(); judgedRecitePaths.clear();
       reciteSession = { ok: [], forgot: [] };
       $('#reciteSettleModal').classList.remove('show');
       render();
@@ -6813,7 +7073,7 @@ function openReciteSettleModal() {
   }
   if ($('#resetReciteRoundBtn')) {
     $('#resetReciteRoundBtn').addEventListener('click', () => {
-      revealedRecitePaths.clear();
+      revealedRecitePaths.clear(); judgedRecitePaths.clear();
       reciteSession = { ok: [], forgot: [] };
       $('#reciteSettleModal').classList.remove('show');
       render();
@@ -6939,7 +7199,7 @@ function renderQuizStep() {
       ${activeQuiz.revealed ? `
         <div class="quiz-ans">
           <div><b>💡 速记口诀：</b>${esc(x.brief || '暂无口诀')}</div>
-          ${pitTxt ? `<div style="margin-top:6px;color:var(--pit-ink)"><b>⚠ 避坑：</b>${esc(pitTxt)}</div>` : ''}
+          ${pitTxt ? `<div style="margin-top:6px;color:var(--pit-ink)"><b>⚠ 避坑：</b>${renderMathInHTML(esc(pitTxt))}</div>` : ''}
         </div>
         <div class="recite-judge-bar" style="margin-top:10px">
           <button class="rj-btn ok" id="quizOkBtn">✓ 记住了</button>
@@ -7087,9 +7347,10 @@ function openProgressShareCard(customBadge = '') {
   ctx.font = 'bold 42px "PingFang SC","Microsoft YaHei",sans-serif';
   const totalDoneAll = ms.mastered + es.mastered;
   ctx.fillText(totalDoneAll < 5 ? '浙江专升本 · 备考起步打卡' : '浙江专升本 · 备考战绩卡', 48, 92);
-  ctx.fillStyle = 'rgba(255,255,255,0.88)';
-  ctx.font = '600 24px "PingFang SC","Microsoft YaHei",sans-serif';
-  ctx.fillText(`${today}  ·  距目标考试还有 ${daysLeft} 天`, 48, 136);
+  const activeProf = getActiveProfile();
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.font = '600 23px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText(`👤 ${activeProf.name}  ·  ${today}  ·  距考 ${daysLeft} 天`, 48, 136);
 
   if (customBadge) {
     canvasRoundRect(ctx, 48, 158, Math.min(654, ctx.measureText(customBadge).width + 64), 46, 23);
@@ -7113,16 +7374,18 @@ function openProgressShareCard(customBadge = '') {
   ctx.strokeStyle = subject === 'math' ? '#2563eb' : '#7c3aed';
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (curS.pct / 100)));
+  const dualTotalAll = ms.total + es.total;
+  const dualPctAll = dualTotalAll ? Math.round((totalDoneAll / dualTotalAll) * 100) : 0;
+  ctx.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (dualPctAll / 100)));
   ctx.stroke();
 
   ctx.fillStyle = '#0f172a';
   ctx.textAlign = 'center';
   ctx.font = 'bold 48px "PingFang SC","Microsoft YaHei",sans-serif';
-  ctx.fillText(`${curS.pct}%`, cx, cy + 10);
+  ctx.fillText(`${dualPctAll}%`, cx, cy + 10);
   ctx.fillStyle = '#64748b';
-  ctx.font = '600 20px "PingFang SC","Microsoft YaHei",sans-serif';
-  ctx.fillText(subject === 'math' ? '高等数学已掌握' : '大学英语已掌握', cx, cy + 44);
+  ctx.font = '600 19px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText(`双科总掌握 (${totalDoneAll}/${dualTotalAll})`, cx, cy + 44);
   ctx.textAlign = 'left';
 
   // Right stats next to ring
@@ -7180,8 +7443,8 @@ function openProgressShareCard(customBadge = '') {
   ctx.font = 'bold 23px "PingFang SC","Microsoft YaHei",sans-serif';
   ctx.fillText('扫码免费刷浙江专升本 93 个核心考点 →', 48, 892);
   ctx.fillStyle = 'rgba(255,255,255,0.86)';
-  ctx.font = '500 17px monospace';
-  ctx.fillText(LIVE_SHORT_URL, 48, 926);
+  ctx.font = '500 14.5px monospace';
+  ctx.fillText(LIVE_SHORT_URL, 48, 926, 530);
 
   lastShareDataUrl = cv.toDataURL('image/png');
   lastShareFilename = `浙江专升本战绩卡-${today}.png`;
@@ -7279,8 +7542,8 @@ function openMnemonicShareCard(node, path) {
   ctx.font = 'bold 22px "PingFang SC","Microsoft YaHei",sans-serif';
   ctx.fillText('扫码免费刷浙江专升本考点图谱 →', 48, 892);
   ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  ctx.font = '500 17px monospace';
-  ctx.fillText(LIVE_SHORT_URL, 48, 926);
+  ctx.font = '500 14.5px monospace';
+  ctx.fillText(LIVE_SHORT_URL, 48, 926, 530);
 
   lastShareDataUrl = cv.toDataURL('image/png');
   lastShareFilename = `口诀卡-${x.title.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 24)}.png`;
