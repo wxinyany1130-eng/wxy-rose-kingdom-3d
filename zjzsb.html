@@ -2597,6 +2597,50 @@ header {
   line-height: 1.5;
 }
 
+
+/* === v19: Recite Range Switcher & Clickable Settle List === */
+.recite-range-pills {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.recite-range-btn {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--ink-2);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.recite-range-btn.on {
+  background: var(--main);
+  border-color: var(--main);
+  color: #ffffff;
+}
+[data-theme="dark"] .recite-range-btn.on {
+  color: #131417;
+}
+.settle-forgot-link {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 3px 0;
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(var(--main-rgb), 0.35);
+  text-underline-offset: 2px;
+}
+.settle-forgot-link:hover {
+  color: var(--main);
+}
+
 </style>
 </head>
 <body data-subject="math" data-theme="light">
@@ -2644,11 +2688,13 @@ setTimeout(function(){
             <button id="openProfileMenuBtn">👤 我的专属账号 / 多人切换</button>
             <button id="openWrongMenuBtn">⚠ 查看我的易错本</button>
             <button id="openTrackMenuBtn">🎓 切换报考类别与覆盖范围</button>
+            <button id="openHelpMenuBtn">❓ 打卡口径与备考规则说明</button>
             <hr>
             <button id="openBackupBtn">💾 备份 / 恢复进度（微信 & JSON）</button>
             <hr>
             <button id="resetProgressBtn">↺ 清空掌握进度</button>
             <button id="resetBtn" class="danger">⚠ 恢复初始图谱</button>
+            <div style="padding:6px 10px 2px;font-size:10.5px;color:var(--sub);border-top:1px solid var(--border);margin-top:4px;text-align:center">版本 v19 · 2026-12-23</div>
           </div>
         </div>
       </div>
@@ -2959,6 +3005,38 @@ setTimeout(function(){
 </div>
 
 <input type="file" id="importFile" accept=".json" class="hidden">
+
+<!-- v19: Help & Rules Clarification Modal (#298) -->
+<div class="modal" id="helpRulesModal">
+  <div class="dialog" style="width:min(480px,100%)">
+    <h3>❓ 打卡口径与备考规则说明</h3>
+    <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;color:var(--ink-2);line-height:1.6;margin:10px 0 14px">
+      <div style="padding:10px 12px;border-radius:10px;background:var(--soft-2);border:1px solid var(--border)">
+        <b style="color:var(--ink)">1. 打卡与状态回退口径</b><br>
+        将考点标为<b>「已掌握」</b>才计入今日任务进度与连续学习打卡；标为「复习中」仅用于跟进巩固，不计打卡。误触状态或误删自加考点时，可在底部提示条 <b>5 秒内点「↩ 撤销」</b>一键还原。
+      </div>
+      <div style="padding:10px 12px;border-radius:10px;background:var(--soft-2);border:1px solid var(--border)">
+        <b style="color:var(--ink)">2. 三阶段备考阈值与双科今日任务</b><br>
+        距考 <b>&gt;90 天</b>为打基础期，<b>31–90 天</b>为强化刷题期，<b>≤30 天</b>为冲刺押题期。今日任务按<b>主科 3 个 + 英语 2 个</b>双科均衡配比（优先复习中与高频未学）。
+      </div>
+      <div style="padding:10px 12px;border-radius:10px;background:var(--soft-2);border:1px solid var(--border)">
+        <b style="color:var(--ink)">3. 150 分章节与试卷结构核平</b><br>
+        浙江专升本统考 2 科、每科 150 分（总分 300 分）。高数（60 考点）、大学语文（36 考点，章节 15+15+10+30+30+50=150 分）、英语（33 考点）均与现行 150 分制考纲核平。
+      </div>
+      <div style="padding:10px 12px;border-radius:10px;background:var(--soft-2);border:1px solid var(--border)">
+        <b style="color:var(--ink)">4. 考类隔离与本地数据安全</b><br>
+        理工/经管/农医（高数+英语）与文史/法学/教育/艺术（语文+英语）<b>按考生账号严格隔离</b>，互不串数据。所有进度保存在当前设备浏览器本地，清理浏览器缓存或换手机前请先在「备份/恢复」中复制备份码。
+      </div>
+      <div style="font-size:11.5px;color:var(--sub);text-align:center">
+        ⌨ 桌面快捷键：按 <code>/</code> 搜索 · 详情抽屉内 <code>←</code> / <code>→</code> 切考点 · <code>Esc</code> 关闭弹窗
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button class="icon-btn primary" id="helpRulesCloseBtn">我知道了</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -5597,6 +5675,7 @@ const LIVE_SHORT_URL = 'wxinyany1130-eng.github.io/wxy-rose-kingdom-3d/zjzsb.htm
 let revealedRecitePaths = new Set();
 let judgedRecitePaths = new Set();
 let reciteSession = { ok: [], forgot: [] };
+let lastReciteAction = null;
 let activeTodayPaths = null;
 let trackLastSubject = prefs.trackLastSubject || { science: 'math', econ: 'math', agri: 'math', med: 'math', arts: 'chinese', edu: 'chinese' };
 const HOT_SEARCH_WORDS_BY_GROUP = {
@@ -6827,9 +6906,15 @@ function renderListView() {
   // Recite session progress bar (only when reciteMode is ON)
   const reciteTested = reciteSession.ok.length + reciteSession.forgot.length;
   const reciteBarHtml = reciteMode ? `
-    <div class="recite-session-bar">
-      <span>👁 背诵自测：本轮已测 <b>${reciteTested}</b> 题（记得 ${reciteSession.ok.length} · 忘了 ${reciteSession.forgot.length}）</span>
-      <button class="icon-btn primary" id="openReciteSettleBtn" style="height:26px;font-size:11.5px">📊 本轮结算</button>
+    <div class="recite-session-bar" style="flex-wrap:wrap;gap:6px">
+      <span>👁 背诵自测：已测 <b>${reciteTested}</b> 题（记得 ${reciteSession.ok.length} · 忘了 ${reciteSession.forgot.length}）</span>
+      <div class="recite-range-pills">
+        <button type="button" class="recite-range-btn ${filterMode==='all'?'on':''}" data-recite-scope="all">全部</button>
+        <button type="button" class="recite-range-btn ${filterMode==='high'?'on':''}" data-recite-scope="high">仅高频★★★</button>
+        <button type="button" class="recite-range-btn ${filterMode==='wrong'?'on':''}" data-recite-scope="wrong">我的易错</button>
+        ${lastReciteAction ? '<button type="button" class="icon-btn" id="undoReciteBtn" style="height:24px;font-size:11px;padding:0 8px">↩ 撤销上一判</button>' : ''}
+        <button class="icon-btn primary" id="openReciteSettleBtn" style="height:26px;font-size:11.5px">📊 本轮结算</button>
+      </div>
     </div>
   ` : '';
 
@@ -6915,6 +7000,25 @@ function renderListView() {
     if (rp && getNode(rp)) openDrawer(rp);
   });
   if ($('#openReciteSettleBtn')) $('#openReciteSettleBtn').addEventListener('click', openReciteSettleModal);
+  $$('[data-recite-scope]').forEach(b => {
+    b.addEventListener('click', () => { filterMode = b.dataset.reciteScope; render(); });
+  });
+  if ($('#undoReciteBtn')) $('#undoReciteBtn').addEventListener('click', () => {
+    if (!lastReciteAction) return;
+    const a = lastReciteAction;
+    lastReciteAction = null;
+    judgedRecitePaths.delete(a.path);
+    const n = getNode(a.path);
+    if (n) setMastery(n, a.path, a.prevMastery);
+    if (a.addedWrong && state.wrongCounts && state.wrongCounts[a.key] > 0) {
+      state.wrongCounts[a.key] = Math.max(0, state.wrongCounts[a.key] - 1);
+      saveState();
+    }
+    reciteSession.ok = reciteSession.ok.filter(i => i.key !== a.key);
+    reciteSession.forgot = reciteSession.forgot.filter(i => i.key !== a.key);
+    render();
+    toast('已撤销上一张背诵判定 ✓');
+  });
   if ($('#heroReciteBtn')) $('#heroReciteBtn').addEventListener('click', toggleReciteMode);
   if ($('#highFreqStartBtn')) $('#highFreqStartBtn').addEventListener('click', startHighFreqReview);
   if ($('#heroShareBtn')) $('#heroShareBtn').addEventListener('click', () => openProgressShareCard());
@@ -7013,21 +7117,23 @@ function renderListView() {
       judgedRecitePaths.add(p);
       const xTitle = info(n).title;
       const k = nodeKey(n, p);
+      const prevMastery = getMastery(n, p);
+      lastReciteAction = { path: p, key: k, prevMastery, addedWrong: act === 'forgot' };
       reciteSession.ok = reciteSession.ok.filter(i => i.key !== k);
       reciteSession.forgot = reciteSession.forgot.filter(i => i.key !== k);
       if (act === 'ok') {
         setMastery(n, p, 'mastered');
         reciteSession.ok.push({ key: k, path: p, title: xTitle });
-        toast('已记为「已掌握 ✓」');
+        toast('已标「已掌握 ✓」并计入今日打卡');
       } else if (act === 'fuzzy') {
         setMastery(n, p, 'reviewing');
         reciteSession.forgot.push({ key: k, path: p, title: xTitle + '（模糊）' });
-        toast('已标为「复习中 ◐」，近期优先再背');
+        toast('已标「复习中 ◐」（不计打卡），近期优先再背');
       } else if (act === 'forgot') {
         setMastery(n, p, 'reviewing');
         recordWrongPoint(k, 1);
         reciteSession.forgot.push({ key: k, path: p, title: xTitle });
-        toast('已加入「复习中」与「我的易错本」');
+        toast('已标「复习中」并加入「我的易错本」');
       }
       render();
       // Auto-scroll smoothly to next unrevealed card (#40)
@@ -8459,6 +8565,7 @@ $('#drawerDeleteNode').addEventListener('click', () => {
         toast('删除失败：节点路径无效');
         return;
       }
+      const stateBeforeDelete = clone(state);
       const [removed] = parent.children.splice(idx, 1);
       purgeNodeGlobally(removed);
       saveState();
@@ -8470,7 +8577,12 @@ $('#drawerDeleteNode').addEventListener('click', () => {
         closeDrawer();
       }
       requestAnimationFrame(() => window.scrollTo(0, savedScrollY));
-      toast(`已彻底删除「${targetName}」✓`);
+      toast(`已删除「${targetName}」`, () => {
+        state = stateBeforeDelete;
+        saveState();
+        render();
+        toast(`已撤销删除，恢复「${targetName}」✓`);
+      });
     } catch (err) {
       toast('删除失败，请刷新页面后重试');
     }
@@ -8660,11 +8772,17 @@ $('#examDateModal').addEventListener('click', e => { if (e.target === $('#examDa
 $('#examDateSaveBtn').addEventListener('click', () => {
   const val = ($('#examDateInput').value || '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) { toast('请选择有效日期'); return; }
+  const todayStr = getLocalDateKey(0);
+  if (val < todayStr) { toast('目标考试日期不能早于今天，请重新选择'); return; }
   examDateStr = val;
   savePrefs();
   $('#examDateModal').classList.remove('show');
   render();
-  toast(`目标考试日期已保存为 ${val} ✓`);
+  const dLeft = getCountdownDays();
+  const pS = getSubjectStats(getPrimarySubject(examTrack)), eS = getSubjectStats('english');
+  const rem = Math.max(0, (pS.total - pS.mastered) + (eS.total - eS.mastered));
+  const daily = dLeft > 0 ? Math.max(1, Math.ceil(rem / dLeft)) : rem;
+  toast(`已保存 ${val}（距考 ${dLeft} 天 · 每天约 ${daily} 点可过完一轮）`);
 });
 
 /* === v10: Recite Round Settlement Modal (P0 #9 / #41) === */
@@ -8680,7 +8798,7 @@ function openReciteSettleModal() {
         <div style="font-size:32px;margin-bottom:4px">${rate >= 80 ? '🎉' : '💪'}</div>
         <h4>本轮共自测 ${tot} 个考点 · 记忆率 ${rate}%</h4>
         <p>记得 <b>${okN}</b> 个（已标已掌握） · 忘了 <b>${fgN}</b> 个（已自动加入「复习中」）</p>
-        ${fgN ? `<div style="text-align:left;background:var(--rev-bg);border:1px solid var(--rev-bd);border-radius:10px;padding:9px 11px;margin-bottom:10px;font-size:12px;color:var(--rev-ink)"><b>本轮忘了的考点：</b><br>${reciteSession.forgot.map(i => '• ' + esc(i.title)).join('<br>')}</div>` : ''}
+        ${fgN ? `<div style="text-align:left;background:var(--soft-2);border:1px solid var(--border);border-radius:10px;padding:9px 11px;margin-bottom:10px;font-size:12px;color:var(--ink-2)"><b>本轮忘了的考点（点击直达详情）：</b><div style="margin-top:4px">${reciteSession.forgot.map(i => `<button type="button" class="settle-forgot-link" data-settle-open="${esc(i.path)}">• ${esc(i.title)} ›</button>`).join('')}</div></div>` : ''}
         <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
           ${fgN ? '<button class="icon-btn primary" id="retestForgotBtn">🔁 立即重测忘了的</button>' : ''}
           <button class="icon-btn" id="resetReciteRoundBtn">重置本轮计数</button>
@@ -8706,6 +8824,12 @@ function openReciteSettleModal() {
       toast('本轮背诵计数已清零');
     });
   }
+  $$('[data-settle-open]').forEach(b => {
+    b.addEventListener('click', () => {
+      $('#reciteSettleModal').classList.remove('show');
+      if (getNode(b.dataset.settleOpen)) openDrawer(b.dataset.settleOpen);
+    });
+  });
   $('#reciteSettleModal').classList.add('show');
 }
 $('#reciteSettleCloseBtn').addEventListener('click', () => $('#reciteSettleModal').classList.remove('show'));
@@ -9667,6 +9791,43 @@ window.addEventListener('load', () => {
   updateHeaderHeightVar();
   if (selectedPath) renderMath($('#drawerBody'));
 });
+
+/* === v19: Help & Rules Modal (#298) + Desktop Keyboard Shortcuts (#289) === */
+if ($('#openHelpMenuBtn')) {
+  $('#openHelpMenuBtn').addEventListener('click', () => {
+    if ($('#moreMenu')) $('#moreMenu').classList.remove('show');
+    if ($('#helpRulesModal')) $('#helpRulesModal').classList.add('show');
+  });
+}
+if ($('#helpRulesCloseBtn')) {
+  $('#helpRulesCloseBtn').addEventListener('click', () => $('#helpRulesModal').classList.remove('show'));
+}
+if ($('#helpRulesModal')) {
+  $('#helpRulesModal').addEventListener('click', e => {
+    if (e.target === $('#helpRulesModal')) $('#helpRulesModal').classList.remove('show');
+  });
+}
+
+document.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+  const isTyping = tag === 'input' || tag === 'textarea' || (e.target && e.target.isContentEditable);
+  if (e.key === 'Escape') {
+    let closedModal = false;
+    $$('.modal.show').forEach(m => { m.classList.remove('show'); closedModal = true; });
+    if (!closedModal && $('#drawer') && $('#drawer').classList.contains('open')) closeDrawer();
+    return;
+  }
+  if (isTyping) return;
+  if (e.key === '/' && $('#search')) {
+    e.preventDefault();
+    $('#search').focus();
+    $('#search').select();
+  } else if ($('#drawer') && $('#drawer').classList.contains('open')) {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); goStep(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); goStep(1); }
+  }
+});
+
 </script>
 </body>
 </html>
