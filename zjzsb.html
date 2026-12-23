@@ -2555,6 +2555,48 @@ header {
   color: #d68282 !important;
 }
 
+
+/* === v18: P0 UX & Layout Fixes === */
+.drawer-body {
+  padding-bottom: 96px !important;
+}
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.toast-undo-btn {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.radial-shell {
+  padding-bottom: 140px !important;
+}
+.today-sub-tag {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  margin-right: 5px;
+  background: var(--soft);
+  color: var(--main);
+  vertical-align: middle;
+}
+.checkin-rule-note {
+  font-size: 11px;
+  color: var(--sub);
+  margin: 4px 0 6px;
+  line-height: 1.5;
+}
+
 </style>
 </head>
 <body data-subject="math" data-theme="light">
@@ -2932,58 +2974,37 @@ const INITIAL = {
             "title": "一、函数、极限和连续（约 20% · 30 分）",
             "children": [
               {
-                "id": "math-c1-s1",
-                "title": "1.1 函数基础与性质",
-                "children": [
-                  {
-                    "ref": "m01"
-                  },
-                  {
-                    "ref": "m02"
-                  },
-                  {
-                    "ref": "m03"
-                  }
-                ],
-                "open": true
+                "ref": "m01"
               },
               {
-                "id": "math-c1-s2",
-                "title": "1.2 极限计算核心",
-                "children": [
-                  {
-                    "ref": "m04"
-                  },
-                  {
-                    "ref": "m05"
-                  },
-                  {
-                    "ref": "m06"
-                  },
-                  {
-                    "ref": "m07"
-                  },
-                  {
-                    "ref": "m52"
-                  }
-                ],
-                "open": true
+                "ref": "m02"
               },
               {
-                "id": "math-c1-s3",
-                "title": "1.3 连续性与间断点",
-                "children": [
-                  {
-                    "ref": "m08"
-                  },
-                  {
-                    "ref": "m09"
-                  },
-                  {
-                    "ref": "m10"
-                  }
-                ],
-                "open": true
+                "ref": "m03"
+              },
+              {
+                "ref": "m04"
+              },
+              {
+                "ref": "m05"
+              },
+              {
+                "ref": "m06"
+              },
+              {
+                "ref": "m07"
+              },
+              {
+                "ref": "m08"
+              },
+              {
+                "ref": "m09"
+              },
+              {
+                "ref": "m10"
+              },
+              {
+                "ref": "m52"
               }
             ],
             "open": true
@@ -2993,63 +3014,49 @@ const INITIAL = {
             "title": "二、一元函数微分学（约 30% · 45 分）",
             "children": [
               {
-                "id": "math-c2-s1",
-                "title": "2.1 导数与微分计算",
-                "children": [
-                  {
-                    "ref": "m11"
-                  },
-                  {
-                    "ref": "m12"
-                  },
-                  {
-                    "ref": "m13"
-                  },
-                  {
-                    "ref": "m14"
-                  },
-                  {
-                    "ref": "m15"
-                  },
-                  {
-                    "ref": "m16"
-                  },
-                  {
-                    "ref": "m53"
-                  }
-                ],
-                "open": true
+                "ref": "m11"
               },
               {
-                "id": "math-c2-s2",
-                "title": "2.2 中值定理与导数应用",
-                "children": [
-                  {
-                    "ref": "m17"
-                  },
-                  {
-                    "ref": "m18"
-                  },
-                  {
-                    "ref": "m19"
-                  },
-                  {
-                    "ref": "m20"
-                  },
-                  {
-                    "ref": "m21"
-                  },
-                  {
-                    "ref": "m22"
-                  },
-                  {
-                    "ref": "m54"
-                  },
-                  {
-                    "ref": "m55"
-                  }
-                ],
-                "open": true
+                "ref": "m12"
+              },
+              {
+                "ref": "m13"
+              },
+              {
+                "ref": "m14"
+              },
+              {
+                "ref": "m15"
+              },
+              {
+                "ref": "m16"
+              },
+              {
+                "ref": "m17"
+              },
+              {
+                "ref": "m18"
+              },
+              {
+                "ref": "m19"
+              },
+              {
+                "ref": "m20"
+              },
+              {
+                "ref": "m21"
+              },
+              {
+                "ref": "m22"
+              },
+              {
+                "ref": "m53"
+              },
+              {
+                "ref": "m54"
+              },
+              {
+                "ref": "m55"
               }
             ],
             "open": true
@@ -3554,55 +3561,34 @@ const INITIAL = {
             "title": "一、阅读理解（共 35 题，60 分）",
             "children": [
               {
-                "id": "english-c1-s1",
-                "title": "1.1 篇章阅读理解（4 篇×5 题，40 分）",
-                "children": [
-                  {
-                    "ref": "e01"
-                  },
-                  {
-                    "ref": "e02"
-                  },
-                  {
-                    "ref": "e03"
-                  },
-                  {
-                    "ref": "e04"
-                  },
-                  {
-                    "ref": "e05"
-                  },
-                  {
-                    "ref": "e27"
-                  },
-                  {
-                    "ref": "e28"
-                  }
-                ],
-                "open": true
+                "ref": "e01"
               },
               {
-                "id": "english-c1-s2",
-                "title": "1.2 七选五（5 空，10 分）",
-                "children": [
-                  {
-                    "ref": "e06"
-                  }
-                ],
-                "open": true
+                "ref": "e02"
               },
               {
-                "id": "english-c1-s3",
-                "title": "1.3 篇章词汇理解 / 十五选十（10 空，10 分）",
-                "children": [
-                  {
-                    "ref": "e07"
-                  },
-                  {
-                    "ref": "e29"
-                  }
-                ],
-                "open": true
+                "ref": "e03"
+              },
+              {
+                "ref": "e04"
+              },
+              {
+                "ref": "e05"
+              },
+              {
+                "ref": "e06"
+              },
+              {
+                "ref": "e07"
+              },
+              {
+                "ref": "e27"
+              },
+              {
+                "ref": "e28"
+              },
+              {
+                "ref": "e29"
               }
             ],
             "open": true
@@ -3639,30 +3625,16 @@ const INITIAL = {
             "title": "三、翻译（共 10 题，30 分）",
             "children": [
               {
-                "id": "english-c3-s1",
-                "title": "3.1 汉译英（5 句，15 分）",
-                "children": [
-                  {
-                    "ref": "e10"
-                  },
-                  {
-                    "ref": "e11"
-                  },
-                  {
-                    "ref": "e30"
-                  }
-                ],
-                "open": true
+                "ref": "e10"
               },
               {
-                "id": "english-c3-s2",
-                "title": "3.2 英译汉（短文划线 5 句，15 分）",
-                "children": [
-                  {
-                    "ref": "e12"
-                  }
-                ],
-                "open": true
+                "ref": "e11"
+              },
+              {
+                "ref": "e12"
+              },
+              {
+                "ref": "e30"
               }
             ],
             "open": true
@@ -3672,30 +3644,16 @@ const INITIAL = {
             "title": "四、写作（1 题，30 分，约 120 词）",
             "children": [
               {
-                "id": "english-c4-s1",
-                "title": "4.1 议论文与现象/图表模板",
-                "children": [
-                  {
-                    "ref": "e13"
-                  },
-                  {
-                    "ref": "e14"
-                  },
-                  {
-                    "ref": "e31"
-                  }
-                ],
-                "open": true
+                "ref": "e13"
               },
               {
-                "id": "english-c4-s2",
-                "title": "4.2 应用文格式（书信 / 通知）",
-                "children": [
-                  {
-                    "ref": "e15"
-                  }
-                ],
-                "open": true
+                "ref": "e14"
+              },
+              {
+                "ref": "e15"
+              },
+              {
+                "ref": "e31"
               }
             ],
             "open": true
@@ -3705,45 +3663,31 @@ const INITIAL = {
             "title": "五、核心语法（融入完形/翻译/写作）",
             "children": [
               {
-                "id": "english-c5-s1",
-                "title": "5.1 动词系统",
-                "children": [
-                  {
-                    "ref": "e16"
-                  },
-                  {
-                    "ref": "e17"
-                  },
-                  {
-                    "ref": "e18"
-                  },
-                  {
-                    "ref": "e19"
-                  },
-                  {
-                    "ref": "e32"
-                  }
-                ],
-                "open": true
+                "ref": "e16"
               },
               {
-                "id": "english-c5-s2",
-                "title": "5.2 三大从句与特殊句式",
-                "children": [
-                  {
-                    "ref": "e20"
-                  },
-                  {
-                    "ref": "e21"
-                  },
-                  {
-                    "ref": "e22"
-                  },
-                  {
-                    "ref": "e23"
-                  }
-                ],
-                "open": true
+                "ref": "e17"
+              },
+              {
+                "ref": "e18"
+              },
+              {
+                "ref": "e19"
+              },
+              {
+                "ref": "e20"
+              },
+              {
+                "ref": "e21"
+              },
+              {
+                "ref": "e22"
+              },
+              {
+                "ref": "e23"
+              },
+              {
+                "ref": "e32"
               }
             ],
             "open": true
@@ -3987,7 +3931,7 @@ const INITIAL = {
         "children": [
           {
             "id": "chinese-c1",
-            "title": "一、语言文字基础与应用（约 20 分）",
+            "title": "一、语言文字基础与应用（约 15 分）",
             "children": [
               {
                 "ref": "c01"
@@ -4014,7 +3958,7 @@ const INITIAL = {
           },
           {
             "id": "chinese-c2",
-            "title": "二、文言特殊句式与古诗文名句（约 15 分）",
+            "title": "二、文言句式与古诗文名句（约 15 分）",
             "children": [
               {
                 "ref": "c08"
@@ -4059,7 +4003,7 @@ const INITIAL = {
           },
           {
             "id": "chinese-c4",
-            "title": "四、阅读分析与古诗词鉴赏（约 40 分）",
+            "title": "四、阅读分析与古诗词鉴赏（约 30 分）",
             "children": [
               {
                 "ref": "c19"
@@ -5172,17 +5116,17 @@ const INITIAL = {
       "note": ""
     },
     "e30": {
-      "title": "3.4 汉译英：2022–2026 热点话题高频词块库",
+      "title": "3.4 汉译英：近年 热点话题高频词块库",
       "chapter": "翻译",
       "freq": 2,
       "brief": "口诀：科技环保文化成长，四大热点词块整组套译不生造",
-      "body": "<div class=\"req\"><b>2022–2026 浙江真题与机构模拟热点：</b>浙江专升本汉译英句子高度贴近当代生活、科技教育、环保与文化。</div><ul class=\"notes\"><li><b>科技与生活：</b>play an increasingly vital role in（发挥日益重要作用）、bring great convenience to（带来极大便利）、keep pace with the times（与时俱进）。</li><li><b>环保与社会：</b>raise public awareness of environmental protection（提高环保意识）、strike a balance between A and B（在A与B间取得平衡）、take effective measures to（采取有效措施）。</li><li><b>学习与成长：</b>lay a solid foundation for（打下坚实基础）、attach great importance to（高度重视）、make full use of（充分利用）、live up to one's expectations（不辜负期望）。</li></ul>",
+      "body": "<div class=\"req\"><b>浙江历年真题与机构模拟热点：</b>浙江专升本汉译英句子高度贴近当代生活、科技教育、环保与文化。</div><ul class=\"notes\"><li><b>科技与生活：</b>play an increasingly vital role in（发挥日益重要作用）、bring great convenience to（带来极大便利）、keep pace with the times（与时俱进）。</li><li><b>环保与社会：</b>raise public awareness of environmental protection（提高环保意识）、strike a balance between A and B（在A与B间取得平衡）、take effective measures to（采取有效措施）。</li><li><b>学习与成长：</b>lay a solid foundation for（打下坚实基础）、attach great importance to（高度重视）、make full use of（充分利用）、live up to one's expectations（不辜负期望）。</li></ul>",
       "pitfall": "逐字中式直译（如把“提高意识”错译成 improve mind）；背熟固定动宾搭配才能拿满分！",
       "example": "<div class=\"ex-q\">例：我们应当高度重视在工作和生活之间取得平衡。</div><details><summary>查看高分译文</summary><div class=\"ex-a\">We should <b>attach great importance to striking a balance between</b> work and life.（注意 to 是介词，后接 striking！）。</div></details>",
       "note": ""
     },
     "e31": {
-      "title": "4.4 2022–2026 作文真题趋势与观点/哲理类四步框架",
+      "title": "4.4 近年 作文真题趋势与观点/哲理类四步框架",
       "chapter": "写作",
       "freq": 2,
       "brief": "口诀：亮观点→双论据→举一例→提建议，四步稳拿议论高分",
@@ -5202,11 +5146,11 @@ const INITIAL = {
       "note": ""
     },
     "e33": {
-      "title": "6.4 2022–2026 浙江真题与机构模拟卷科学刷题法",
+      "title": "6.4 浙江历年真题与机构模拟卷科学刷题法",
       "chapter": "考场策略",
       "freq": 1,
       "brief": "口诀：真题精刷三遍摸规律，模拟限时练节奏，错题归仓不二错",
-      "body": "<div class=\"req\"><b>网课 + 刷题黄金配比：</b>真题（2022–2026）为主干，各大机构（文亮/西培/新东方/中公/库课等）模拟卷为实战补充。</div><ul class=\"notes\"><li><b>真题三遍法：</b><br>① 第 1 遍：严格 150 分钟全真限时模考，暴露真实时间短板；<br>② 第 2 遍：逐篇精析错题——阅读划出同义替换句，十五选十补齐词性表，翻译/作文对照高分范文重写；<br>③ 第 3 遍（考前 2 周）：只刷错题与高频生词本，固化考场肌肉记忆。</li><li><b>机构模拟卷用法：</b>用来训练“遇到陌生题材如何稳住心态”和补充年度热点翻译/写作语料；个别模拟卷偏难怪题不必过度焦虑，一切难度以2022–2026 浙江真题为准。</li></ul>",
+      "body": "<div class=\"req\"><b>网课 + 刷题黄金配比：</b>真题（近年）为主干，各大机构（文亮/西培/新东方/中公/库课等）模拟卷为实战补充。</div><ul class=\"notes\"><li><b>真题三遍法：</b><br>① 第 1 遍：严格 150 分钟全真限时模考，暴露真实时间短板；<br>② 第 2 遍：逐篇精析错题——阅读划出同义替换句，十五选十补齐词性表，翻译/作文对照高分范文重写；<br>③ 第 3 遍（考前 2 周）：只刷错题与高频生词本，固化考场肌肉记忆。</li><li><b>机构模拟卷用法：</b>用来训练“遇到陌生题材如何稳住心态”和补充年度热点翻译/写作语料；个别模拟卷偏难怪题不必过度焦虑，一切难度以浙江历年真题为准。</li></ul>",
       "pitfall": "盲目追求刷完 50 套模拟卷却从不复盘错因，结果同一类语法错误（如非谓语、定从）在考场上反复踩坑！",
       "example": "<div class=\"ex-q\">建议配比：考前 60 天内，近 5–8 年真题占 70% 精力（吃透每道题），高质量机构模拟卷占 30% 精力（每周 1 套限时拉练）。</div><details><summary>查看复盘四问</summary><div class=\"ex-a\">每套卷做完问自己：① 哪一块超时最严重？② 错了几个单词/搭配？③ 错了几个语法点？④ 作文有没有提前 3 分钟查出低级错误？</div></details>",
       "note": ""
@@ -5350,7 +5294,7 @@ const INITIAL = {
       "title": "3.4 浙江本土文学名家专题（省考特色）",
       "chapter": "三、文学常识与浙江本土名家",
       "freq": 3,
-      "brief": "口诀：绍兴鲁迅陆游乡，桐乡茅盾富阳郁，海宁志摩金华艾，台州朱自清余华扬",
+      "brief": "口诀：绍兴鲁迅陆游乡，桐乡茅盾富阳郁，海宁志摩金华艾，海盐余华绍兴朱",
       "body": "<div class=\"req\"><b>考纲要求：</b>熟悉浙江籍或在浙重要作家的生平、代表作与文化精神（浙江专升本高概率命题区）。</div><ul class=\"notes\"><li><b>鲁迅（浙江绍兴）</b>：原名周树人，《狂人日记》奠基现代小说；《灯下漫笔》《拿来主义》《纪念刘和珍君》为杂文与散文经典。</li><li><b>茅盾（浙江桐乡乌镇）</b>：原名沈德鸿，《子夜》《春蚕》《香市》《白杨礼赞》。</li><li><b>郁达夫（浙江富阳）</b>：创造社代表，《沉沦》《故都的秋》《春风沉醉的晚上》。</li><li><b>徐志摩（浙江海宁）</b>：新月派诗人，《再别康桥》；<b>艾青（浙江金华）</b>：《大堰河——我的保姆》《我爱这土地》。</li><li><b>古代及当代浙江名家</b>：陆游（绍兴）、张岱（绍兴，《湖心亭看雪》）、龚自珍（杭州）、丰子恺（桐乡）、金庸（海宁）、余华（海盐）。</li></ul>",
       "pitfall": "易把郁达夫（富阳）和徐志摩（海宁）籍贯/社团记混（郁属创造社，徐属新月派）；朱自清原籍浙江绍兴、生于江苏东海、成长于扬州。",
       "example": "<div class=\"ex-q\">例：《故都的秋》的作者是浙江富阳籍现代作家____，他曾参与发起成立____社。</div><details><summary>查看解析</summary><div class=\"ex-a\"><b>郁达夫</b>，<b>创造社</b>。</div></details>"
@@ -5359,7 +5303,7 @@ const INITIAL = {
       "title": "3.5 外国文学高频名家与代表作",
       "chapter": "三、文学常识与浙江本土名家",
       "freq": 1,
-      "brief": "口诀：莎翁四大悲剧全，短篇三王莫契欧，俄国托尔斯泰列，美国海明威老人船",
+      "brief": "口诀：莎翁四大悲剧全，法莫俄契美欧三短篇，俄国托翁写战争，美国海明威老人船",
       "body": "<div class=\"req\"><b>考纲要求：</b>了解世界文学史关键作家、国籍、流派及代表作。</div><ul class=\"notes\"><li><b>世界三大短篇小说巨匠</b>：法国<b>莫泊桑</b>（《项链》《羊脂球》）、俄国<b>契诃夫</b>（《变色龙》《苦恼》）、美国<b>欧·亨利</b>（《麦琪的礼物》《最后的常春藤叶》，“含泪的微笑”+出人意料结尾）。</li><li><b>莎士比亚（英）</b>：四大悲剧《哈姆雷特》《奥赛罗》《李尔王》《麦克白》；四大喜剧《威尼斯商人》《仲夏夜之梦》等。</li><li><b>其他常考</b>：法国雨果（《巴黎圣母院》《悲惨世界》）、巴尔扎克（《人间喜剧》《欧也妮·葛朗台》）；俄国列夫·托尔斯泰（《战争与和平》《安娜·卡列尼娜》）、培根（英，《论读书》）；美国海明威（《老人与海》）、惠特曼（《草叶集》）。</li></ul>",
       "pitfall": "把《罗密欧与朱丽叶》误算进莎士比亚“四大悲剧”；混淆欧·亨利（美）与莫泊桑（法）的代表作。",
       "example": "<div class=\"ex-q\">例：被誉为“世界三大短篇小说巨匠”的是法国莫泊桑、俄国契诃夫和美国____。</div><details><summary>查看解析</summary><div class=\"ex-a\"><b>欧·亨利</b>。</div></details>"
@@ -5608,9 +5552,9 @@ const EXAM_TRACKS = [
   { id: 'edu', name: '教育 / 艺术类', exams: '大学语文 + 大学英语', shortExams: '语文+英语', group: 'chinese', primarySub: 'chinese', full: true, note: '本图谱已完整覆盖教育/艺术类全部 2 门统考科目（大学语文 36 + 大学英语 33 = 69 个核心考点）。' }
 ];
 const SUBJECT_META = {
-  math: { short: '高数', full: '高等数学', icon: '数', color: '#3b5998', dark: '#2d467a', grad: ['#24344d', '#3b5998'], cardGrad: ['#1c2433', '#2d467a'], boxBg: '#f2f5fa', boxBorder: '#c8d4e8', boxInk: '#2d467a', source: '口径：2022–2026 浙江专升本高数省统考真题与 150 分制考纲' },
-  chinese: { short: '语文', full: '大学语文', icon: '语', color: '#9a3b3b', dark: '#7c2d2d', grad: ['#3d2022', '#8c3b3b'], cardGrad: ['#2b1718', '#7c2d2d'], boxBg: '#faf3f3', boxBorder: '#e5c5c5', boxInk: '#7c2d2d', source: '口径：2022–2026 浙江专升本大学语文省统考真题与 150 分制考纲' },
-  english: { short: '英语', full: '大学英语', icon: '英', color: '#2f6f62', dark: '#23574c', grad: ['#1c3631', '#2f6f62'], cardGrad: ['#162925', '#23574c'], boxBg: '#f1f7f5', boxBorder: '#bfd9d2', boxInk: '#23574c', source: '口径：2022–2026 浙江专升本英语省统考真题与 150 分制考纲' }
+  math: { short: '高数', full: '高等数学', icon: '数', color: '#3b5998', dark: '#2d467a', grad: ['#24344d', '#3b5998'], cardGrad: ['#1c2433', '#2d467a'], boxBg: '#f2f5fa', boxBorder: '#c8d4e8', boxInk: '#2d467a', source: '口径：近年浙江专升本高数省统考真题与 150 分制考纲' },
+  chinese: { short: '语文', full: '大学语文', icon: '语', color: '#9a3b3b', dark: '#7c2d2d', grad: ['#3d2022', '#8c3b3b'], cardGrad: ['#2b1718', '#7c2d2d'], boxBg: '#faf3f3', boxBorder: '#e5c5c5', boxInk: '#7c2d2d', source: '口径：近年浙江专升本大学语文省统考真题与 150 分制考纲' },
+  english: { short: '英语', full: '大学英语', icon: '英', color: '#2f6f62', dark: '#23574c', grad: ['#1c3631', '#2f6f62'], cardGrad: ['#162925', '#23574c'], boxBg: '#f1f7f5', boxBorder: '#bfd9d2', boxInk: '#23574c', source: '口径：近年浙江专升本英语省统考真题与 150 分制考纲' }
 };
 function getSubjectMeta(sub) { return SUBJECT_META[sub] || SUBJECT_META.math; }
 function getPrimarySubject(tid = examTrack) { return isChineseTrackId(tid) ? 'chinese' : 'math'; }
@@ -5627,7 +5571,7 @@ let examTrack = getActiveProfile().track || prefs.examTrack || 'science';
 let subject = prefs.subject || getPrimarySubject(examTrack);
 if (!getTrackSubjects(examTrack).includes(subject)) subject = getPrimarySubject(examTrack);
 let mode = prefs.mode || 'chapter';
-let viewMode = prefs.viewMode || (window.innerWidth < 840 ? 'list' : 'map'); // 'list' | 'map' | 'stats'
+let viewMode = prefs.viewMode || 'list'; // 'list' | 'map' | 'stats' (v18: default outline cards)
 let theme = prefs.theme || 'light';
 let reciteMode = !!prefs.reciteMode;
 let examDateStr = prefs.examDateStr || '2027-04-18';
@@ -5816,12 +5760,21 @@ function saveState() {
 }
 
 function clearToast() { clearTimeout(toast._t); const el = $('#toast'); if (el) el.classList.remove('show'); }
-function toast(msg) {
+function toast(msg, undoFn) {
   const el = $('#toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(toast._t);
-  toast._t = setTimeout(() => el.classList.remove('show'), 1750);
+  if (typeof undoFn === 'function') {
+    el.innerHTML = `<span>${esc(msg)}</span><button type="button" class="toast-undo-btn" id="toastUndoBtn">↩ 撤销</button>`;
+    const ub = $('#toastUndoBtn');
+    if (ub) ub.addEventListener('click', () => { clearToast(); undoFn(); });
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 5000);
+  } else {
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 2100);
+  }
 }
 
 
@@ -5909,8 +5862,13 @@ function cycleMastery(node, path) {
   const cur = getMastery(node, path);
   const next = cur === 'todo' ? 'reviewing' : (cur === 'reviewing' ? 'mastered' : 'todo');
   setMastery(node, path, next);
-  const label = next === 'mastered' ? '已掌握 ✓' : (next === 'reviewing' ? '复习中 ◐' : '未学 ○');
-  toast('已标记为：' + label);
+  const label = next === 'mastered' ? '已掌握 ✓（已计入今日打卡）' : (next === 'reviewing' ? '复习中 ◐（不计打卡）' : '未学 ○（已撤回打卡）');
+  toast('已标记为：' + label, () => {
+    setMastery(node, path, cur);
+    render();
+    if (selectedPath === path) renderDrawer(path);
+    toast('已撤销状态修改 ✓');
+  });
   render();
   requestAnimationFrame(() => window.scrollTo(0, prevY));
   if (selectedPath === path) renderDrawer(path);
@@ -6503,8 +6461,8 @@ function getBlueprintHTML(sub) {
           <tr class="bp-total"><td>合计（可核对分值账）</td><td>闭卷笔试 · 150 分钟</td><td>150 分</td><td>100%</td></tr>
         </tbody>
       </table>
-      <div class="type-tip" style="margin:10px 0 0"><b>🔥 2022–2026 浙江真题 & 考纲趋势：</b><br>① <b>写作占 70 分（近半壁江山）</b>：实用文 20 分重格式与行文规则（极易拿高分），大作文 50 分偏爱“快与慢/守正与创新/文化与时代”二元思辨；<br>② <b>阅读 40 分重方法模板</b>：古诗词炼字/手法与现代文段落作用按固定采分点作答最稳；<br>③ <b>基础知识 40 分重浙江特色</b>：鲁迅、茅盾、郁达夫、徐志摩、艾青等浙江籍名家及唐宋八大家高频考查。</div>
-      <div class="source-footnote">📌 <b>口径与来源说明：</b>统计区间统一为 <b>2022–2026 年浙江省普通高校专升本大学语文省统考真题</b>与现行 150 分制考纲（语言 20 + 文学 10 + 实用文知识 10 + 阅读 40 + 写作 70 = 150 分）。</div>
+      <div class="type-tip" style="margin:10px 0 0"><b>🔥 浙江历年真题 & 考纲趋势：</b><br>① <b>写作占 70 分（近半壁江山）</b>：实用文 20 分重格式与行文规则（极易拿高分），大作文 50 分偏爱“快与慢/守正与创新/文化与时代”二元思辨；<br>② <b>阅读 40 分重方法模板</b>：古诗词炼字/手法与现代文段落作用按固定采分点作答最稳；<br>③ <b>基础知识 40 分重浙江特色</b>：鲁迅、茅盾、郁达夫、徐志摩、艾青等浙江籍名家及唐宋八大家高频考查。</div>
+      <div class="source-footnote">📌 <b>口径与来源说明：</b>统计区间统一为 <b>近年浙江省普通高校专升本大学语文省统考真题</b>与现行 150 分制考纲（章节分值 15+15+10+30+30+50=150 分，与试卷四大板块 基础40+阅读40+实用文20+大作文50=150 分完全对齐）。</div>
     `;
   }
   if (sub === 'math') {
@@ -6531,8 +6489,8 @@ function getBlueprintHTML(sub) {
           <tr class="bp-total"><td>合计（可核对分值账）</td><td>150 分</td><td>100%</td></tr>
         </tbody>
       </table>
-      <div class="type-tip" style="margin:10px 0 0"><b>🔥 2022–2026 浙江真题 & 考纲趋势：</b><br>① 前 25 题（约 140 分）高度聚焦常规计算与经典母题（极限反求参数、隐函数/参数求导、变限积分含 x 换元、积分方程、面积与旋转体体积、一二阶微分方程、幂级数收敛域）；<br>② 最后一道 10 分压轴证明题近年创新性增强，重点方向为辅助函数还原法、双中值定理与定积分不等式。</div>
-      <div class="source-footnote">📌 <b>口径与来源说明：</b>统计区间统一为 <b>2022–2026 年浙江省普通高校专升本省统考真题</b>与现行 150 分制考纲；各章分值按近五年卷面均分核平至 150 分（100%）。</div>
+      <div class="type-tip" style="margin:10px 0 0"><b>🔥 浙江历年真题 & 考纲趋势：</b><br>① 前 25 题（约 140 分）高度聚焦常规计算与经典母题（极限反求参数、隐函数/参数求导、变限积分含 x 换元、积分方程、面积与旋转体体积、一二阶微分方程、幂级数收敛域）；<br>② 最后一道 10 分压轴证明题近年创新性增强，重点方向为辅助函数还原法、双中值定理与定积分不等式。</div>
+      <div class="source-footnote">📌 <b>口径与来源说明：</b>统计区间统一为 <b>近年浙江省普通高校专升本省统考真题</b>与现行 150 分制考纲；各章分值按近五年卷面均分核平至 150 分（100%）。</div>
     `;
   }
   return `
@@ -6547,7 +6505,7 @@ function getBlueprintHTML(sub) {
       </tbody>
     </table>
     <p style="font-size:12.5px;color:var(--sub);margin:0;line-height:1.6"><b>提分策略：</b>阅读选择题(40分) + 翻译(30分) + 写作(30分) 共占 100 分，是最稳定且最容易通过方法提分的核心板块。</p>
-    <div class="type-tip" style="margin:10px 0 0"><b>🔥 2022–2026 浙江真题 & 考纲趋势：</b><br>① 阅读细节与例证题同义改写更隐蔽，十五选十与完形高频考查熟词僻义与一词多性；<br>② 汉译英高频融入科技、环保、文化与成长话题固定词块；<br>③ 作文偏重贴近生活的观点/哲理类议论文（如 2024 真题 <i>My View on Mutual Influence</i>）及实用书信，结构清晰+2个亮点句型即可稳拿高分。</div><div class="source-footnote">📌 <b>口径与来源说明：</b>统计区间统一为 <b>2022–2026 年浙江省普通高校专升本大学英语省统考真题</b>；阅读 60 + 综合 30 + 翻译 30 + 写作 30 = 150 分（写作真题要求约 120 词）。</div>
+    <div class="type-tip" style="margin:10px 0 0"><b>🔥 浙江历年真题 & 考纲趋势：</b><br>① 阅读细节与例证题同义改写更隐蔽，十五选十与完形高频考查熟词僻义与一词多性；<br>② 汉译英高频融入科技、环保、文化与成长话题固定词块；<br>③ 作文偏重贴近生活的观点/哲理类议论文（如 2024 真题 <i>My View on Mutual Influence</i>）及实用书信，结构清晰+2个亮点句型即可稳拿高分。</div><div class="source-footnote">📌 <b>口径与来源说明：</b>统计区间统一为 <b>近年浙江省普通高校专升本大学英语省统考真题</b>；阅读 60 + 综合 30 + 翻译 30 + 写作 30 = 150 分（写作真题要求约 120 词）。</div>
   `;
 }
 
@@ -6568,6 +6526,11 @@ function applyThemeAndPrefs() {
   $('#subMath').classList.toggle('on', subject === primSub);
   $('#subEng').classList.toggle('on', subject === 'english');
   document.title = `浙江专升本考点图谱（${curTr.name}：${curTr.shortExams}）`;
+  if ($('#search')) {
+    $('#search').placeholder = subject === 'chinese'
+      ? '搜索语文考点（如：论语、应用文、请示、鲁迅）'
+      : (subject === 'english' ? '搜索英语考点（如：虚拟语气、倒装、七选五、作文）' : '搜索高数考点（如：洛必达、分部积分、中值定理）');
+  }
   $('#modeChapter').classList.toggle('on', mode === 'chapter');
   $('#modeType').classList.toggle('on', mode === 'type');
   $('#viewList').classList.toggle('on', viewMode === 'list');
@@ -6817,7 +6780,7 @@ function renderListView() {
     <div class="slim-meta-bar">
       <div class="slim-meta-left">
         <button class="profile-chip-btn" id="openProfileQuickBtn">👤 ${esc(getActiveProfile().name)}</button><button class="track-btn" id="openTrackBtn" style="padding:2px 8px">${esc(curTrack.name)} · ${esc(curTrack.shortExams)} ▾</button>
-        <span style="color:var(--sub)">${esc(stageTxt)}</span>
+        <button class="stage-pill-btn" id="openStageRoadmapBtn" title="点击查看三阶段备考节奏与阈值">${esc(stageTxt)} ⓘ</button>
       </div>
       <button class="slim-cd-btn" id="editExamDateBtn" title="点击修改目标考试日期">⏳ 距考 ${daysLeft} 天 ✎</button>
     </div>
@@ -6850,7 +6813,7 @@ function renderListView() {
       <div class="slim-hero-info">
         <div class="slim-hero-title">⚡ 今日任务 ${todayDone}/${todayPlan.items.length} · 🔥 ${esc(streakInfo.streakLabel)}</div>
         ${(() => { const lv = loadLastVisited(); return (lv && lv.sub === subject && getNode(lv.path)) ? `<button class="resume-last-btn" id="resumeLastBtn" data-rpath="${lv.path}">↩ 续学上次：${esc(lv.title)}</button>` : ''; })()}
-        <div class="slim-hero-sub">${getSubjectMeta(subject).short}已掌握 ${stats.mastered}/${stats.total} · 高频剩余 ${highRemain} 个</div>
+        <div class="slim-hero-sub">${getSubjectMeta(subject).short}已掌握 ${stats.mastered}/${stats.total} · 高频剩余 ${highRemain} 个（标「已掌握」计入打卡）</div>
       </div>
       <div class="slim-hero-btns">
         <button class="slim-btn solid" id="openTodayModalBtn">今日任务</button>
@@ -6937,6 +6900,11 @@ function renderListView() {
   `);
 
   if ($('#openProfileQuickBtn')) $('#openProfileQuickBtn').addEventListener('click', openProfileModal);
+  if ($('#openStageRoadmapBtn')) $('#openStageRoadmapBtn').addEventListener('click', () => {
+    viewMode = 'stats'; savePrefs(); render();
+    setTimeout(() => { const el = $('#stageRoadmapCard'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 80);
+    toast('三阶段阈值：>90天打基础 · 31–90天强化 · ≤30天冲刺');
+  });
   if ($('#openTrackBtn')) $('#openTrackBtn').addEventListener('click', openTrackModal);
   if ($('#jumpEngBtn')) $('#jumpEngBtn').addEventListener('click', () => { subject = 'english'; savePrefs(); resetScrollAndJump(); render(); });
   if ($('#editExamDateBtn')) $('#editExamDateBtn').addEventListener('click', openExamDateModal);
@@ -7359,7 +7327,7 @@ function renderStatsView() {
     </div>
 
     <div class="stats-card">
-      <h3>📋 试卷结构与 2022–2026 考情趋势</h3>
+      <h3>📋 试卷结构与 近年 考情趋势</h3>
       ${getBlueprintHTML(subject)}
     </div>
   `;
@@ -7946,7 +7914,7 @@ function renderDrawer(path) {
     $('#drawerPrevBtn').disabled = idx <= 0;
     $('#drawerNextBtn').disabled = idx >= navList.length - 1;
     const todayDoneNow = isTodayNav ? navList.filter(tp => { const tn = getNode(tp); return tn && getMastery(tn, tp) === 'mastered'; }).length : 0;
-    $('#drawerIndexInfo').textContent = isTodayNav ? `第 ${idx + 1}/${navList.length} 个 · 已完成 ${todayDoneNow}` : (navList.length === 1 ? '当前筛选仅 1 个' : `${idx + 1}/${navList.length}`);
+    $('#drawerIndexInfo').textContent = isTodayNav ? `任务第 ${idx + 1}/${navList.length} 个 · 已完成 ${todayDoneNow}` : (searchKw ? `搜索结果第 ${idx + 1}/${navList.length} 个` : (navList.length === 1 ? '当前筛选仅 1 个' : `列表第 ${idx + 1}/${navList.length} 个`));
   } else if (point && drawerSessionNextPath && visiblePointPaths.includes(drawerSessionNextPath)) {
     $('#drawerNavBar').classList.remove('hidden');
     $('#drawerPrevBtn').disabled = true;
@@ -7997,7 +7965,7 @@ function renderDrawer(path) {
   if (x.example) {
     const dLvl = Number(x.freq || 2);
     const dLabel = dLvl === 3 ? '真题高频' : (dLvl === 2 ? '基础巩固' : '拔高拓展');
-    html += `<div class="sec-label">典型例题 / 实战模板 <span class="diff-badge d${dLvl}">${dLabel}</span><span style="font-weight:500;font-size:11px;color:var(--sub);margin-left:6px">（2022–2026 浙江真题母题）</span></div>
+    html += `<div class="sec-label">典型例题 / 实战模板 <span class="diff-badge d${dLvl}">${dLabel}</span><span style="font-weight:500;font-size:11px;color:var(--sub);margin-left:6px">（浙江历年真题母题）</span></div>
       <details class="ex-collapse">
         <summary><span>👁 点击展开典型例题与解析（防偷看）</span><span style="font-size:11px;color:var(--sub)">展开 ▾</span></summary>
         <div class="example-box">${renderMathInHTML(x.example)}</div>
@@ -8222,7 +8190,7 @@ $('#modeChapter').addEventListener('click', () => { mode = 'chapter'; if (viewMo
 $('#modeType').addEventListener('click', () => { mode = 'type'; if (viewMode === 'stats') viewMode = 'list'; savePrefs(); closeDrawer(); resetScrollAndJump(); render(); });
 $('#viewList').addEventListener('click', () => { viewMode = 'list'; savePrefs(); render(); });
 $('#viewMap').addEventListener('click', () => { viewMode = 'map'; savePrefs(); render(); });
-$('#desktopProgressPill').addEventListener('click', openBlueprintModal);
+$('#desktopProgressPill').addEventListener('click', () => { viewMode = 'stats'; savePrefs(); render(); });
 
 /* Mobile Bottom Tabbar */
 $$('.mtab').forEach(btn => {
@@ -8575,54 +8543,64 @@ function fallbackCopy(txt) {
 
 
 
-/* === v10: Today 5-Point Task Checklist Engine (P0 #4 / #25-26) === */
-function getOrCreateTodayPlan(sub, forceRefresh = false) {
-  const today = getLocalDateKey(0);
-  const allPts = collectSubjectPoints(sub);
-  const byKey = {};
-  allPts.forEach(it => { byKey[it.key] = it; });
-
-  if (!state.todayPlans) state.todayPlans = {};
-  const saved = state.todayPlans[sub];
-  if (!forceRefresh && saved && saved.date === today && Array.isArray(saved.keys) && saved.keys.length) {
-    const items = saved.keys.map(k => byKey[k]).filter(Boolean);
-    if (items.length) return { date: today, items };
-  }
-  const rev = allPts.filter(it => (state.mastery[it.key] || 'todo') === 'reviewing');
-  const highTodo = allPts.filter(it => (state.mastery[it.key] || 'todo') === 'todo' && Number((info(it.node) || {}).freq) === 3);
-  const otherTodo = allPts.filter(it => (state.mastery[it.key] || 'todo') === 'todo' && Number((info(it.node) || {}).freq) !== 3);
-  const picked = [];
-  const addFrom = (arr, limit) => {
+/* === v18: Dual-Subject 3+2 Today Mission Engine (Primary 3 + English 2) === */
+function pickSubPoints(subId, count) {
+  const pts = collectSubjectPoints(subId).map(it => Object.assign({}, it, { sub: subId }));
+  const rev = pts.filter(it => (state.mastery[it.key] || 'todo') === 'reviewing');
+  const highTodo = pts.filter(it => (state.mastery[it.key] || 'todo') === 'todo' && Number((info(it.node) || {}).freq) === 3);
+  const otherTodo = pts.filter(it => (state.mastery[it.key] || 'todo') === 'todo' && Number((info(it.node) || {}).freq) !== 3);
+  const out = [];
+  const add = arr => {
     for (const it of arr) {
-      if (picked.length >= 5 || picked.length >= limit) break;
-      if (!picked.some(p => p.key === it.key)) picked.push(it);
+      if (out.length >= count) break;
+      if (!out.some(p => p.key === it.key)) out.push(it);
     }
   };
-  addFrom(rev, 2);
-  addFrom(highTodo, 5);
-  addFrom(otherTodo, 5);
-  if (picked.length < 5) addFrom(allPts, 5);
-  state.todayPlans[sub] = { date: today, keys: picked.map(it => it.key) };
+  add(rev); add(highTodo); add(otherTodo); add(pts);
+  return out;
+}
+
+function getOrCreateTodayPlan(_sub, forceRefresh = false) {
+  const today = getLocalDateKey(0);
+  const primSub = getPrimarySubject(examTrack);
+  const planKey = 'dual_' + getTrackGroup(examTrack);
+  const primPts = collectSubjectPoints(primSub).map(it => Object.assign({}, it, { sub: primSub }));
+  const engPts = collectSubjectPoints('english').map(it => Object.assign({}, it, { sub: 'english' }));
+  const byKey = {};
+  primPts.concat(engPts).forEach(it => { byKey[it.key] = it; });
+
+  if (!state.todayPlans) state.todayPlans = {};
+  const saved = state.todayPlans[planKey];
+  if (!forceRefresh && saved && saved.date === today && Array.isArray(saved.keys) && saved.keys.length) {
+    const items = saved.keys.map(k => byKey[k]).filter(Boolean);
+    if (items.length === 5) return { date: today, items };
+  }
+  const picked = pickSubPoints(primSub, 3).concat(pickSubPoints('english', 2));
+  state.todayPlans[planKey] = { date: today, keys: picked.map(it => it.key) };
   saveState();
   return { date: today, items: picked };
 }
 
 function openTodayModal() {
   const plan = getOrCreateTodayPlan(subject);
+  const primSub = getPrimarySubject(examTrack);
+  const primMeta = getSubjectMeta(primSub);
   const doneCnt = plan.items.filter(it => getMastery(it.node, it.path) === 'mastered').length;
-  $('#todayModalTitle').textContent = `⚡ ${getSubjectMeta(subject).full} · 今日任务（${doneCnt}/${plan.items.length}）`;
-  $('#todayModalSub').textContent = '优先安排复习中与高频未学考点。点任意条目直接学习，抽屉内「下一考点」将按本清单顺序推进。';
-  const allPtsNow = collectSubjectPoints(subject);
+  $('#todayModalTitle').textContent = `⚡ ${getCurrentTrack().name}双科今日任务（${doneCnt}/${plan.items.length}）`;
+  $('#todayModalSub').textContent = `双科均衡配比：${primMeta.short} 3 个 + 英语 2 个（高频优先）。标为「已掌握」计入今日打卡，复习中仅跟进不计打卡。`;
+  const allPtsNow = collectSubjectPoints(primSub).map(it => Object.assign({}, it, { sub: primSub }))
+    .concat(collectSubjectPoints('english').map(it => Object.assign({}, it, { sub: 'english' })));
   const dueReviewPts = allPtsNow.filter(it => isDueForCurveReview(it.key, getMastery(it.node, it.path))).slice(0, 3);
   const dueKeys = new Set(dueReviewPts.map(it => it.key));
   const newLearnPts = plan.items.filter(it => !dueKeys.has(it.key));
   const renderTodayRow = (it, idx, badgeTxt) => {
     const x = info(it.node);
     const st = getMastery(it.node, it.path);
+    const sm = getSubjectMeta(it.sub || subject);
     return `
-      <button class="today-item ${st === 'mastered' ? 'done' : ''}" data-today-path="${it.path}">
+      <button class="today-item ${st === 'mastered' ? 'done' : ''}" data-today-path="${it.path}" data-today-sub="${it.sub || subject}">
         <div class="today-item-left">
-          <div class="today-item-title">${idx + 1}. ${esc(x.title)}</div>
+          <div class="today-item-title"><span class="today-sub-tag">${sm.short}</span>${idx + 1}. ${esc(x.title)}</div>
           <div class="today-item-sub">${esc(x.brief || '')}</div>
         </div>
         <span class="tag">${badgeTxt || statusLabel(st)}</span>
@@ -8634,25 +8612,29 @@ function openTodayModal() {
     listHtml += `<div class="today-sec-head due"><span>⏰ 遗忘曲线到期必复习（${dueReviewPts.length} 个）</span><span>优先巩固</span></div>`;
     listHtml += dueReviewPts.map((it, i) => renderTodayRow(it, i, getWrongCount(it.key) > 0 ? `错${getWrongCount(it.key)}次` : '到期复习')).join('');
   }
-  listHtml += `<div class="today-sec-head"><span>✨ 今日新学计划（${newLearnPts.length} 个 · 高频优先）</span><span>完成即打卡</span></div>`;
+  listHtml += `<div class="today-sec-head"><span>✨ 今日双科计划（${primMeta.short} 3 + 英语 2）</span><span>掌握即打卡</span></div>`;
   listHtml += newLearnPts.map((it, i) => renderTodayRow(it, i)).join('');
   $('#todayTaskList').innerHTML = listHtml;
   $$('#todayTaskList [data-today-path]').forEach(btn => {
     btn.addEventListener('click', () => {
+      const targetSub = btn.dataset.todaySub || subject;
+      subject = targetSub;
       mode = 'chapter'; viewMode = 'list';
-      activeTodayPaths = plan.items.map(it => it.path);
+      activeTodayPaths = plan.items.filter(it => (it.sub || subject) === targetSub).map(it => it.path);
       $('#todayModal').classList.remove('show');
-      render();
+      savePrefs(); render();
       openDrawer(btn.dataset.todayPath);
     });
   });
   $('#todayStartFirstBtn').onclick = () => {
     const first = plan.items.find(it => getMastery(it.node, it.path) !== 'mastered') || plan.items[0];
     if (!first) return;
+    const targetSub = first.sub || subject;
+    subject = targetSub;
     mode = 'chapter'; viewMode = 'list';
-    activeTodayPaths = plan.items.map(it => it.path);
+    activeTodayPaths = plan.items.filter(it => (it.sub || subject) === targetSub).map(it => it.path);
     $('#todayModal').classList.remove('show');
-    render();
+    savePrefs(); render();
     openDrawer(first.path);
   };
   $('#todayModal').classList.add('show');
@@ -9018,14 +9000,15 @@ function openProgressShareCard(customBadge = '') {
   ctx.lineCap = 'round';
   ctx.beginPath();
   const dualTotalAll = ms.total + es.total;
-  const dualPctAll = dualTotalAll ? Math.round((totalDoneAll / dualTotalAll) * 100) : 0;
-  ctx.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (dualPctAll / 100)));
+  const dualPctRaw = dualTotalAll ? (totalDoneAll / dualTotalAll) * 100 : 0;
+  const dualPctDisp = (dualPctRaw > 0 && dualPctRaw < 10) ? dualPctRaw.toFixed(1) : String(Math.round(dualPctRaw));
+  ctx.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (dualPctRaw / 100)));
   ctx.stroke();
 
   ctx.fillStyle = '#0f172a';
   ctx.textAlign = 'center';
-  ctx.font = 'bold 48px "PingFang SC","Microsoft YaHei",sans-serif';
-  ctx.fillText(`${dualPctAll}%`, cx, cy + 10);
+  ctx.font = 'bold 44px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText(`${dualPctDisp}%`, cx, cy + 10);
   ctx.fillStyle = '#64748b';
   ctx.font = '600 19px "PingFang SC","Microsoft YaHei",sans-serif';
   ctx.fillText(`双科总掌握 (${totalDoneAll}/${dualTotalAll})`, cx, cy + 44);
@@ -9077,7 +9060,7 @@ function openProgressShareCard(customBadge = '') {
   ctx.fillText('✨ 每天攻克 5 个考点，稳步拿下公办本科！', 104, 742);
   ctx.fillStyle = '#475569';
   ctx.font = '500 20px "PingFang SC","Microsoft YaHei",sans-serif';
-  ctx.fillText(`2022–2026 浙江专升本真题考点图谱 · ${curTr.name}（${curTr.shortExams}）`, 104, 780);
+  ctx.fillText(`近年浙江专升本真题考点图谱 · ${curTr.name}（${curTr.shortExams}）`, 104, 780);
 
   // Footer with real scannable QR code + link (#97)
   drawRealQR(ctx, 594, 846, 114);
@@ -9226,7 +9209,7 @@ function openTrackModal() {
       <button class="track-opt ${t.id === pendingTrackId ? 'on' : ''}" data-track-id="${t.id}">
         <b>${esc(t.name)}</b>
         <span>考：${esc(t.exams)}</span>
-        <span class="cov-ok">${sameGrp ? '✓ 当前考类 · 同空间切换' : '🔒 独立考生空间 · 数据互不干扰'}</span>
+        <span class="cov-ok">${t.id === examTrack ? '✓ 当前已选考类' : (sameGrp ? `同考科（${t.shortExams}）· 直接切换` : '🔒 独立考生空间 · 数据互不干扰')}</span>
       </button>`;
     }).join('');
     $$('#trackGrid [data-track-id]').forEach(btn => {
