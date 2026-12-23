@@ -2771,8 +2771,11 @@ body[data-font-scale="lg"] .quiz-qtitle { font-size: 20px !important; }
 .exam-box b{color:#7c2d2d}
 .exam-box code{padding:1px 5px;border-radius:4px;background:rgba(154,59,59,.1);font-size:12.5px}
 .exam-box del{opacity:.65;text-decoration:line-through}
-body.dark .exam-box{background:rgba(214,120,120,.10);border-color:rgba(214,120,120,.26);border-left-color:#d67878;color:var(--ink)}
-body.dark .exam-box b{color:#f0a8a8}
+[data-theme="dark"] .exam-box{background:rgba(214,120,120,.10);border-color:rgba(214,120,120,.26);border-left-color:#d67878;color:var(--ink)}
+[data-theme="dark"] .exam-box b{color:#f0a8a8}
+[data-theme="dark"] .exam-box code{background:rgba(240,168,168,.16);color:#ffd6d6}
+body[data-font-scale="md"] .drawer-body .exam-box{font-size:14.6px !important;line-height:1.72 !important}
+body[data-font-scale="lg"] .drawer-body .exam-box{font-size:16px !important;line-height:1.78 !important}
 
 </style>
 </head>
@@ -2835,7 +2838,7 @@ setTimeout(function(){
             <hr>
             <button id="resetProgressBtn">↺ 清空掌握进度</button>
             <button id="resetBtn" class="danger">⚠ 恢复初始图谱</button>
-            <div style="padding:6px 10px 2px;font-size:10.5px;color:var(--sub);border-top:1px solid var(--border);margin-top:4px;text-align:center">版本 v23 · 2026-12-23</div>
+            <div style="padding:6px 10px 2px;font-size:10.5px;color:var(--sub);border-top:1px solid var(--border);margin-top:4px;text-align:center">版本 v23.1 · 2026-12-23</div>
           </div>
         </div>
       </div>
@@ -5635,7 +5638,7 @@ const INITIAL = {
       "chapter": "二、文言句式与考纲必背 21 篇",
       "freq": 2,
       "brief": "口诀：默写紧扣关键词，通假异体照原文，易错偏旁单独圈",
-      "body": "<div class=\"req\"><b>考纲要求：</b>准确背诵并书写浙江专升本大纲常考古诗文名句，杜绝错别字与添漏字。</div><ul class=\"notes\"><li><b>高频易错字清单</b>：① 唯见江心秋月白（唯非惟）；② 落霞与孤鹜齐飞（鹜非骛）；③ 沧海月明珠有泪（沧非苍）；④ 哀吾生之须臾，羡长江之无穷（须臾）；⑤ 契阔谈讌（讌）；⑥ 醉不成欢惨将别（惨非残）；⑦ 天生我材必有用（材非才）；⑧ 赢得仓皇北顾（赢非嬴）。</li><li><b>理解性默写</b>：先抓题干提示的意象/典故/情感，再精准对应上下句。</li></ul><div class=\"exam-box\"><b>2021–2025 浙江真题高频默写错字榜：</b>① <b>2025</b>：三更画角催残梦→实为“<b>三十年来梦断处</b>”？（注意 2025 Q21 陆游《关山月》“戍楼刁斗催落月，<b>三十从军今白发</b>”）；“<b>二三其德</b>”（《氓》）；“<b>抱明月而长终</b>”（《前赤壁赋》）。② <b>2024</b>：杜牧《泊秦淮》“<b>烟笼寒水月笼沙，夜泊秦淮近酒家</b>”。③ <b>2023</b>：“<b>长使英雄泪满襟</b>”（《蜀相》）；“<b>故国不堪回首月明中</b>”（《虞美人》）。④ <b>2022</b>：“<b>厩马肥死弓断弦</b>”（《关山月》，“厩”极易写错！）；“<b>夙兴夜寐</b>”（2021《氓》，“夙”别写成“风”）。</div>",
+      "body": "<div class=\"req\"><b>考纲要求：</b>准确背诵并书写浙江专升本大纲常考古诗文名句，杜绝错别字与添漏字。</div><ul class=\"notes\"><li><b>高频易错字清单</b>：① 唯见江心秋月白（唯非惟）；② 落霞与孤鹜齐飞（鹜非骛）；③ 沧海月明珠有泪（沧非苍）；④ 哀吾生之须臾，羡长江之无穷（须臾）；⑤ 契阔谈讌（讌）；⑥ 醉不成欢惨将别（惨非残）；⑦ 天生我材必有用（材非才）；⑧ 赢得仓皇北顾（赢非嬴）。</li><li><b>理解性默写</b>：先抓题干提示的意象/典故/情感，再精准对应上下句。</li></ul><div class=\"exam-box\"><b>2021–2025 浙江真题高频默写错字榜：</b>① <b>2025</b>：陆游《关山月》“戍楼刁斗催落月，<b>三十从军今白发</b>”；《氓》“<b>二三其德</b>”；《前赤壁赋》“<b>抱明月而长终</b>”。② <b>2024</b>：杜牧《泊秦淮》“<b>烟笼寒水月笼沙，夜泊秦淮近酒家</b>”。③ <b>2023</b>：“<b>长使英雄泪满襟</b>”（《蜀相》）；“<b>故国不堪回首月明中</b>”（《虞美人》）。④ <b>2022</b>：“<b>厩马肥死弓断弦</b>”（《关山月》，“厩”极易写错！）；“<b>夙兴夜寐</b>”（2021《氓》，“夙”别写成“风”）。</div>",
       "pitfall": "名句默写“一字错全句零分”，尤其注意“唯/惟”“沧/苍”“材/才”“箫/萧”“度/渡”等形近音近字。",
       "example": "<div class=\"ex-q\">例：补写名句：____，秋水共长天一色。（王勃《滕王阁序》）</div><details><summary>查看解析</summary><div class=\"ex-a\"><b>落霞与孤鹜齐飞</b>（注意“鹜”下部是“鸟”，意为野鸭，切勿写成“马”旁的“骛”）。</div></details>"
     },
@@ -6180,7 +6183,7 @@ function getOtherSubject(sub = subject, tid = examTrack) {
   return sub === 'english' ? prim : 'english';
 }
 
-const DATA_VER = 23;
+const DATA_VER = 24;
 let state = loadState();
 let prefs = loadPrefs();
 let examTrack = getActiveProfile().track || prefs.examTrack || 'science';
@@ -6220,7 +6223,7 @@ let activeTodayPaths = null;
 let trackLastSubject = prefs.trackLastSubject || { science: 'math', econ: 'math', agri: 'math', med: 'math', arts: 'chinese', edu: 'chinese' };
 const HOT_SEARCH_WORDS_BY_GROUP = {
   math: ['洛必达', '分部积分', '中值定理', '幂级数', '虚拟语气', '倒装', '七选五', '作文'],
-  chinese: ['魏晋南北朝', '唐诗', '宋词', '元曲四大家', '明清小说', '21篇必背', '党政公文', '虚拟语气']
+  chinese: ['2025真题', '唐诗', '宋词', '唐宋八大家', '21篇必背', '六书', '党政公文', '虚拟语气']
 };
 function getHotSearchWords() { return HOT_SEARCH_WORDS_BY_GROUP[getTrackGroup(examTrack)] || HOT_SEARCH_WORDS_BY_GROUP.math; }
 
@@ -8727,6 +8730,7 @@ function renderDrawer(path) {
   if (point) {
     const anchors = [];
     if (x.body) anchors.push(['dSecCore', '📖 要点']);
+    if (x.body && x.body.includes('exam-box')) anchors.push(['dSecExam', '🎯 真题']);
     if (x.pitfall) anchors.push(['dSecPit', '⚠ 避坑']);
     if (x.example) anchors.push(['dSecEx', '📝 例题']);
     anchors.push(['dSecNote', '✎ 笔记']);
@@ -8736,7 +8740,8 @@ function renderDrawer(path) {
   }
 
   if (x.body) {
-    html += `<div class="sec-label" id="dSecCore">核心要点与公式</div><div class="content-box">${renderMathInHTML(x.body)}</div>`;
+    const bodyRendered = renderMathInHTML(x.body).replace('<div class="exam-box">', '<div class="exam-box" id="dSecExam">');
+    html += `<div class="sec-label" id="dSecCore">${subject === 'math' ? '核心要点与公式' : '核心要点与考纲梳理'}</div><div class="content-box">${bodyRendered}</div>`;
   } else if (!point) {
     html += `<p style="font-size:13.5px;color:var(--sub)">这是一个章节/题型分类节点，包含 ${(n.children||[]).length} 个下级分支。你可以点击“管理”或下方“＋ 添加子考点”补充新内容，或记录本板块复习心得。</p>`;
   } else if (x.brief) {
