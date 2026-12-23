@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
 <meta name="format-detection" content="telephone=no,email=no,address=no">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>浙江专升本考点图谱（理工类：高数 + 英语）</title>
 <style>
@@ -270,7 +271,7 @@ mark.hl{background:#fde047;color:#0f172a;padding:0 2px;border-radius:3px}
 }
 .chapter-card.jump-highlight{
   border-color:var(--main);
-  box-shadow:0 0 0 3px var(--main-soft), var(--shadow-md);
+  box-shadow:0 0 0 3px var(--soft), var(--shadow);
 }
 body.drawer-open{overflow:hidden;touch-action:none}
 .chapter-head{
@@ -1120,7 +1121,7 @@ body.map-active #fabTop {
 }
 .filter-active-banner button {
   border: none;
-  background: var(--accent, #4f46e5);
+  background: var(--main);
   color: #fff;
   font-size: 12px;
   font-weight: 600;
@@ -1140,7 +1141,7 @@ body.map-active #fabTop {
   padding: 10px 12px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--accent, #4f46e5);
+  color: var(--main);
   cursor: pointer;
   list-style: none;
   display: flex;
@@ -1162,7 +1163,7 @@ body.map-active #fabTop {
   margin: 14px 0 6px;
   padding: 11px 12px;
   border-radius: 12px;
-  border: 1px dashed var(--accent, #4f46e5);
+  border: 1px dashed var(--main);
   background: var(--bg);
   display: flex;
   align-items: center;
@@ -1170,7 +1171,7 @@ body.map-active #fabTop {
   gap: 10px;
 }
 .next-rec-info { min-width: 0; }
-.next-rec-label { font-size: 11.5px; color: var(--accent, #4f46e5); font-weight: 700; margin-bottom: 2px; }
+.next-rec-label { font-size: 11.5px; color: var(--main); font-weight: 700; margin-bottom: 2px; }
 .next-rec-title { font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .quiz-size-bar {
   display: flex;
@@ -1192,7 +1193,7 @@ body.map-active #fabTop {
   cursor: pointer;
 }
 .quiz-size-pills button.on {
-  background: var(--accent, #4f46e5);
+  background: var(--main);
   color: #fff;
   border-color: transparent;
 }
@@ -1218,7 +1219,7 @@ body.map-active #fabTop {
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--card);
-  color: var(--accent, #4f46e5);
+  color: var(--main);
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
@@ -1228,7 +1229,7 @@ body.map-active #fabTop {
   white-space: nowrap;
 }
 .tts-btn.speaking {
-  background: var(--accent, #4f46e5);
+  background: var(--main);
   color: #fff;
   border-color: transparent;
 }
@@ -2142,7 +2143,7 @@ body.map-active #fabTop {
 }
 
 /* Subject-specific single restrained Morandi accents (Light) */
-[data-subject="math"] {
+body[data-subject="math"] {
   --main: #3b5998;
   --main-dark: #2d467a;
   --main-rgb: 59, 89, 152;
@@ -2150,7 +2151,7 @@ body.map-active #fabTop {
   --soft: #eef2f8;
   --line: #cfd9ea;
 }
-[data-subject="english"] {
+body[data-subject="english"] {
   --main: #2f6f62;
   --main-dark: #23574c;
   --main-rgb: 47, 111, 98;
@@ -2158,7 +2159,7 @@ body.map-active #fabTop {
   --soft: #edf5f3;
   --line: #c4ddd7;
 }
-[data-subject="chinese"] {
+body[data-subject="chinese"] {
   --main: #9a3b3b;
   --main-dark: #7c2d2d;
   --main-rgb: 154, 59, 59;
@@ -2168,7 +2169,7 @@ body.map-active #fabTop {
 }
 
 /* 2. Dark Mode (护眼墨夜模式 — 低对比眩光、温润暖灰) */
-[data-theme="dark"] {
+body[data-theme="dark"] {
   --bg: #131417;
   --card: #1b1d22;
   --surface: #23262d;
@@ -2179,28 +2180,44 @@ body.map-active #fabTop {
   --ink: #eae8e3;
   --ink-2: #c5c1b8;
   --sub: #8f8b83;
+  --header-bg: rgba(19, 20, 23, 0.92);
+  --jump-bg: rgba(19, 20, 23, 0.94);
+  --map-dot: #2b2e36;
   --ok: #5fb08c;
   --ok-bg: rgba(95, 176, 140, 0.13);
+  --ok-ink: #7bc7a4;
+  --ok-bd: #3d7a5f;
   --warn: #d4a65a;
   --warn-bg: rgba(212, 166, 90, 0.13);
+  --warn-bd: #b5863d;
+  --warn-ink: #e8c483;
+  --rev: #d4a65a;
+  --rev-bg: rgba(212, 166, 90, 0.14);
+  --rev-ink: #e8c483;
+  --rev-bd: #b5863d;
   --pit-bg: rgba(214, 130, 130, 0.13);
+  --pit-bd: #b35959;
   --pit-ink: #e09696;
+  --note-bg: rgba(104, 178, 162, 0.13);
+  --note-bd: #3a6e63;
+  --note-ink: #8fd1c3;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
   --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.45);
 }
-[data-theme="dark"][data-subject="math"] {
+body[data-theme="dark"][data-subject="math"] {
   --main: #7b9ed9;
   --main-dark: #6389c9;
   --main-rgb: 123, 158, 217;
   --second: #7b9ed9;
 }
-[data-theme="dark"][data-subject="english"] {
+body[data-theme="dark"][data-subject="english"] {
   --main: #68b2a2;
   --main-dark: #529d8d;
   --main-rgb: 104, 178, 162;
   --second: #68b2a2;
 }
-[data-theme="dark"][data-subject="chinese"] {
+body[data-theme="dark"][data-subject="chinese"] {
   --main: #d68282;
   --main-dark: #c46a6a;
   --main-rgb: 214, 130, 130;
@@ -2576,6 +2593,13 @@ header {
   cursor: pointer;
   pointer-events: auto;
 }
+body[data-theme="dark"] .toast-undo-btn {
+  border-color: rgba(15, 23, 42, 0.25);
+  background: rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+}
+body[data-theme="dark"] .diff-badge.d3 { background: rgba(214, 130, 130, 0.18); color: #f1a7a7; }
+body[data-theme="dark"] .diff-badge.d1 { background: rgba(167, 139, 250, 0.18); color: #c4b5fd; }
 .radial-shell {
   padding-bottom: 140px !important;
 }
@@ -2679,20 +2703,31 @@ header {
 body[data-font-scale="md"] .point-title,
 body[data-font-scale="md"] .pcard-title { font-size: 15.5px !important; }
 body[data-font-scale="md"] .point-brief,
-body[data-font-scale="md"] .pcard-brief { font-size: 13.8px !important; line-height: 1.65 !important; }
+body[data-font-scale="md"] .pcard-brief,
+body[data-font-scale="md"] .pcard-brief-mask { font-size: 13.8px !important; line-height: 1.65 !important; }
+body[data-font-scale="md"] .drawer-title { font-size: 20px !important; }
 body[data-font-scale="md"] .drawer-body .content-box,
 body[data-font-scale="md"] .drawer-body .pitfall-box,
-body[data-font-scale="md"] .drawer-body .example-box { font-size: 15px !important; line-height: 1.72 !important; }
+body[data-font-scale="md"] .drawer-body .example-box,
+body[data-font-scale="md"] .drawer-body .formula-box,
+body[data-font-scale="md"] .drawer-body .notes,
+body[data-font-scale="md"] .quiz-ans { font-size: 15px !important; line-height: 1.72 !important; }
+body[data-font-scale="md"] .quiz-qtitle { font-size: 18px !important; }
 
 /* Standing Recite Extra-Large Font Scale (lg) */
 body[data-font-scale="lg"] .point-title,
 body[data-font-scale="lg"] .pcard-title { font-size: 17px !important; }
 body[data-font-scale="lg"] .point-brief,
 body[data-font-scale="lg"] .pcard-brief { font-size: 15.5px !important; line-height: 1.72 !important; }
+body[data-font-scale="lg"] .pcard-brief-mask { font-size: 15px !important; padding: 14px !important; }
+body[data-font-scale="lg"] .drawer-title { font-size: 22px !important; }
 body[data-font-scale="lg"] .drawer-body .content-box,
 body[data-font-scale="lg"] .drawer-body .pitfall-box,
-body[data-font-scale="lg"] .drawer-body .example-box { font-size: 16.5px !important; line-height: 1.78 !important; }
-body[data-font-scale="lg"] .recite-mask { font-size: 15px !important; padding: 14px !important; }
+body[data-font-scale="lg"] .drawer-body .example-box,
+body[data-font-scale="lg"] .drawer-body .formula-box,
+body[data-font-scale="lg"] .drawer-body .notes,
+body[data-font-scale="lg"] .quiz-ans { font-size: 16.5px !important; line-height: 1.78 !important; }
+body[data-font-scale="lg"] .quiz-qtitle { font-size: 20px !important; }
 
 /* Drawer Quick-Jump Anchor Bar */
 .drawer-anchors {
@@ -2739,7 +2774,7 @@ body[data-font-scale="lg"] .recite-mask { font-size: 15px !important; padding: 1
     <div class="skel-bar w90"></div>
     <div class="skel-bar w75"></div>
     <div class="skel-bar w90"></div>
-    <div class="skel-tip" id="skelTip">正在加载浙江专升本考点图谱（理工类：高数 + 英语）…</div>
+    <div class="skel-tip" id="skelTip">正在加载浙江专升本考点图谱…</div>
     <div style="text-align:center"><button class="skel-retry" id="skelRetry" onclick="location.reload()">重新加载</button></div>
   </div>
 </div>
@@ -2791,7 +2826,7 @@ setTimeout(function(){
             <hr>
             <button id="resetProgressBtn">↺ 清空掌握进度</button>
             <button id="resetBtn" class="danger">⚠ 恢复初始图谱</button>
-            <div style="padding:6px 10px 2px;font-size:10.5px;color:var(--sub);border-top:1px solid var(--border);margin-top:4px;text-align:center">版本 v20 · 2026-12-23</div>
+            <div style="padding:6px 10px 2px;font-size:10.5px;color:var(--sub);border-top:1px solid var(--border);margin-top:4px;text-align:center">版本 v21 · 2026-12-23</div>
           </div>
         </div>
       </div>
@@ -5295,7 +5330,7 @@ const INITIAL = {
       "note": ""
     },
     "e30": {
-      "title": "3.4 汉译英：近年 热点话题高频词块库",
+      "title": "3.4 汉译英：近年热点话题高频词块库",
       "chapter": "翻译",
       "freq": 2,
       "brief": "口诀：科技环保文化成长，四大热点词块整组套译不生造",
@@ -5305,7 +5340,7 @@ const INITIAL = {
       "note": ""
     },
     "e31": {
-      "title": "4.4 近年 作文真题趋势与观点/哲理类四步框架",
+      "title": "4.4 近年作文真题趋势与观点/哲理类四步框架",
       "chapter": "写作",
       "freq": 2,
       "brief": "口诀：亮观点→双论据→举一例→提建议，四步稳拿议论高分",
@@ -5554,9 +5589,9 @@ const INITIAL = {
       "title": "5.1 党政机关公文 15 种文种与行文规则",
       "chapter": "五、实用文知识与应用文写作",
       "freq": 3,
-      "brief": "口诀：上行请示报议案，下行决定令通告，平行只用函沟通，一文一事不越级",
-      "body": "<div class=\"req\"><b>考纲要求：</b>熟练掌握《党政机关公文处理工作条例》规定的 15 种法定公文适用范围及上行/下行/平行行文规则。</div><ul class=\"notes\"><li><b>15 种法定公文速记</b>：决议、决定、命令（令）、公报、公告、通告、意见、通知、通报、报告、请示、批复、议案、函、纪要。</li><li><b>行文方向分类</b>：① <b>上行文</b>：请示、报告、议案（主送只写 1 个机关，不抄送下级，原则上不越级）；② <b>下行文</b>：命令、决定、通知、通报、批复、通告、公告；③ <b>平行文</b>：函（不相隶属机关间商洽工作、询问答复、请求批准）；④ <b>三向通用</b>：意见。</li><li><b>易混文种对比</b>：<b>公告</b>（向国内外宣布重要事项）vs <b>通告</b>（一定范围内遵守或周知）；<b>通知</b>（布置工作/传达/任免）vs <b>通报</b>（表彰/批评/传达重要情况）。</li></ul>",
-      "pitfall": "在“向无隶属关系的兄弟单位请求协助”时误用“请示”（必须用<b>函</b>）；在“报告”中夹带请示事项（违反行文规则！）。",
+      "brief": "口诀：上行请示与报告，下行决定令通告，平行用函议案同级人大，一文一事不越级",
+      "body": "<div class=\"req\"><b>考纲要求：</b>熟练掌握《党政机关公文处理工作条例》规定的 15 种法定公文适用范围及上行/下行/平行行文规则。</div><ul class=\"notes\"><li><b>15 种法定公文速记</b>：决议、决定、命令（令）、公报、公告、通告、意见、通知、通报、报告、请示、批复、议案、函、纪要。</li><li><b>行文方向分类</b>：① <b>上行文</b>：请示、报告（主送只写 1 个上级机关，不抄送下级，原则上不越级）；② <b>下行文</b>：决议、决定、命令（令）、公报、公告、通告、通知、通报、批复、纪要；③ <b>平行文</b>：函（不相隶属机关间商洽工作、询问答复、请求批准）；④ <b>专用/多向</b>：<b>议案</b>（政府按法律程序向同级人大或常委会提请审议，非普通隶属上行文）、<b>意见</b>（上/下/平行三向通用）。</li><li><b>易混文种对比</b>：<b>公告</b>（向国内外宣布重要事项）vs <b>通告</b>（一定范围内遵守或周知）；<b>通知</b>（布置工作/传达/任免）vs <b>通报</b>（表彰/批评/传达重要情况）。</li></ul>",
+      "pitfall": "在“向无隶属关系的兄弟单位请求协助”时误用“请示”（必须用<b>函</b>）；在“报告”中夹带请示事项（违反行文规则！）；误把“议案”当成普通隶属上行文（实为政府向同级人大/常委会提请审议）。",
       "example": "<div class=\"ex-q\">例：某高校拟向市公安局商洽校园周边交通整治事宜，应选用的公文文种是（ ）<br>A. 请示　B. 报告　C. 函　D. 通知</div><details><summary>查看解析</summary><div class=\"ex-a\"><b>答案：C。</b>高校与市公安局属于不相隶属的机关，商洽工作必须使用平行文“函”。</div></details>"
     },
     "c26": {
@@ -5743,6 +5778,7 @@ function getOtherSubject(sub = subject, tid = examTrack) {
   return sub === 'english' ? prim : 'english';
 }
 
+const DATA_VER = 21;
 let state = loadState();
 let prefs = loadPrefs();
 let examTrack = getActiveProfile().track || prefs.examTrack || 'science';
@@ -5856,62 +5892,70 @@ function loadState() {
       const parsed = JSON.parse(rawV7);
       if (parsed && parsed.trees && parsed.library) return mergeWithInitial(parsed);
     }
-    const rawV3 = localStorage.getItem(STORE_V3);
-    if (rawV3) {
-      const old3 = JSON.parse(rawV3);
-      if (old3 && old3.library) {
-        const fresh = clone(INITIAL);
-        fresh.mastery = old3.mastery || {};
-        Object.keys(old3.library).forEach(k => {
-          if (fresh.library[k] && old3.library[k].note) fresh.library[k].note = old3.library[k].note;
-        });
-        if (old3.trees) {
-          ['math', 'english', 'chinese'].forEach(s => {
-            if (old3.trees[s] && old3.trees[s].chapter) migrateCustomChildren(old3.trees[s].chapter, fresh.trees[s].chapter);
-            if (old3.trees[s] && old3.trees[s].type) migrateCustomChildren(old3.trees[s].type, fresh.trees[s].type);
+    if (_pid === 'default') {
+      const rawV3 = localStorage.getItem(STORE_V3);
+      if (rawV3) {
+        const old3 = JSON.parse(rawV3);
+        if (old3 && old3.library) {
+          const fresh = clone(INITIAL);
+          fresh._dataVer = DATA_VER;
+          fresh.mastery = old3.mastery || {};
+          Object.keys(old3.library).forEach(k => {
+            if (fresh.library[k] && old3.library[k].note) fresh.library[k].note = old3.library[k].note;
           });
+          if (old3.trees) {
+            ['math', 'english', 'chinese'].forEach(s => {
+              if (old3.trees[s] && old3.trees[s].chapter) migrateCustomChildren(old3.trees[s].chapter, fresh.trees[s].chapter);
+              if (old3.trees[s] && old3.trees[s].type) migrateCustomChildren(old3.trees[s].type, fresh.trees[s].type);
+            });
+          }
+          try { localStorage.setItem(STORE_V7, JSON.stringify(fresh)); } catch (e) {}
+          return fresh;
         }
-        try { localStorage.setItem(STORE_V7, JSON.stringify(fresh)); } catch (e) {}
-        return fresh;
       }
-    }
-    const rawV4Old = localStorage.getItem(STORE_V4_OLD);
-    if (rawV4Old) {
-      const old4 = JSON.parse(rawV4Old);
-      if (old4 && old4.library) {
-        const fresh = clone(INITIAL);
-        fresh.mastery = old4.mastery || {};
-        Object.keys(old4.library).forEach(k => {
-          if (fresh.library[k] && old4.library[k].note) fresh.library[k].note = old4.library[k].note;
-        });
-        return fresh;
+      const rawV4Old = localStorage.getItem(STORE_V4_OLD);
+      if (rawV4Old) {
+        const old4 = JSON.parse(rawV4Old);
+        if (old4 && old4.library) {
+          const fresh = clone(INITIAL);
+          fresh._dataVer = DATA_VER;
+          fresh.mastery = old4.mastery || {};
+          Object.keys(old4.library).forEach(k => {
+            if (fresh.library[k] && old4.library[k].note) fresh.library[k].note = old4.library[k].note;
+          });
+          return fresh;
+        }
       }
-    }
-    const rawV3Old = localStorage.getItem(STORE_V3_OLD);
-    if (rawV3Old) {
-      const old3 = JSON.parse(rawV3Old);
-      if (old3 && old3.library) {
-        const fresh = clone(INITIAL);
-        fresh.mastery = old3.mastery || {};
-        Object.keys(old3.library).forEach(k => {
-          if (fresh.library[k] && old3.library[k].note) fresh.library[k].note = old3.library[k].note;
-        });
-        return fresh;
+      const rawV3Old = localStorage.getItem(STORE_V3_OLD);
+      if (rawV3Old) {
+        const old3 = JSON.parse(rawV3Old);
+        if (old3 && old3.library) {
+          const fresh = clone(INITIAL);
+          fresh._dataVer = DATA_VER;
+          fresh.mastery = old3.mastery || {};
+          Object.keys(old3.library).forEach(k => {
+            if (fresh.library[k] && old3.library[k].note) fresh.library[k].note = old3.library[k].note;
+          });
+          return fresh;
+        }
       }
-    }
-    const rawV2 = localStorage.getItem(STORE_V2);
-    if (rawV2) {
-      const old = JSON.parse(rawV2);
-      if (old && old.library) {
-        const fresh = clone(INITIAL);
-        Object.keys(old.library).forEach(k => {
-          if (fresh.library[k] && old.library[k].note) fresh.library[k].note = old.library[k].note;
-        });
-        return fresh;
+      const rawV2 = localStorage.getItem(STORE_V2);
+      if (rawV2) {
+        const old = JSON.parse(rawV2);
+        if (old && old.library) {
+          const fresh = clone(INITIAL);
+          fresh._dataVer = DATA_VER;
+          Object.keys(old.library).forEach(k => {
+            if (fresh.library[k] && old.library[k].note) fresh.library[k].note = old.library[k].note;
+          });
+          return fresh;
+        }
       }
     }
   } catch (e) {}
-  return clone(INITIAL);
+  const fresh = clone(INITIAL);
+  fresh._dataVer = DATA_VER;
+  return fresh;
 }
 
 function mergeWithInitial(saved) {
@@ -5922,16 +5966,20 @@ function mergeWithInitial(saved) {
   ['math', 'english', 'chinese'].forEach(s => {
     if (!merged.trees[s]) merged.trees[s] = clone(INITIAL.trees[s]);
   });
+  const needsContentSync = !merged._dataVer || merged._dataVer < DATA_VER;
   Object.keys(INITIAL.library).forEach(k => {
     if (!merged.library[k]) {
       merged.library[k] = clone(INITIAL.library[k]);
     } else {
       const initItem = INITIAL.library[k];
-      ['chapter','freq','pitfall','example','brief','body'].forEach(f => {
-        if (!merged.library[k][f]) merged.library[k][f] = initItem[f];
+      ['title','chapter','freq','pitfall','example','brief','body'].forEach(f => {
+        if ((needsContentSync && !merged.library[k].userEdited) || !merged.library[k][f]) {
+          merged.library[k][f] = initItem[f];
+        }
       });
     }
   });
+  if (needsContentSync) merged._dataVer = DATA_VER;
   return merged;
 }
 
@@ -6021,7 +6069,7 @@ function info(node) {
 function nodeKey(node, path) { return node.ref || node.id || path; }
 function getMastery(node, path) { return (state.mastery && state.mastery[nodeKey(node, path)]) || 'todo'; }
 
-function setMastery(node, path, val) {
+function setMastery(node, path, val, skipSave = false) {
   const key = nodeKey(node, path);
   if (!state.mastery) state.mastery = {};
   const prev = state.mastery[key] || 'todo';
@@ -6035,7 +6083,7 @@ function setMastery(node, path, val) {
   }
   if (val === 'mastered' && prev !== 'mastered') recordMasteryForStreak(key, true);
   else if (prev === 'mastered' && val !== 'mastered') recordMasteryForStreak(key, false);
-  saveState();
+  if (!skipSave) saveState();
 }
 
 function cycleMastery(node, path) {
@@ -6206,7 +6254,7 @@ function getCountdownDays() {
 }
 function getCountdownStage(days) {
   if (days > 90) return '打基础期';
-  if (days >= 30) return '强化刷题期';
+  if (days > 30) return '强化刷题期';
   return '考前冲刺期';
 }
 
@@ -6302,6 +6350,62 @@ function stopSpeakMnemonic() {
   const b = $('#drawerTtsBtn');
   if (b) { b.classList.remove('speaking'); b.textContent = '🔊 朗读口诀'; }
 }
+function latexToPlainText(str) {
+  if (!str) return '';
+  const mathTokens = [];
+  const stashMath = (_, expr) => {
+    const idx = mathTokens.length;
+    mathTokens.push(expr);
+    return `\u0000M${idx}\u0000`;
+  };
+  let s = String(str)
+    .replace(/\\\[([\s\S]*?)\\\]/g, stashMath)
+    .replace(/\\\(([\s\S]*?)\\\)/g, stashMath)
+    .replace(/\$([^$]+)\$/g, stashMath);
+  s = s.replace(/<[^>]+>/g, ' ');
+  const convertExpr = (expr) => {
+    let t = String(expr || '');
+    for (let k = 0; k < 3; k++) {
+      t = t.replace(/\\(?:d?frac)\{([^{}]+)\}\{([^{}]+)\}/g, '($1)/($2)');
+    }
+    t = t.replace(/\\(?:d?frac)\s*([0-9a-zA-Z])\{([^{}]+)\}/g, '$1/($2)');
+    t = t.replace(/\\(?:d?frac)\{([^{}]+)\}\s*([0-9a-zA-Z])/g, '($1)/$2');
+    t = t.replace(/\\(?:d?frac)\s*(\\[a-zA-Z]+|[0-9a-zA-Z])\s*(\\[a-zA-Z]+|[0-9a-zA-Z])/g, '$1/$2');
+    t = t.replace(/\\sqrt\{([^{}]+)\}/g, '√($1)');
+    t = t.replace(/\\sqrt\s*([0-9a-zA-Z])/g, '√$1');
+    t = t.replace(/\\lim\\limits_\{([^{}]+)\}/g, 'lim($1)');
+    t = t.replace(/\\lim_\{([^{}]+)\}/g, 'lim($1)');
+    t = t.replace(/\\(?:text|mathrm|mathbb|boldsymbol|mathbf|mathit)\{([^{}]*)\}/g, '$1');
+    const symMap = {
+      '\\Rightarrow': '⇒', '\\implies': '⇒', '\\iff': '⇔', '\\to': '→', '\\rightarrow': '→',
+      '\\infty': '∞', '\\le': '≤', '\\leq': '≤', '\\ge': '≥', '\\geq': '≥',
+      '\\ne': '≠', '\\neq': '≠', '\\pm': '±', '\\cdot': '·', '\\times': '×',
+      '\\cup': '∪', '\\cap': '∩', '\\in': '∈', '\\notin': '∉', '\\subset': '⊂',
+      '\\exists': '∃', '\\forall': '∀', '\\perp': '⊥', '\\parallel': '∥',
+      '\\int': '∫', '\\sum': '∑', '\\prod': '∏', '\\lim': 'lim',
+      '\\pi': 'π', '\\xi': 'ξ', '\\eta': 'η', '\\theta': 'θ', '\\alpha': 'α', '\\beta': 'β',
+      '\\gamma': 'γ', '\\delta': 'δ', '\\lambda': 'λ', '\\mu': 'μ', '\\sigma': 'σ',
+      '\\sin': 'sin', '\\cos': 'cos', '\\tan': 'tan', '\\cot': 'cot',
+      '\\sec': 'sec', '\\csc': 'csc', '\\arcsin': 'arcsin', '\\arccos': 'arccos',
+      '\\arctan': 'arctan', '\\ln': 'ln', '\\log': 'log', '\\exp': 'exp',
+      '\\sim': '∼', '\\approx': '≈', '\\cdots': '…', '\\ldots': '…',
+      '\\square': '□', '\\Big': '', '\\big': '', '\\left': '', '\\right': '',
+      '\\limits': '', '\\quad': ' ', '\\qquad': '  ', '\\,': ' ', '\\;': ' ', '\\:': ' ', '\\!': ''
+    };
+    Object.keys(symMap).sort((a, b) => b.length - a.length).forEach(cmd => {
+      const escaped = cmd.replace(/\\/g, '\\\\');
+      const re = cmd.endsWith(' ') || /^\\[,\;:!]$/.test(cmd)
+        ? new RegExp(escaped, 'g')
+        : new RegExp(escaped + '(?![a-zA-Z])', 'g');
+      t = t.replace(re, symMap[cmd]);
+    });
+    t = t.replace(/\\[a-zA-Z]+/g, '');
+    t = t.replace(/[{}]/g, '');
+    return t;
+  };
+  s = s.replace(/\u0000M(\d+)\u0000/g, (_, idx) => ' ' + convertExpr(mathTokens[Number(idx)]) + ' ');
+  return s.replace(/\s+/g, ' ').trim();
+}
 function toggleSpeakMnemonic(text) {
   if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
     toast('当前浏览器（如部分微信内置内核）不支持语音朗读，可在系统浏览器打开使用');
@@ -6311,7 +6415,7 @@ function toggleSpeakMnemonic(text) {
     stopSpeakMnemonic();
     return;
   }
-  const clean = String(text || '').replace(/<[^>]+>/g, ' ').replace(/\$[^$]*\$/g, ' ').replace(/\s+/g, ' ').trim();
+  const clean = latexToPlainText(text);
   if (!clean) { toast('本考点暂无可朗读口诀'); return; }
   try {
     window.speechSynthesis.cancel();
@@ -6329,14 +6433,15 @@ function toggleSpeakMnemonic(text) {
     toast('语音引擎启动失败，请重试');
   }
 }
+const LAST_VISITED_KEY = _pid === 'default' ? 'zjzsb_last_visited_v11' : ('zjzsb_last_visited_v11__' + _pid);
 function saveLastVisited(sub, path, title) {
   try {
-    localStorage.setItem('zjzsb_last_visited_v11', JSON.stringify({ sub, path, title, ts: Date.now() }));
+    localStorage.setItem(LAST_VISITED_KEY, JSON.stringify({ sub, path, title, ts: Date.now() }));
   } catch (e) {}
 }
 function loadLastVisited() {
   try {
-    const raw = localStorage.getItem('zjzsb_last_visited_v11');
+    const raw = localStorage.getItem(LAST_VISITED_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch (e) { return null; }
 }
@@ -6691,16 +6796,21 @@ function getBlueprintHTML(sub) {
 }
 
 function applyThemeAndPrefs() {
+  const curTr = getCurrentTrack();
+  const primSub = getPrimarySubject(examTrack);
+  if (!getTrackSubjects(examTrack).includes(subject)) subject = primSub;
   document.body.dataset.subject = subject;
   document.body.dataset.theme = theme;
   document.body.dataset.fontScale = fontScale;
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    const themeColorMap = { math: '#3b5998', english: '#2f6f62', chinese: '#9a3b3b' };
+    metaTheme.setAttribute('content', theme === 'dark' ? '#131417' : (themeColorMap[subject] || '#3b5998'));
+  }
   $$('#fontScaleBtns [data-fs]').forEach(b => b.classList.toggle('on', b.dataset.fs === fontScale));
   document.body.classList.toggle('recite-mode', reciteMode);
   $('#themeBtn').textContent = theme === 'dark' ? '☀️' : '🌙';
   if ($('#reciteToggleBtn')) $('#reciteToggleBtn').textContent = reciteMode ? '👁 关闭背诵遮罩模式' : '👁 开启背诵遮罩模式';
-  const curTr = getCurrentTrack();
-  const primSub = getPrimarySubject(examTrack);
-  if (!getTrackSubjects(examTrack).includes(subject)) subject = primSub;
   const subMeta = getSubjectMeta(subject);
   const primMeta = getSubjectMeta(primSub);
   $('#brandIcon').textContent = subMeta.icon;
@@ -6895,6 +7005,23 @@ function renderListView() {
           `;
         }
       });
+    } else {
+      const visiblePts = [];
+      chKids.forEach((pt, pi) => {
+        collectPointWithChildren(pt, `${cPath}.${pi}`, visiblePts, chapCounter);
+      });
+      const addLabel = mode === 'chapter' ? '＋ 在本章补充考点' : '＋ 在此题型下补充考点';
+      bodyHtml += `
+        <div class="chapter-body">
+          <div class="point-cards">
+            ${visiblePts.map(item => renderPointCardGroup(item, dupMap)).join('')}
+          </div>
+          <div style="margin-top:9px;display:flex;justify-content:flex-end">
+            <button class="subsec-add" data-add-path="${cPath}">${addLabel}</button>
+          </div>
+      `;
+    }
+    if (mode === 'chapter' && chapCounter.total > 0) {
       const chapPct = chapCounter.total ? Math.round((chapCounter.mastered / chapCounter.total) * 100) : 0;
       const chapCleared = chapCounter.total > 0 && chapCounter.mastered >= chapCounter.total;
       bodyHtml += `
@@ -6913,24 +7040,9 @@ function renderListView() {
             <button class="icon-btn" style="height:28px;font-size:11.8px" data-chap-quiz="${ci}">📝 本章自测</button>
             ${chapCleared ? `<button class="icon-btn primary" style="height:28px;font-size:11.8px" data-chap-share="${ci}">📤 分享通关卡</button>` : ''}
           </div>
-        </div>
-        <div class="source-footnote">📌 ${getSubjectMeta(subject).source}</div></div>`;
-    } else {
-      const visiblePts = [];
-      chKids.forEach((pt, pi) => {
-        collectPointWithChildren(pt, `${cPath}.${pi}`, visiblePts, chapCounter);
-      });
-      bodyHtml += `
-        <div class="chapter-body">
-          <div class="point-cards">
-            ${visiblePts.map(item => renderPointCardGroup(item, dupMap)).join('')}
-          </div>
-          <div style="margin-top:9px;display:flex;justify-content:flex-end">
-            <button class="subsec-add" data-add-path="${cPath}">＋ 在此题型下补充考点</button>
-          </div>
-        </div>
-      `;
+        </div>`;
     }
+    bodyHtml += '</div>';
 
     if (chapCounter.visible === 0 && (searchKw || filterMode !== 'all')) return '';
     visibleChapters.push({ ci, ch, count: chapCounter.visible });
@@ -7078,7 +7190,8 @@ function renderListView() {
     jumpBar.classList.add('hidden');
   }
 
-  $('#listPane').innerHTML = trackBarHtml + mobileFiltersHtml + quickHeroHtml + bannerHtml + hotSearchHtml + toolbarHtml + (cardsHtml || `
+  const listFooterNote = cardsHtml ? `<div class="source-footnote" style="margin:6px 0 14px">📌 ${getSubjectMeta(subject).source}</div>` : '';
+  $('#listPane').innerHTML = trackBarHtml + mobileFiltersHtml + quickHeroHtml + bannerHtml + hotSearchHtml + toolbarHtml + (cardsHtml ? (cardsHtml + listFooterNote) : `
     <div class="empty-state">
       <b>当前科目没有匹配的考点</b>
       <span>${otherMatchCnt > 0 ? `在「${otherSubName}」中找到 ${otherMatchCnt} 个相关考点，可直接切换查看！` : '试试换个更短的关键词，或点击下方热门词 / 切到另一科目。'}</span>
@@ -7142,15 +7255,17 @@ function renderListView() {
           const cur = getMastery(n, p);
           if (cur === 'todo') {
             changed.push({ node: n, path: p, prev: cur });
-            setMastery(n, p, 'reviewing');
+            setMastery(n, p, 'reviewing', true);
           }
         }
         (n.children || []).forEach((c, i) => w(c, p + '.' + i));
       })(ch, '0.' + ci);
       if (!changed.length) { toast('本章已没有「未学」考点啦'); return; }
+      saveState();
       render();
       toast(`已将本章 ${changed.length} 个未学考点标为「复习中 ◐」`, () => {
-        changed.forEach(item => setMastery(item.node, item.path, item.prev));
+        changed.forEach(item => setMastery(item.node, item.path, item.prev, true));
+        saveState();
         render();
         toast('已撤销整章批量标记 ✓');
       });
@@ -7482,11 +7597,11 @@ function renderStatsView() {
       }).filter(d => d.mast < d.tot).sort((a, b) => b.urgency - a.urgency).slice(0, 3);
 
       // 3. Three-Stage Preparation Roadmap
-      const stIdx = daysLeft > 90 ? 0 : (daysLeft >= 30 ? 1 : 2);
+      const stIdx = daysLeft > 90 ? 0 : (daysLeft > 30 ? 1 : 2);
       const stages = [
         { name: '① 打基础期（>90 天）', goal: '每天 5 个考点（约 25 分钟），优先拿下所有高频★★★与核心口诀，搭好知识框架。' },
-        { name: '② 强化刷题期（30–90 天）', goal: '主攻「按题型反查」+ 章节自测 + 清理「我的易错」，每天 5–8 点配合真题母题巩固。' },
-        { name: '③ 考前冲刺期（<30 天）', goal: '全天高频背诵遮罩 + 易错本清零 + 套卷限时（高数/英语均 150 分钟），稳住基础 120+ 分。' }
+        { name: '② 强化刷题期（31–90 天）', goal: '主攻「按题型反查」+ 章节自测 + 清理「我的易错」，每天 5–8 点配合真题母题巩固。' },
+        { name: '③ 考前冲刺期（≤30 天）', goal: '全天高频背诵遮罩 + 易错本清零 + 套卷限时（每科均 150 分钟），稳住基础 120+ 分。' }
       ];
 
       return `
@@ -7564,7 +7679,7 @@ function renderStatsView() {
     </div>
 
     <div class="stats-card">
-      <h3>📋 试卷结构与 近年 考情趋势</h3>
+      <h3>📋 试卷结构与近年考情趋势</h3>
       ${getBlueprintHTML(subject)}
     </div>
   `;
@@ -8076,8 +8191,22 @@ function scrollToFirstHit() {
   }, { passive: true });
 })();
 
+let pendingNoteSave = null;
+function flushPendingNoteSave() {
+  if (noteAutoSaveTimer) {
+    clearTimeout(noteAutoSaveTimer);
+    noteAutoSaveTimer = null;
+  }
+  if (pendingNoteSave && pendingNoteSave.x) {
+    pendingNoteSave.x.note = String(pendingNoteSave.val || '').trim();
+    pendingNoteSave = null;
+    saveState();
+  }
+}
+
 /* Detail Drawer + Swipe Down to Close */
 function openDrawer(path) {
+  flushPendingNoteSave();
   stopSpeakMnemonic();
   selectedPath = path;
   drawerSessionNextPath = null;
@@ -8094,6 +8223,7 @@ function openDrawer(path) {
 }
 
 function closeDrawer() {
+  flushPendingNoteSave();
   stopSpeakMnemonic();
   selectedPath = null;
   drawerSessionNextPath = null;
@@ -8242,20 +8372,35 @@ function renderDrawer(path) {
   $$('#drawerBody [data-d-jump]').forEach(b => {
     b.addEventListener('click', () => {
       const target = document.getElementById(b.dataset.dJump);
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (target) {
+        if (target.tagName === 'DETAILS') target.open = true;
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     });
   });
   renderMath($('#drawerBody'));
 
   $$('#drawerBody .mastery-btn').forEach(btn => {
     btn.addEventListener('click', () => {
+      flushPendingNoteSave();
+      const prevSt = getMastery(n, path);
+      const nextSt = btn.dataset.val;
       const prevIdx = visiblePointPaths.indexOf(path);
       const nextCandidate = (prevIdx !== -1 && prevIdx + 1 < visiblePointPaths.length) ? visiblePointPaths[prevIdx + 1] : visiblePointPaths[0];
-      setMastery(n, path, btn.dataset.val);
+      setMastery(n, path, nextSt);
       render();
       drawerSessionNextPath = visiblePointPaths.includes(path) ? null : (visiblePointPaths.includes(nextCandidate) ? nextCandidate : (visiblePointPaths[0] || null));
       renderDrawer(path);
-      toast('掌握状态已更新');
+      if (nextSt !== prevSt) {
+        toast('掌握状态已更新', () => {
+          setMastery(n, path, prevSt);
+          render();
+          if (selectedPath === path) renderDrawer(path);
+          toast('已撤销状态修改 ✓');
+        });
+      } else {
+        toast('掌握状态已更新');
+      }
     });
   });
 
@@ -8289,13 +8434,19 @@ function renderDrawer(path) {
 
 
   $('#drawerNoteInput').addEventListener('input', e => {
-    $('#noteStatus').textContent = '保存中…';
+    const statusEl = $('#noteStatus');
+    if (statusEl) statusEl.textContent = '保存中…';
     clearTimeout(noteAutoSaveTimer);
     const val = e.target.value;
+    const savedPath = path;
+    pendingNoteSave = { x, val };
     noteAutoSaveTimer = setTimeout(() => {
-      x.note = val.trim();
+      if (!pendingNoteSave || pendingNoteSave.x !== x) return;
+      x.note = pendingNoteSave.val.trim();
+      pendingNoteSave = null;
+      noteAutoSaveTimer = null;
       saveState();
-      $('#noteStatus').textContent = '已自动保存 ✓';
+      if (selectedPath === savedPath && $('#noteStatus')) $('#noteStatus').textContent = '已自动保存 ✓';
       updateProgress();
       visiblePointPaths = collectCurrentVisiblePoints();
       if (viewMode === 'list') renderListView();
@@ -8332,6 +8483,9 @@ function openEditorModal(kind, targetPath) {
   if (subject === 'english') {
     $('#editTitle').placeholder = '例如：倒装句常见考法';
     $('#editBrief').placeholder = '例如：口诀：否定词放句首，部分倒装走';
+  } else if (subject === 'chinese') {
+    $('#editTitle').placeholder = '例如：法定公文主送机关规范';
+    $('#editBrief').placeholder = '例如：口诀：请示一文一事，不越级不抄送下级';
   } else {
     $('#editTitle').placeholder = '例如：洛必达法则常见陷阱';
     $('#editBrief').placeholder = '例如：口诀：先验 0/0 或 ∞/∞ 再求导';
@@ -8384,7 +8538,7 @@ $('#editorSave').addEventListener('click', () => {
     toast('已添加子考点 ✓');
   } else {
     const x = info(n);
-    x.title = title; x.brief = brief; x.freq = freq; x.note = note;
+    x.title = title; x.brief = brief; x.freq = freq; x.note = note; x.userEdited = true;
     saveState();
     const curP = editorAction.path;
     closeEditorModal(); render();
@@ -8521,6 +8675,7 @@ function openProfileModal() {
   const quickWrap = $('#quickSwitchOppositeWrap');
   if (quickWrap) {
     const hasArts = profileMeta.list.some(p => isChineseTrackId(p.track));
+    const hasMath = profileMeta.list.some(p => !isChineseTrackId(p.track));
     if (curGroup === 'math' && !hasArts) {
       quickWrap.innerHTML = `
         <div class="quick-arts-banner">
@@ -8528,6 +8683,13 @@ function openProfileModal() {
           <button type="button" class="icon-btn primary" id="quickEnterArtsBtn" style="height:28px;font-size:11.5px;white-space:nowrap;background:#9a3b3b;border-color:#9a3b3b">进入文史空间</button>
         </div>`;
       $('#quickEnterArtsBtn').addEventListener('click', () => switchOrCreateTrackProfile('arts'));
+    } else if (curGroup === 'chinese' && !hasMath) {
+      quickWrap.innerHTML = `
+        <div class="quick-arts-banner">
+          <span>📐 想切到<b>理工/经管/农医类（高数+英语）</b>？</span>
+          <button type="button" class="icon-btn primary" id="quickEnterMathBtn" style="height:28px;font-size:11.5px;white-space:nowrap;background:#3b5998;border-color:#3b5998">进入理工空间</button>
+        </div>`;
+      $('#quickEnterMathBtn').addEventListener('click', () => switchOrCreateTrackProfile('science'));
     } else {
       quickWrap.innerHTML = '';
     }
@@ -8558,14 +8720,20 @@ function openProfileModal() {
     $$('[data-del-prof]').forEach(b => {
       b.addEventListener('click', () => {
         const pid = b.dataset.delProf;
-        profileMeta.list = profileMeta.list.filter(x => x.id !== pid);
-        saveProfileMeta();
-        try {
-          localStorage.removeItem('zjzsb_mindmap_v7__' + pid);
-          localStorage.removeItem('zjzsb_mindmap_prefs_v1__' + pid);
-        } catch (e) {}
-        openProfileModal();
-        toast('已移除该本地学习空间');
+        const target = profileMeta.list.find(x => x.id === pid);
+        const name = target ? target.name : pid;
+        showConfirm('删除学习空间', `确定删除本地学习空间「${name}」吗？该空间内的进度、打卡与笔记将一并清除且不可恢复。`, () => {
+          profileMeta.list = profileMeta.list.filter(x => x.id !== pid);
+          saveProfileMeta();
+          try {
+            localStorage.removeItem('zjzsb_mindmap_v7__' + pid);
+            localStorage.removeItem('zjzsb_mindmap_prefs_v1__' + pid);
+            localStorage.removeItem('zjzsb_last_visited_v11__' + pid);
+            localStorage.removeItem('zjzsb_undo_restore_v1__' + pid);
+          } catch (e) {}
+          openProfileModal();
+          toast(`已移除学习空间「${name}」`);
+        });
       });
     });
   }
@@ -9040,7 +9208,7 @@ function renderQuizStep() {
     const wrongs = activeQuiz.wrongItems || [];
     const wrongHtml = wrongs.length ? `
       <div class="quiz-wrong-list">
-        <div style="font-weight:700;color:#b91c1c;margin-bottom:4px">⚠ 本轮未记牢（${wrongs.length} 题，已自动记入易错本）：</div>
+        <div style="font-weight:700;color:#b91c1c;margin-bottom:4px">⚠ 本轮未记牢（${wrongs.length} 题，已标为「复习中」，其中「忘了」的已记入易错本）：</div>
         <ul style="margin:0;padding-left:18px">
           ${wrongs.map(w => `<li>${esc((info(w.node) || {}).title || '')}</li>`).join('')}
         </ul>
@@ -9050,7 +9218,7 @@ function renderQuizStep() {
       <div class="quiz-summary">
         <div style="font-size:36px;margin-bottom:6px">${rate >= 80 ? '🎉' : '💪'}</div>
         <h4>本章自测得分：${rate} 分（掌握 ${ok}/${total}）</h4>
-        <p>${wrongs.length === 0 ? '全对通关！本章考点非常扎实，建议晒张战绩图打卡。' : '未记牢考点已自动标为「复习中」并收录至「我的易错」，可立即一键重测错题。'}</p>
+        <p>${wrongs.length === 0 ? '全对通关！本章考点非常扎实，建议晒张战绩图打卡。' : '未记牢考点已标为「复习中」（其中「忘了」的已收录至「我的易错」），可立即一键重测。'}</p>
         ${wrongHtml}
         <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
           ${wrongs.length ? '<button class="icon-btn primary" id="quizRetestWrongBtn">🔁 一键重测错题</button>' : ''}
@@ -9075,8 +9243,7 @@ function renderQuizStep() {
 
   const item = activeQuiz.items[activeQuiz.idx];
   const x = info(item.node);
-  const stripHtml = s => String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  const pitTxt = stripHtml(x.pitfall).slice(0, 90);
+  const pitRaw = String(x.pitfall || '').trim();
 
   box.innerHTML = `
     <div class="quiz-size-bar">
@@ -9096,8 +9263,8 @@ function renderQuizStep() {
       <div class="quiz-qtitle">${esc(x.title)}</div>
       ${activeQuiz.revealed ? `
         <div class="quiz-ans">
-          <div><b>💡 速记口诀：</b>${esc(x.brief || '暂无口诀')}</div>
-          ${pitTxt ? `<div style="margin-top:6px;color:var(--pit-ink)"><b>⚠ 避坑：</b>${renderMathInHTML(esc(pitTxt))}</div>` : ''}
+          <div><b>💡 速记口诀：</b>${formatInlineMathLite(esc(x.brief || '暂无口诀'))}</div>
+          ${pitRaw ? `<div style="margin-top:6px;color:var(--pit-ink)"><b>⚠ 避坑：</b>${item.node.custom ? renderMathInHTML(esc(pitRaw)) : renderMathInHTML(pitRaw)}</div>` : ''}
         </div>
         <div class="recite-judge-bar" style="margin-top:10px">
           <button class="rj-btn ok" id="quizOkBtn">✓ 记住了</button>
@@ -9153,7 +9320,7 @@ function renderQuizStep() {
 }
 
 $('#quizCloseBtn').addEventListener('click', () => closeQuizModal());
-$('#quizModal').addEventListener('click', e => { if (e.target === $('#quizModal')) $('#quizModal').classList.remove('show'); });
+$('#quizModal').addEventListener('click', e => { if (e.target === $('#quizModal')) closeQuizModal(); });
 
 /* === v9: Pure Canvas Share Image Generator (WeChat Long-Press + PNG Download, #95/#96) === */
 let lastShareDataUrl = '';
@@ -9253,12 +9420,13 @@ function openProgressShareCard(customBadge = '') {
   ctx.fillText(`👤 ${displayProfName}  ·  ${today}  ·  距考 ${daysLeft} 天`, 48, 136);
 
   if (customBadge) {
-    canvasRoundRect(ctx, 48, 158, Math.min(654, ctx.measureText(customBadge).width + 64), 46, 23);
+    ctx.font = 'bold 22px "PingFang SC","Microsoft YaHei",sans-serif';
+    const badgeTxt = '🏆 ' + customBadge;
+    canvasRoundRect(ctx, 48, 158, Math.min(654, ctx.measureText(badgeTxt).width + 44), 46, 23);
     ctx.fillStyle = 'rgba(253,224,71,0.25)';
     ctx.fill();
     ctx.fillStyle = '#fef08a';
-    ctx.font = 'bold 22px "PingFang SC","Microsoft YaHei",sans-serif';
-    ctx.fillText('🏆 ' + customBadge, 68, 189);
+    ctx.fillText(badgeTxt, 68, 189, 614);
   }
 
   // Main White Card
@@ -9361,8 +9529,8 @@ function openMnemonicShareCard(node, path) {
   if (!x) return;
   const f = Number(x.freq) || 2;
   const freqTxt = f >= 3 ? '高频必考 ★★★' : (f === 2 ? '中频常考 ★★' : '低频了解 ★');
-  const stripHtml = s => String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  const pitTxt = stripHtml(x.pitfall || '结合真题母题演练，注意公式适用条件与细节。');
+  const briefTxt = latexToPlainText(x.brief || '点击详情查看完整考点');
+  const pitTxt = latexToPlainText(x.pitfall || '结合真题母题演练，注意公式适用条件与细节。');
 
   const W = 750, H = 960;
   const cv = document.createElement('canvas');
@@ -9419,7 +9587,7 @@ function openMnemonicShareCard(node, path) {
   ctx.fillText('💡 核心速记口诀', 104, boxY + 46);
   ctx.fillStyle = '#0f172a';
   ctx.font = 'bold 31px "PingFang SC","Microsoft YaHei",sans-serif';
-  canvasWrapText(ctx, x.brief || '点击详情查看完整考点', 104, boxY + 98, 542, 46, 3);
+  canvasWrapText(ctx, briefTxt, 104, boxY + 98, 542, 46, 3);
 
   // Pitfall Box
   const pitY = boxY + 250;
@@ -9445,7 +9613,7 @@ function openMnemonicShareCard(node, path) {
 
   lastShareDataUrl = cv.toDataURL('image/png');
   lastShareFilename = `口诀卡-${x.title.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 24)}.png`;
-  lastShareCopyText = `📌【浙江专升本${curMeta.short}口诀】${x.title}\n💡 ${x.brief}\n⚠ 避坑：${pitTxt.slice(0, 70)}`;
+  lastShareCopyText = `📌【浙江专升本${curMeta.short}口诀】${x.title}\n💡 ${briefTxt}\n⚠ 避坑：${pitTxt.slice(0, 90)}`;
   $('#shareModalTitle').textContent = '📤 口诀分享卡（已生成高清图）';
   if ($('#sharePrivacyWrap')) $('#sharePrivacyWrap').style.display = 'none';
   $('#sharePreviewImg').src = lastShareDataUrl;
@@ -9694,6 +9862,7 @@ function parseBackupInput(rawText) {
   return {
     restored, backupDate, metaTrack, metaExamDate,
     summary: {
+      primaryLabel: getSubjectMeta(pSubR).short,
       mathMastered: ms.mastered, mathReviewing: ms.reviewing,
       engMastered: es.mastered, engReviewing: es.reviewing,
       notes: ms.noted + es.noted, custom: ms.custom + es.custom
@@ -9735,7 +9904,7 @@ function previewBackupText(raw) {
     pendingRestoreState = res;
     const s = res.summary;
     box.className = 'bkp-preview show';
-    box.innerHTML = `<b>✓ 校验通过（${esc(res.backupDate)}）</b><br>将恢复：高数已掌握 <b>${s.mathMastered}</b> / 复习中 ${s.mathReviewing}；英语已掌握 <b>${s.engMastered}</b> / 复习中 ${s.engReviewing}；个人笔记 <b>${s.notes}</b> 条；自加考点 <b>${s.custom}</b> 个。<br>请核对无误后点击右下角「确认恢复数据」。`;
+    box.innerHTML = `<b>✓ 校验通过（${esc(res.backupDate)}）</b><br>将恢复：${esc(s.primaryLabel || '主科')}已掌握 <b>${s.mathMastered}</b> / 复习中 ${s.mathReviewing}；英语已掌握 <b>${s.engMastered}</b> / 复习中 ${s.engReviewing}；个人笔记 <b>${s.notes}</b> 条；自加考点 <b>${s.custom}</b> 个。<br>请核对无误后点击右下角「确认恢复数据」。`;
     $('#bkpConfirmRestoreBtn').disabled = false;
   } catch (err) {
     pendingRestoreState = null;
@@ -9749,8 +9918,7 @@ $('#openBackupBtn').addEventListener('click', () => openBackupModal('export'));
 $('#bkpTabExport').addEventListener('click', () => switchBackupTab('export'));
 $('#bkpTabImport').addEventListener('click', () => switchBackupTab('import'));
 $('#backupTextClose').addEventListener('click', () => $('#backupTextModal').classList.remove('show'));
-$('#backupTextModal').addEventListener('click', e => { if (e.target === $('#backupTextModal')) $('#backupTextModal').classList.remove('show');
-    $('#trackModal').classList.remove('show'); });
+$('#backupTextModal').addEventListener('click', e => { if (e.target === $('#backupTextModal')) $('#backupTextModal').classList.remove('show'); });
 
 $('#bkpCopyBtn').addEventListener('click', () => {
   const code = $('#backupExportArea').value;
@@ -9790,7 +9958,7 @@ $('#importFile').addEventListener('change', async e => {
   e.target.value = '';
 });
 
-const UNDO_RESTORE_KEY = 'zjzsb_undo_restore_v1';
+const UNDO_RESTORE_KEY = _pid === 'default' ? 'zjzsb_undo_restore_v1' : ('zjzsb_undo_restore_v1__' + _pid);
 function refreshUndoRestoreBtn() {
   const hasUndo = !!localStorage.getItem(UNDO_RESTORE_KEY);
   const row = $('#bkpUndoRow');
@@ -9801,7 +9969,12 @@ $('#bkpConfirmRestoreBtn').addEventListener('click', () => {
   // Auto-backup current state before overwriting so user can undo (#5)
   try { localStorage.setItem(UNDO_RESTORE_KEY, JSON.stringify({ state, examTrack, examDateStr })); } catch (e) {}
   state = pendingRestoreState.restored;
-  if (pendingRestoreState.metaTrack) examTrack = pendingRestoreState.metaTrack;
+  if (pendingRestoreState.metaTrack && getTrackGroup(pendingRestoreState.metaTrack) === getTrackGroup(examTrack)) {
+    examTrack = pendingRestoreState.metaTrack;
+    const prof = getActiveProfile();
+    if (prof) { prof.track = examTrack; saveProfileMeta(); }
+  }
+  if (!getTrackSubjects(examTrack).includes(subject)) subject = getPrimarySubject(examTrack);
   if (pendingRestoreState.metaExamDate) examDateStr = pendingRestoreState.metaExamDate;
   savePrefs();
   saveState();
@@ -9859,19 +10032,6 @@ document.addEventListener('click', e => {
   if (tg) tg.textContent = isCol ? '展开 ▾' : '收起 ▴';
 });
 
-document.addEventListener('keydown', e => {
-  const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
-  if (e.key === 'Escape') {
-    closeDrawer(); closeEditorModal(); closeConfirm();
-    $('#blueprintModal').classList.remove('show');
-    $('#backupTextModal').classList.remove('show');
-    $('#moreMenu').classList.remove('show');
-  } else if (!inInput && selectedPath) {
-    if (e.key === 'ArrowLeft') goStep(-1);
-    else if (e.key === 'ArrowRight') goStep(1);
-  }
-});
-
 window.addEventListener('resize', updateHeaderHeightVar);
 if (typeof ResizeObserver !== 'undefined' && $('#topHeader')) {
   new ResizeObserver(updateHeaderHeightVar).observe($('#topHeader'));
@@ -9907,13 +10067,13 @@ try {
     const el = document.createElement(tag);
     Object.keys(attrs).forEach(k => { el[k] = attrs[k]; });
     let done = false;
-    const timer = setTimeout(() => { if (!done) { done = true; fail(); } }, 2000);
+    const timer = setTimeout(() => { if (!done) { done = true; fail(); } }, 4000);
     el.onload = () => { if (!done) { done = true; clearTimeout(timer); ok(); } };
     el.onerror = () => { if (!done) { done = true; clearTimeout(timer); fail(); } };
     document.head.appendChild(el);
   }
   function tryIdx(i) {
-    if (i >= sources.length) return;
+    if (window.__katexReady || i >= sources.length) return;
     const s = sources[i];
     let cssOk = false, jsOk = false, failed = false;
     const check = () => {
@@ -9927,13 +10087,13 @@ try {
             document.fonts.load('16px KaTeX_Main'),
             document.fonts.load('16px KaTeX_Math'),
             document.fonts.load('16px KaTeX_Size2')
-          ]).then(activate).catch(() => {});
+          ]).then(activate).catch(activate);
         } else {
           activate();
         }
       }
     };
-    const onFail = () => { if (!failed) { failed = true; tryIdx(i + 1); } };
+    const onFail = () => { if (!failed && !window.__katexReady) { failed = true; tryIdx(i + 1); } };
     loadAsset('link', { rel: 'stylesheet', href: s.css }, () => { cssOk = true; check(); }, onFail);
     loadAsset('script', { src: s.js, async: true }, () => { jsOk = true; check(); }, onFail);
   }
@@ -9963,19 +10123,34 @@ if ($('#helpRulesModal')) {
 
 document.addEventListener('keydown', e => {
   const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
-  const isTyping = tag === 'input' || tag === 'textarea' || (e.target && e.target.isContentEditable);
+  const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
+  const drawerEl = $('#detailDrawer');
+  const drawerOpen = !!(drawerEl && drawerEl.classList.contains('show'));
   if (e.key === 'Escape') {
-    let closedModal = false;
-    $$('.modal.show').forEach(m => { m.classList.remove('show'); closedModal = true; });
-    if (!closedModal && $('#drawer') && $('#drawer').classList.contains('open')) closeDrawer();
+    if ($('#moreMenu') && $('#moreMenu').classList.contains('show')) {
+      $('#moreMenu').classList.remove('show');
+      return;
+    }
+    const openModals = $$('.modal.show');
+    if (openModals.length) {
+      openModals.forEach(m => {
+        if (m.id === 'quizModal') closeQuizModal();
+        else if (m.id === 'editorModal') closeEditorModal();
+        else if (m.id === 'confirmModal') closeConfirm();
+        else m.classList.remove('show');
+      });
+      return;
+    }
+    if (drawerOpen) closeDrawer();
     return;
   }
-  if (isTyping) return;
+  if (isTyping || document.querySelector('.modal.show')) return;
   if (e.key === '/' && $('#search')) {
     e.preventDefault();
+    if ($('#topHeader')) $('#topHeader').classList.add('search-open');
     $('#search').focus();
     $('#search').select();
-  } else if ($('#drawer') && $('#drawer').classList.contains('open')) {
+  } else if (drawerOpen && selectedPath) {
     if (e.key === 'ArrowLeft') { e.preventDefault(); goStep(-1); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); goStep(1); }
   }
@@ -9995,7 +10170,9 @@ $$('#fontScaleBtns [data-fs]').forEach(btn => {
 });
 if ($('#shareHideNameChk')) {
   $('#shareHideNameChk').addEventListener('change', () => {
-    openProgressShareCard(window._lastProgressShareBadge || '');
+    if ($('#sharePrivacyWrap') && $('#sharePrivacyWrap').style.display !== 'none') {
+      openProgressShareCard(window._lastProgressShareBadge || '');
+    }
   });
 }
 
