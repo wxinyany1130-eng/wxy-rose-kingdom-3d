@@ -1812,6 +1812,256 @@ body.map-active #fabTop {
   margin-right: 6px;
 }
 
+
+/* === v15: Centered, Spacious, Crystal-Clear Radial Mindmap === */
+.radial-shell {
+  display: grid !important;
+  grid-template-columns: auto 220px auto !important;
+  gap: 72px !important;
+  align-items: center !important;
+  width: max-content;
+  margin: 0 auto;
+  padding: 40px 28px !important;
+}
+.radial-side {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.radial-side:after {
+  content: "";
+  position: absolute;
+  top: 50% !important;
+  transform: translateY(-50%);
+  width: 74px !important;
+  border-top: 2.5px solid var(--main) !important;
+  opacity: 0.72;
+  z-index: 0;
+}
+.left-side:after { right: -72px !important; }
+.right-side:after { left: -72px !important; }
+
+.central-root {
+  width: 220px !important;
+  min-height: 156px !important;
+  border-radius: 28px !important;
+  padding: 20px 18px !important;
+  box-shadow: 0 14px 36px rgba(var(--main-rgb, 79, 70, 229), 0.34) !important;
+}
+.central-root b { font-size: 18px !important; letter-spacing: 0.3px; }
+.central-root-prog {
+  width: 100%;
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(255,255,255,0.24);
+  overflow: hidden;
+  margin-top: 6px;
+}
+.central-root-prog > i {
+  display: block;
+  height: 100%;
+  background: #ffffff;
+  border-radius: 99px;
+}
+
+/* Generous breathing room on radial tree nodes (kills dense spaghetti look) */
+.radial-tree ul { margin-left: 26px !important; }
+.radial-tree li { padding: 10px 0 10px 40px !important; }
+.radial-tree li:before { left: 10px !important; border-left-width: 2px !important; opacity: 0.65; }
+.radial-tree li:after { left: 10px !important; top: 50% !important; width: 30px !important; border-top-width: 2px !important; opacity: 0.65; }
+.radial-tree li:last-child:before { height: 50% !important; }
+.radial-tree > li:first-child:before { top: 50% !important; }
+.radial-tree > li:only-child:before { display: none; }
+
+.radial-tree .node {
+  width: auto !important;
+  min-width: 224px;
+  max-width: 300px;
+  padding: 11px 14px !important;
+  border-radius: 14px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  line-height: 1.4;
+}
+.radial-tree .node.lvl1 {
+  min-width: 238px;
+  padding: 13px 16px !important;
+  border-width: 2px;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+}
+.radial-tree .node.lvl1 .node-title {
+  font-size: 14.5px;
+  font-weight: 800;
+}
+.radial-tree .node.point {
+  min-width: 256px;
+  max-width: 320px;
+  padding: 10px 13px !important;
+}
+.radial-tree .node .node-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  flex: 1;
+}
+.radial-tree .node-mini-meta {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface, var(--bg));
+  color: var(--sub);
+}
+.radial-tree .branch-toggle {
+  flex-shrink: 0;
+  min-width: 26px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--main);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Mobile Logic Tree mini chapter progress bar */
+.vtree-chap-bar {
+  height: 3px;
+  width: 100%;
+  background: var(--border);
+  overflow: hidden;
+}
+.vtree-chap-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--bcolor, var(--main));
+  transition: width .25s ease;
+}
+
+/* === v15: Detailed Exam Diagnostic & Progress Dashboard === */
+.score-est-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+@media (max-width: 520px) {
+  .score-est-grid { grid-template-columns: 1fr; }
+}
+.score-est-box {
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.score-est-num {
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--main);
+  line-height: 1.15;
+}
+.score-est-num small { font-size: 13px; font-weight: 600; color: var(--sub); }
+.score-est-label { font-size: 12px; color: var(--sub); margin-top: 4px; line-height: 1.4; }
+.weight-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 99px;
+  overflow: hidden;
+  gap: 2px;
+  margin: 8px 0 8px;
+}
+.weight-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 11.5px;
+  color: var(--sub);
+}
+.weight-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.weight-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+.freq-tier-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 9px;
+  font-size: 12.5px;
+}
+.freq-tier-row:last-child { margin-bottom: 0; }
+.freq-tier-name { width: 92px; flex-shrink: 0; font-weight: 700; color: var(--ink); }
+.freq-tier-bar { flex: 1; height: 8px; border-radius: 99px; background: var(--bg); border: 1px solid var(--border); overflow: hidden; }
+.freq-tier-fill { height: 100%; border-radius: 99px; transition: width .25s ease; }
+.freq-tier-val { width: 72px; text-align: right; font-size: 12px; font-weight: 700; color: var(--sub); flex-shrink: 0; }
+
+.weak-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+.weak-row:last-child { margin-bottom: 0; }
+.weak-rank {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 11.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .weak-rank { background: rgba(239,68,68,.22); color: #fca5a5; }
+.weak-info { flex: 1; min-width: 0; }
+.weak-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+.weak-sub { font-size: 11.5px; color: var(--sub); margin-top: 2px; }
+
+.stage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .stage-grid { grid-template-columns: 1fr; }
+}
+.stage-card {
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--sub);
+}
+.stage-card.active {
+  border-color: var(--main);
+  background: rgba(var(--main-rgb, 79, 70, 229), 0.11);
+  color: var(--ink);
+}
+.stage-card b { display: block; font-size: 13px; color: var(--ink); margin-bottom: 3px; }
+.stage-pill-btn {
+  cursor: pointer;
+  border: 1px dashed var(--border);
+  background: transparent;
+  color: var(--sub);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.stage-pill-btn:hover { color: var(--main); border-color: var(--main); }
+
 </style>
 </head>
 <body data-subject="math" data-theme="light">
@@ -5780,6 +6030,132 @@ function renderStatsView() {
       </div>
     </div>
 
+    ${(() => {
+      // 1. Estimated 150-point Score + Question-Type Weight Breakdown
+      const allPtsSub = collectSubjectPoints(subject);
+      const hiPts = allPtsSub.filter(it => Number((info(it.node)||{}).freq) === 3);
+      const midPts = allPtsSub.filter(it => Number((info(it.node)||{}).freq) === 2);
+      const lowPts = allPtsSub.filter(it => Number((info(it.node)||{}).freq) <= 1);
+      const cntM = arr => arr.filter(it => getMastery(it.node, it.path) === 'mastered').length;
+      const hiM = cntM(hiPts), midM = cntM(midPts), lowM = cntM(lowPts);
+      // Weighted 150-pt score model: High-freq 60% (90pts), Mid-freq 30% (45pts), Low-freq 10% (15pts)
+      const estScore = Math.round(
+        (hiPts.length ? (hiM / hiPts.length) * 90 : 0) +
+        (midPts.length ? (midM / midPts.length) * 45 : 0) +
+        (lowPts.length ? (lowM / lowPts.length) * 15 : 0)
+      );
+      const weights = subject === 'math'
+        ? [
+            { name: '选择题 25分', pts: 25, color: '#4f46e5' },
+            { name: '填空题 25分', pts: 25, color: '#0284c7' },
+            { name: '计算题 60分', pts: 60, color: '#059669' },
+            { name: '综合证明 40分', pts: 40, color: '#d97706' }
+          ]
+        : [
+            { name: '阅读理解 60分', pts: 60, color: '#7c3aed' },
+            { name: '综合测试 30分', pts: 30, color: '#db2777' },
+            { name: '翻译 30分', pts: 30, color: '#0284c7' },
+            { name: '写作 30分', pts: 30, color: '#059669' }
+          ];
+
+      // 2. Weak-Spot Top 3 Chapters Diagnostic
+      const chapDiags = chapters.map((ch, idx) => {
+        let tot = 0, mast = 0, hfRem = 0, wrongSum = 0;
+        const seen = new Set();
+        (function w(n, p) {
+          if (isPointNode(n)) {
+            const k = nodeKey(n, p);
+            if (!seen.has(k)) {
+              seen.add(k); tot++;
+              const stN = getMastery(n, p);
+              if (stN === 'mastered') mast++;
+              else if (Number((info(n)||{}).freq) === 3) hfRem++;
+              wrongSum += getWrongCount(k);
+            }
+          }
+          (n.children || []).forEach((c, i) => w(c, p + '.' + i));
+        })(ch, '0.' + idx);
+        const urgency = hfRem * 3 + wrongSum * 4 + (tot - mast);
+        return { idx, title: ch.title.replace(/（.*?）/g, ''), tot, mast, hfRem, wrongSum, urgency };
+      }).filter(d => d.mast < d.tot).sort((a, b) => b.urgency - a.urgency).slice(0, 3);
+
+      // 3. Three-Stage Preparation Roadmap
+      const stIdx = daysLeft > 90 ? 0 : (daysLeft >= 30 ? 1 : 2);
+      const stages = [
+        { name: '① 打基础期（>90 天）', goal: '每天 5 个考点（约 25 分钟），优先拿下所有高频★★★与核心口诀，搭好知识框架。' },
+        { name: '② 强化刷题期（30–90 天）', goal: '主攻「按题型反查」+ 章节自测 + 清理「我的易错」，每天 5–8 点配合真题母题巩固。' },
+        { name: '③ 考前冲刺期（<30 天）', goal: '全天高频背诵遮罩 + 易错本清零 + 套卷限时（高数/英语均 150 分钟），稳住基础 120+ 分。' }
+      ];
+
+      return `
+      <div class="stats-card">
+        <h3>🎯 150 分制考情估分与题型权重</h3>
+        <div class="score-est-grid">
+          <div class="score-est-box">
+            <div class="score-est-num">${estScore} <small>/ 150 分</small></div>
+            <div class="score-est-label">当前预估稳拿分（按高频 90 分 · 中频 45 分 · 低频 15 分权重实时测算）</div>
+          </div>
+          <div class="score-est-box">
+            <div class="score-est-num">${hiM}/${hiPts.length} <small>高频必考</small></div>
+            <div class="score-est-label">拿下全部高频★★★即可锁定约 90 分核心基本盘</div>
+          </div>
+        </div>
+        <div class="weight-bar">
+          ${weights.map(w => `<div style="width:${(w.pts/150*100).toFixed(1)}%;background:${w.color}"></div>`).join('')}
+        </div>
+        <div class="weight-legend">
+          ${weights.map(w => `<span><i class="weight-dot" style="background:${w.color}"></i>${w.name}</span>`).join('')}
+        </div>
+      </div>
+
+      <div class="stats-card">
+        <h3>🔥 考频分层掌握明细</h3>
+        <div class="freq-tier-row">
+          <span class="freq-tier-name">高频 ★★★</span>
+          <div class="freq-tier-bar"><div class="freq-tier-fill" style="width:${hiPts.length?Math.round(hiM*100/hiPts.length):0}%;background:#ef4444"></div></div>
+          <span class="freq-tier-val">${hiM}/${hiPts.length} (${hiPts.length?Math.round(hiM*100/hiPts.length):0}%)</span>
+        </div>
+        <div class="freq-tier-row">
+          <span class="freq-tier-name">中频 ★★</span>
+          <div class="freq-tier-bar"><div class="freq-tier-fill" style="width:${midPts.length?Math.round(midM*100/midPts.length):0}%;background:#f59e0b"></div></div>
+          <span class="freq-tier-val">${midM}/${midPts.length} (${midPts.length?Math.round(midM*100/midPts.length):0}%)</span>
+        </div>
+        <div class="freq-tier-row">
+          <span class="freq-tier-name">低频 ★</span>
+          <div class="freq-tier-bar"><div class="freq-tier-fill" style="width:${lowPts.length?Math.round(lowM*100/lowPts.length):0}%;background:#6366f1"></div></div>
+          <span class="freq-tier-val">${lowM}/${lowPts.length} (${lowPts.length?Math.round(lowM*100/lowPts.length):0}%)</span>
+        </div>
+      </div>
+
+      ${chapDiags.length ? `
+      <div class="stats-card">
+        <h3>🩺 薄弱短板 Top ${chapDiags.length} 优先攻克诊断</h3>
+        ${chapDiags.map((d, rank) => `
+          <div class="weak-row">
+            <span class="weak-rank">${rank + 1}</span>
+            <div class="weak-info">
+              <div class="weak-title">${esc(d.title)}</div>
+              <div class="weak-sub">已掌握 ${d.mast}/${d.tot} · 高频待攻 ${d.hfRem} 个${d.wrongSum ? ' · 累计易错 ' + d.wrongSum + ' 次' : ''}</div>
+            </div>
+            <button class="icon-btn primary" style="height:29px;font-size:12px;flex-shrink:0" data-jump-chap="${d.idx}">去攻克 ›</button>
+          </div>
+        `).join('')}
+      </div>` : ''}
+
+      <div class="stats-card" id="stageRoadmapCard">
+        <h3>🗺️ 三阶段备考路线图（当前距考 ${daysLeft} 天）</h3>
+        <div class="stage-grid">
+          ${stages.map((sg, i) => `
+            <div class="stage-card ${i === stIdx ? 'active' : ''}">
+              <b>${sg.name}${i === stIdx ? ' · 当前' : ''}</b>
+              <div>${sg.goal}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      `;
+    })()}
+
     <div class="stats-card">
       <h3>📊 各章节掌握度（唯一考点统计 · 点章节直达）</h3>
       ${chapRows}
@@ -5855,12 +6231,10 @@ $('#fabTop').addEventListener('click', () => window.scrollTo({ top: 0, behavior:
 
 /* Mindmap View (v8: Sequential order, Mobile level-1 collapsed default, Auto Fit-to-Screen, Freq/Mastery badges) */
 function isBranchCollapsed(path, level) {
-  if (searchKw) return false;
   const bKey = `${subject}-${mode}-${path}`;
-  if (bKey in collapsedBranches) return !!collapsedBranches[bKey];
-  // On mobile (< 840px), default to collapsing level-1 chapters so only root + chapters show cleanly
-  if (window.innerWidth < 840 && level >= 1) return true;
-  return false;
+  if (collapsedBranches[bKey] !== undefined) return collapsedBranches[bKey];
+  // Default: keep level-1 chapters collapsed in panoramic radial view so screen is spacious & clean!
+  return level >= 1;
 }
 
 const VTREE_COLORS = ['#4f46e5', '#0284c7', '#059669', '#d97706', '#dc2626', '#7c3aed', '#0891b2', '#db2777'];
@@ -5976,7 +6350,7 @@ function renderVerticalLogicTree(root, kids) {
             <span class="vtree-chev">▶</span>
           </div>
         </div>
-        <div class="vtree-children">${innerHtml || '<div style="font-size:12px;color:var(--sub);padding:6px 0">本章暂无考点</div>'}</div>
+        <div class="vtree-chap-bar"><i style="width:${st.total ? Math.round(st.mastered*100/st.total) : 0}%"></i></div><div class="vtree-children">${innerHtml || '<div style="font-size:12px;color:var(--sub);padding:6px 0">本章暂无考点</div>'}</div>
       </div>
     `;
   }).filter(Boolean).join('');
@@ -6046,11 +6420,15 @@ function renderMapView(preserveCamera = false) {
   $('#tree').className = 'radial-shell';
   $('#tree').innerHTML = `
     <div class="radial-side left-side"><ul class="tree radial-tree mirror-tree">${leftHtml}</ul></div>
-    <div class="central-root">
-      <small>${mode === 'chapter' ? '章节全景图' : '题型反查树'}</small>
-      <b>${esc(root.title)}</b>
-      <span>滚轮缩放 · 拖拽平移</span>
-    </div>
+    ${(() => {
+      const sNow = getSubjectStats(subject);
+      return `<div class="central-root">
+        <small>${mode === 'chapter' ? '章节全景导图' : '题型反查导图'}</small>
+        <b>${esc(root.title)}</b>
+        <span>已掌握 ${sNow.mastered}/${sNow.total}（${sNow.pct}%）</span>
+        <div class="central-root-prog"><i style="width:${sNow.pct}%"></i></div>
+      </div>`;
+    })()}
     <div class="radial-side right-side"><ul class="tree radial-tree">${rightHtml}</ul></div>
   `;
 
@@ -6060,9 +6438,19 @@ function renderMapView(preserveCamera = false) {
       const p = el.dataset.node;
       const n = getNode(p);
       if (n && !isPointNode(n) && (n.children || []).length) {
+        const lvl = Number(el.dataset.lvl || 1);
         const bKey = `${subject}-${mode}-${p}`;
-        collapsedBranches[bKey] = !isBranchCollapsed(p, Number(el.dataset.lvl || 1));
+        const willOpen = isBranchCollapsed(p, lvl);
+        if (lvl === 1 && willOpen) {
+          // Accordion focus: collapse sibling chapters so panoramic view stays crisp & uncluttered!
+          (currentRoot().children || []).forEach((_, si) => {
+            collapsedBranches[`${subject}-${mode}-0.${si}`] = ('0.' + si !== p);
+          });
+        } else {
+          collapsedBranches[bKey] = !willOpen;
+        }
         renderMapView(true);
+        if (willOpen) requestAnimationFrame(() => focusRadialNode(p));
         return;
       }
       openDrawer(p);
