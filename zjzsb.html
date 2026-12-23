@@ -1315,6 +1315,398 @@ body.map-active #fabTop {
   border-style: dashed;
 }
 
+
+/* === v13: Decision Flow Stepper Card (replaces ugly wall-of-text type-tip) === */
+.dflow-card {
+  margin: 10px 14px 12px;
+  border-radius: 14px;
+  background: var(--surface, var(--bg));
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.drawer-body .dflow-card {
+  margin: 0 0 14px;
+}
+.dflow-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  background: linear-gradient(90deg, rgba(var(--main-rgb, 79, 70, 229), 0.10), transparent);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+}
+.dflow-card.collapsed .dflow-head { border-bottom: none; }
+.dflow-card.collapsed .dflow-steps { display: none; }
+.dflow-head-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--tone, var(--main));
+}
+.dflow-count {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(var(--main-rgb, 79, 70, 229), 0.14);
+  color: var(--tone, var(--main));
+}
+.dflow-toggle {
+  font-size: 11px;
+  color: var(--sub);
+  font-weight: 600;
+}
+.dflow-steps {
+  padding: 10px 12px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+}
+.dflow-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  position: relative;
+}
+.dflow-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 22px;
+  bottom: -9px;
+  width: 1.5px;
+  background: linear-gradient(180deg, rgba(var(--main-rgb, 79, 70, 229), 0.45), rgba(var(--main-rgb, 79, 70, 229), 0.12));
+}
+.dflow-num {
+  flex-shrink: 0;
+  width: 21px;
+  height: 21px;
+  border-radius: 7px;
+  background: var(--tone, var(--main));
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+  box-shadow: 0 2px 6px rgba(var(--main-rgb, 79, 70, 229), 0.28);
+}
+.dflow-text {
+  font-size: 12.8px;
+  line-height: 1.55;
+  color: var(--ink);
+  word-break: break-word;
+}
+.dflow-text sup, .pcard-brief sup {
+  font-size: 0.74em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+  top: -0.42em;
+  font-weight: 600;
+}
+.chapter-card.collapsed .dflow-card { display: none; }
+
+/* === v13: Overhauled Dual-Mode Mindmap (XMind Logic Tree + GPU Pan/Zoom Radial) === */
+.map-shell {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--header-h));
+  height: calc(100dvh - var(--header-h));
+  touch-action: none;
+}
+@media (max-width: 839px) {
+  .map-shell {
+    height: calc(100dvh - var(--header-h) - var(--tabbar-h, 58px));
+  }
+}
+.map-quick-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+  z-index: 20;
+}
+.map-quick-bar::-webkit-scrollbar { display: none; }
+.mq-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s ease;
+}
+.mq-pill .mq-cnt {
+  font-size: 10.5px;
+  color: var(--sub);
+  font-weight: 700;
+}
+.mq-pill.active {
+  background: var(--main);
+  color: #fff;
+  border-color: transparent;
+}
+.mq-pill.active .mq-cnt { color: rgba(255,255,255,.88); }
+
+/* Radial GPU Canvas Mode */
+.map-shell.mode-radial .map-viewport {
+  flex: 1;
+  overflow: hidden;
+  touch-action: none;
+  position: relative;
+}
+.map-shell.mode-radial .map-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 60px;
+  min-width: auto;
+  transform-origin: 0 0;
+  will-change: transform;
+  transition: none;
+}
+.map-shell.mode-radial .map-stage.smooth-cam {
+  transition: transform .24s cubic-bezier(.22,1,.36,1);
+}
+
+/* Mobile-First Clean Logic Tree Mode (100% readable, zero tiny ant-text!) */
+.map-shell.mode-tree {
+  cursor: default;
+  touch-action: pan-y;
+}
+.map-shell.mode-tree .map-viewport {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 12px 92px;
+}
+.map-shell.mode-tree .map-stage {
+  position: static;
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+  transform: none !important;
+}
+.vtree-root-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 15px;
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--main), var(--second));
+  box-shadow: 0 8px 22px rgba(var(--main-rgb, 79, 70, 229), 0.26);
+  margin-bottom: 12px;
+}
+.vtree-root-card b { font-size: 16px; display: block; }
+.vtree-root-card small { font-size: 11.5px; opacity: .88; }
+.vtree-branch {
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(15,23,42,.04);
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.vtree-branch.focused {
+  border-color: var(--main);
+  box-shadow: 0 0 0 2px rgba(var(--main-rgb, 79, 70, 229), 0.22);
+}
+.vtree-chap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 13px;
+  cursor: pointer;
+  user-select: none;
+  border-left: 4px solid var(--bcolor, var(--main));
+}
+.vtree-chap-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.vtree-chap-idx {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--bcolor, var(--main));
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.vtree-chap-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.35;
+}
+.vtree-chap-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.vtree-prog-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface, var(--bg));
+  color: var(--sub);
+  border: 1px solid var(--border);
+}
+.vtree-prog-pill.done {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #bbf7d0;
+}
+.vtree-chev {
+  font-size: 12px;
+  color: var(--sub);
+  transition: transform .18s ease;
+}
+.vtree-branch.open .vtree-chev { transform: rotate(90deg); }
+.vtree-children {
+  display: none;
+  padding: 4px 12px 12px 24px;
+  border-top: 1px dashed var(--border);
+  background: var(--bg);
+}
+.vtree-branch.open .vtree-children { display: block; }
+.vtree-sec-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--sub);
+  margin: 8px 0 5px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.vtree-leaf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+  padding-left: 12px;
+  border-left: 2px solid rgba(var(--main-rgb, 79, 70, 229), 0.25);
+}
+.vtree-leaf {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: transform .12s ease, border-color .15s ease;
+}
+.vtree-leaf::before {
+  content: "";
+  position: absolute;
+  left: -13px;
+  top: 50%;
+  width: 11px;
+  height: 2px;
+  background: rgba(var(--main-rgb, 79, 70, 229), 0.3);
+}
+.vtree-leaf:active { transform: scale(0.985); }
+.vtree-leaf.mastered {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: rgba(34, 197, 94, 0.06);
+}
+.vtree-leaf.reviewing {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.06);
+}
+.vtree-leaf.hit {
+  border-color: var(--main);
+  box-shadow: 0 0 0 2px rgba(var(--main-rgb, 79, 70, 229), 0.22);
+}
+.vtree-leaf-main { min-width: 0; flex: 1; }
+.vtree-leaf-title {
+  font-size: 13.2px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.35;
+}
+.vtree-leaf-brief {
+  font-size: 11.8px;
+  color: var(--sub);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vtree-leaf-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.vtree-st-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--sub);
+  background: var(--bg);
+}
+.vtree-leaf.mastered .vtree-st-dot { background: #16a34a; border-color: #16a34a; color: #fff; }
+.vtree-leaf.reviewing .vtree-st-dot { background: #f59e0b; border-color: #f59e0b; color: #fff; }
+
+.map-controls {
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  right: 12px;
+  flex-wrap: nowrap;
+  max-width: calc(100% - 24px);
+  overflow-x: auto;
+}
+.map-shell.mode-tree .radial-only-btn { display: none; }
+.map-hint {
+  display: none;
+}
+@media (min-width: 840px) {
+  .map-shell.mode-radial .map-hint { display: block; }
+}
+
 </style>
 </head>
 <body data-subject="math" data-theme="light">
@@ -1413,19 +1805,21 @@ setTimeout(function(){
 
   <!-- Interactive Mindmap Section -->
   <div id="mapSection" class="map-shell hidden">
+    <div class="map-quick-bar" id="mapQuickBar" aria-label="导图章节快速定位"></div>
     <div class="map-viewport" id="mapViewport">
       <div class="map-stage" id="mapStage">
         <div id="tree" class="radial-shell"></div>
       </div>
     </div>
-    <div class="map-hint">点章节展开/折叠 · 点「⊞ 适配屏幕」自动对齐 · 拖拽或双指缩放</div>
+    <div class="map-hint">滚轮缩放 · 拖拽平移 · 双击画布自动适配 · 点章节快速聚焦</div>
     <div class="map-controls">
-      <button id="mapToggleAll" title="展开/折叠全部分支">展开/折叠</button>
-      <button id="fitScreen" title="一键适配屏幕" style="color:var(--main);font-weight:800">⊞ 适配屏幕</button>
-      <button id="zoomOut" title="缩小">－</button>
-      <button id="zoomReset" title="重置缩放">100%</button>
-      <button id="zoomIn" title="放大">＋</button>
-      <button id="homeCenter" title="回到中心">◎ 居中</button>
+      <button id="mapLayoutToggle" title="切换清晰树状 / 全景放射导图" style="color:var(--main);font-weight:800">⇄ 全景图</button>
+      <button id="mapToggleAll" title="展开/折叠全部分支">展开/收起</button>
+      <button id="fitScreen" class="radial-only-btn" title="一键适配屏幕">⊞ 适配</button>
+      <button id="zoomOut" class="radial-only-btn" title="缩小">－</button>
+      <button id="zoomReset" class="radial-only-btn" title="重置缩放">100%</button>
+      <button id="zoomIn" class="radial-only-btn" title="放大">＋</button>
+      <button id="homeCenter" class="radial-only-btn" title="回到中心">◎</button>
     </div>
   </div>
 
@@ -3672,6 +4066,9 @@ let searchKw = '';
 let selectedPath = null;
 let editorAction = null;
 let zoom = window.innerWidth < 840 ? 0.66 : 0.82;
+let mapPanX = 0, mapPanY = 0;
+let mapLayout = window.innerWidth < 840 ? 'tree' : 'radial'; // 'tree' (mobile-first readable) | 'radial' (GPU panoramic)
+let mapFocusedChap = -1;
 let collapsedChapters = {};
 let collapsedBranches = {};
 let confirmCallback = null;
@@ -3846,6 +4243,47 @@ function toast(msg) {
   el.classList.add('show');
   clearTimeout(toast._t);
   toast._t = setTimeout(() => el.classList.remove('show'), 1750);
+}
+
+
+/* === v13: Clean Inline Math Superscripts & Step-by-Step Decision Flow Card === */
+function formatInlineMathLite(escapedHtml) {
+  if (!escapedHtml) return '';
+  // Split by HTML tags so we only format text outside tags
+  return String(escapedHtml).split(/(<[^>]+>)/g).map((seg, i) => {
+    if (i % 2 === 1) return seg;
+    return seg
+      .replace(/\^\{([^}]+)\}/g, '<sup>$1</sup>')
+      .replace(/\^\(([^)]+)\)/g, '<sup>$1</sup>')
+      .replace(/([a-zA-Z0-9)])\^(∞|ax|[a-zA-Z0-9])/g, '$1<sup>$2</sup>');
+  }).join('');
+}
+
+function renderDecisionFlowCard(rawTip, headingText = '考场解题决策流') {
+  if (!rawTip) return '';
+  const cleaned = String(rawTip)
+    .replace(/^考场决策[：:]\s*/, '')
+    .replace(/^考场压轴策略[：:]\s*/, '')
+    .replace(/。$/, '')
+    .trim();
+  // Split by → (arrow) or ； (Chinese semicolon) into crisp visual steps
+  let steps = cleaned.split(/\s*→\s*/).filter(Boolean);
+  if (steps.length <= 1) {
+    steps = cleaned.split(/\s*；\s*/).filter(Boolean);
+  }
+  const stepsHtml = steps.map((st, idx) => {
+    const num = String(idx + 1).padStart(2, '0');
+    return `<div class="dflow-step"><span class="dflow-num">${num}</span><div class="dflow-text">${formatInlineMathLite(esc(st))}</div></div>`;
+  }).join('');
+  return `
+    <div class="dflow-card">
+      <div class="dflow-head" data-dflow-toggle="1">
+        <div class="dflow-head-left"><span>🧭 ${esc(headingText)}</span><span class="dflow-count">${steps.length} 步</span></div>
+        <span class="dflow-toggle">收起 ▴</span>
+      </div>
+      <div class="dflow-steps">${stepsHtml}</div>
+    </div>
+  `;
 }
 
 function esc(s) {
@@ -4681,7 +5119,7 @@ function renderListView() {
     let bodyHtml = '';
 
     if (ch.tip) {
-      bodyHtml += `<div class="type-tip"><b>⚡ 解题路径：</b>${esc(ch.tip)}</div>`;
+      bodyHtml += renderDecisionFlowCard(ch.tip, '考场解题步骤');
     }
 
     if (hasSubsections) {
@@ -5055,7 +5493,7 @@ function renderPointCard(pt, pPath, dupMap = {}, isSub = false) {
       </div>
       ${(reciteMode && !isRevealed)
         ? '<div class="pcard-brief-mask">🔒 点击原地揭晓口诀与答案</div>'
-        : `<div class="pcard-brief">${hl(x.brief || '点击查看详细考纲与典型例题')}</div>`}
+        : `<div class="pcard-brief">${formatInlineMathLite(hl(x.brief || '点击查看详细考纲与典型例题'))}</div>`}
       ${isRevealed ? `
         <div class="recite-judge-bar">
           <button class="rj-btn ok" data-rj-path="${pPath}" data-rj-act="ok">✓ 记得</button>
@@ -5255,10 +5693,179 @@ function isBranchCollapsed(path, level) {
   return false;
 }
 
-function renderMapView() {
+const VTREE_COLORS = ['#4f46e5', '#0284c7', '#059669', '#d97706', '#dc2626', '#7c3aed', '#0891b2', '#db2777'];
+
+function collectChapterStatsForMap(ch, cPath) {
+  let total = 0, mastered = 0;
+  const seen = new Set();
+  (function walk(nd, pp) {
+    if (isPointNode(nd)) {
+      const k = nodeKey(nd, pp);
+      if (!seen.has(k)) {
+        seen.add(k);
+        total++;
+        if (getMastery(nd, pp) === 'mastered') mastered++;
+      }
+    }
+    (nd.children || []).forEach((cc, ii) => walk(cc, pp + '.' + ii));
+  })(ch, cPath);
+  return { total, mastered };
+}
+
+function renderMapQuickBar(kids) {
+  const bar = $('#mapQuickBar');
+  if (!bar) return;
+  bar.innerHTML = kids.map((ch, i) => {
+    const st = collectChapterStatsForMap(ch, '0.' + i);
+    const shortName = ch.title.replace(/（.*?）/g, '').replace(/^[一二三四五六七八九十]+、/, '').slice(0, 8);
+    const isAct = mapFocusedChap === i || (mapFocusedChap === -1 && !isBranchCollapsed('0.' + i, 1));
+    return `<button class="mq-pill ${isAct ? 'active' : ''}" data-mq-idx="${i}"><span>${esc(shortName)}</span><span class="mq-cnt">${st.mastered}/${st.total}</span></button>`;
+  }).join('');
+  $$('#mapQuickBar [data-mq-idx]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.mqIdx);
+      mapFocusedChap = idx;
+      // Accordion focus: open target chapter, collapse others for zero clutter!
+      kids.forEach((_, j) => {
+        collapsedBranches[`${subject}-${mode}-0.${j}`] = (j !== idx);
+      });
+      renderMapView(true);
+      if (mapLayout === 'tree') {
+        requestAnimationFrame(() => {
+          const el = document.querySelector(`.vtree-branch[data-chap-idx="${idx}"]`);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      } else {
+        requestAnimationFrame(() => focusRadialNode('0.' + idx));
+      }
+    });
+  });
+}
+
+function renderVerticalLogicTree(root, kids) {
+  const subStats = getSubjectStats(subject);
+  const branchesHtml = kids.map((ch, ci) => {
+    const cPath = '0.' + ci;
+    const bKey = `${subject}-${mode}-${cPath}`;
+    // Default: open chapter 0 on first entry so screen is immediately rich & useful
+    if (collapsedBranches[bKey] === undefined) collapsedBranches[bKey] = (ci !== 0);
+    const isOpen = searchKw || filterMode !== 'all' ? true : !collapsedBranches[bKey];
+    const st = collectChapterStatsForMap(ch, cPath);
+    const color = VTREE_COLORS[ci % VTREE_COLORS.length];
+
+    // Collect sections/leaves inside chapter
+    let innerHtml = '';
+    const chKids = ch.children || [];
+    const hasSubSections = chKids.some(c => !isPointNode(c));
+    const renderLeaf = (pt, pPath) => {
+      const x = info(pt);
+      const pst = getMastery(pt, pPath);
+      const isHit = (searchKw || filterMode !== 'all') && matchesFilterAndSearch(pt, pPath);
+      if ((searchKw || filterMode !== 'all') && !isHit) return '';
+      const dotTxt = pst === 'mastered' ? '✓' : (pst === 'reviewing' ? '◐' : '');
+      return `
+        <div class="vtree-leaf ${pst} ${isHit ? 'hit' : ''}" data-vleaf="${pPath}">
+          <div class="vtree-leaf-main">
+            <div class="vtree-leaf-title">${esc(x.title)}</div>
+            <div class="vtree-leaf-brief">${formatInlineMathLite(esc(x.brief || ''))}</div>
+          </div>
+          <div class="vtree-leaf-right">
+            ${freqBadge(x.freq)}
+            <span class="vtree-st-dot" data-vst="${pPath}" title="点击快速切换掌握状态">${dotTxt}</span>
+          </div>
+        </div>
+      `;
+    };
+
+    if (hasSubSections) {
+      chKids.forEach((sec, si) => {
+        const sPath = `${cPath}.${si}`;
+        const leaves = (sec.children || []).map((pt, pi) => renderLeaf(pt, `${sPath}.${pi}`)).filter(Boolean);
+        if (leaves.length) {
+          innerHtml += `<div class="vtree-sec-label">▸ ${esc(sec.title)}</div><div class="vtree-leaf-list">${leaves.join('')}</div>`;
+        }
+      });
+    } else {
+      const leaves = chKids.map((pt, pi) => renderLeaf(pt, `${cPath}.${pi}`)).filter(Boolean);
+      if (leaves.length) {
+        innerHtml += `<div class="vtree-leaf-list" style="margin-top:6px">${leaves.join('')}</div>`;
+      }
+    }
+
+    if ((searchKw || filterMode !== 'all') && !innerHtml) return '';
+
+    return `
+      <div class="vtree-branch ${isOpen ? 'open' : ''} ${mapFocusedChap === ci ? 'focused' : ''}" data-chap-idx="${ci}" style="--bcolor:${color}">
+        <div class="vtree-chap-head" data-vchap-toggle="${bKey}">
+          <div class="vtree-chap-left">
+            <span class="vtree-chap-idx">${ci + 1}</span>
+            <span class="vtree-chap-title">${esc(ch.title)}</span>
+          </div>
+          <div class="vtree-chap-meta">
+            <span class="vtree-prog-pill ${st.total > 0 && st.mastered >= st.total ? 'done' : ''}">${st.mastered}/${st.total}</span>
+            <span class="vtree-chev">▶</span>
+          </div>
+        </div>
+        <div class="vtree-children">${innerHtml || '<div style="font-size:12px;color:var(--sub);padding:6px 0">本章暂无考点</div>'}</div>
+      </div>
+    `;
+  }).filter(Boolean).join('');
+
+  $('#tree').className = 'vtree-shell';
+  $('#tree').innerHTML = `
+    <div class="vtree-root-card">
+      <div>
+        <b>${esc(root.title)}</b>
+        <small>${mode === 'chapter' ? '清晰逻辑树导图' : '题型反查树导图'} · 已掌握 ${subStats.mastered}/${subStats.total}（${subStats.pct}%）</small>
+      </div>
+      <span style="font-size:11.5px;background:rgba(255,255,255,.2);padding:4px 10px;border-radius:999px;font-weight:700">点考点看详情</span>
+    </div>
+    ${branchesHtml || '<div style="text-align:center;padding:36px 16px;color:var(--sub);font-size:13.5px">当前筛选/搜索下没有匹配考点</div>'}
+  `;
+
+  $$('[data-vchap-toggle]').forEach(hd => {
+    hd.addEventListener('click', () => {
+      const k = hd.dataset.vchapToggle;
+      const br = hd.closest('.vtree-branch');
+      const nowOpen = !br.classList.contains('open');
+      collapsedBranches[k] = !nowOpen;
+      br.classList.toggle('open', nowOpen);
+    });
+  });
+  $$('[data-vleaf]').forEach(el => {
+    el.addEventListener('click', e => {
+      const stDot = e.target.closest('[data-vst]');
+      if (stDot) {
+        e.stopPropagation();
+        const p = stDot.dataset.vst;
+        const n = getNode(p);
+        if (n) { cycleMastery(n, p); renderMapView(true); }
+        return;
+      }
+      openDrawer(el.dataset.vleaf);
+    });
+  });
+}
+
+function renderMapView(preserveCamera = false) {
   const root = currentRoot();
   const kids = root.children || [];
-  // Strict sequential order (fix #32): first half on left (1..3), second half on right (4..6)
+  const shell = $('#mapSection');
+  if (shell) {
+    shell.classList.toggle('mode-tree', mapLayout === 'tree');
+    shell.classList.toggle('mode-radial', mapLayout === 'radial');
+  }
+  const ltBtn = $('#mapLayoutToggle');
+  if (ltBtn) ltBtn.textContent = mapLayout === 'tree' ? '⇄ 全景图' : '⇄ 清晰树';
+
+  renderMapQuickBar(kids);
+
+  if (mapLayout === 'tree') {
+    renderVerticalLogicTree(root, kids);
+    return;
+  }
+
+  // Radial panoramic mode (GPU translate3d + scale camera)
   const mid = Math.ceil(kids.length / 2);
   const leftItems = kids.slice(0, mid).map((c, idx) => ({ c, i: idx }));
   const rightItems = kids.slice(mid).map((c, idx) => ({ c, i: mid + idx }));
@@ -5266,12 +5873,13 @@ function renderMapView() {
   const leftHtml = leftItems.map(({ c, i }) => mapNodeHTML(c, 1, '0.' + i)).join('');
   const rightHtml = rightItems.map(({ c, i }) => mapNodeHTML(c, 1, '0.' + i)).join('');
 
+  $('#tree').className = 'radial-shell';
   $('#tree').innerHTML = `
     <div class="radial-side left-side"><ul class="tree radial-tree mirror-tree">${leftHtml}</ul></div>
     <div class="central-root">
       <small>${mode === 'chapter' ? '章节全景图' : '题型反查树'}</small>
       <b>${esc(root.title)}</b>
-      <span>${window.innerWidth < 840 ? '点章节展开 · 点考点看详情' : '点击任意考点看详情'}</span>
+      <span>滚轮缩放 · 拖拽平移</span>
     </div>
     <div class="radial-side right-side"><ul class="tree radial-tree">${rightHtml}</ul></div>
   `;
@@ -5281,33 +5889,34 @@ function renderMapView() {
       if (e.target.closest('.branch-toggle')) return;
       const p = el.dataset.node;
       const n = getNode(p);
-      // Tapping a branch node on mobile expands/collapses it directly
       if (n && !isPointNode(n) && (n.children || []).length) {
-        const lvl = p.split('.').length - 1;
         const bKey = `${subject}-${mode}-${p}`;
-        collapsedBranches[bKey] = !isBranchCollapsed(p, lvl);
-        renderMapView();
+        collapsedBranches[bKey] = !isBranchCollapsed(p, Number(el.dataset.lvl || 1));
+        renderMapView(true);
         return;
       }
       openDrawer(p);
     });
   });
+
   $$('#tree .branch-toggle').forEach(btn => {
     btn.addEventListener('click', e => {
       e.stopPropagation();
       const p = btn.dataset.bpath;
-      const lvl = p.split('.').length - 1;
+      const lvl = Number(btn.dataset.blvl || 1);
       const bKey = `${subject}-${mode}-${p}`;
       collapsedBranches[bKey] = !isBranchCollapsed(p, lvl);
-      renderMapView();
+      renderMapView(true);
     });
   });
 
   if (searchKw) {
-    applyZoom();
+    applyZoom(false);
     requestAnimationFrame(scrollToFirstHit);
+  } else if (!preserveCamera) {
+    requestAnimationFrame(() => fitMapToScreen(false));
   } else {
-    requestAnimationFrame(fitMapToScreen);
+    applyZoom(false);
   }
 }
 
@@ -5320,141 +5929,191 @@ function mapNodeHTML(n, level, path) {
   const isCollapsed = !point && hasKids && isBranchCollapsed(path, level);
   const st = point ? getMastery(n, path) : 'todo';
   const hit = point && (searchKw || filterMode !== 'all') && matchesFilterAndSearch(n, path);
-  const dimmed = point && (searchKw || filterMode !== 'all') && !hit;
-  const pointChildren = hasKids && kids.every(c => isPointNode(c));
-
-  const toggleBtn = !point && hasKids
-    ? `<button class="branch-toggle" data-bpath="${path}" title="${isCollapsed ? '展开' : '折叠'}">${isCollapsed ? '▶' : '▼'}</button>`
-    : '';
-
-  const f = point ? (Number(x.freq) || 2) : 0;
-  const starHtml = point
-    ? `<span class="map-freq-star f${f}">${f >= 3 ? '★★★' : (f === 2 ? '★★' : '★')}</span>`
-    : '';
-  const stBadge = point
-    ? `<span class="map-st-badge ${st}">${st === 'mastered' ? '✓' : (st === 'reviewing' ? '◐' : '○')}</span>`
-    : '';
-
-  const briefRow = point
-    ? `<div class="node-brief">
-         <span>${hl(x.brief || '')}</span>
-         <span class="node-mini-badges">
-           ${x.note ? '<span title="有笔记">📝</span>' : ''}
-           <span class="mini-dot ${st}" title="${statusLabel(st)}"></span>
-         </span>
-       </div>`
-    : '';
+  const dim = point && (searchKw || filterMode !== 'all') && !hit;
+  const sel = selectedPath === path;
+  const freqNum = point ? Number(x.freq || 2) : 0;
+  const chapStat = level === 1 ? collectChapterStatsForMap(n, path) : null;
+  const miniMeta = point
+    ? `<span class="node-mini-meta">${freqNum === 3 ? '<em class="nm-hi">★★★</em>' : (freqNum === 2 ? '★★' : '★')}${st === 'mastered' ? '<em class="nm-ok">✓</em>' : (st === 'reviewing' ? '<em class="nm-rev">◐</em>' : '')}</span>`
+    : (chapStat ? `<span class="node-mini-meta">${chapStat.mastered}/${chapStat.total}</span>` : '');
 
   return `
-    <li data-path="${path}" class="tone${tone}" style="${dimmed ? 'opacity:.24' : ''}">
-      <div class="node ${point ? 'point' : 'branch'} ${st} ${hit ? 'hit' : ''} ${selectedPath === path ? 'selected' : ''}" data-node="${path}">
-        <div class="nlabel">
-          <span>${stBadge}${hl(x.title)}${starHtml}</span>
-          ${toggleBtn}
-        </div>
-        ${briefRow}
+    <li>
+      <div class="node ${point ? 'point' : ('lvl' + level)} ${st} ${hit ? 'hit' : ''} ${dim ? 'dim' : ''} ${sel ? 'selected' : ''}" data-node="${path}" data-tone="${tone}" data-lvl="${level}">
+        <span class="node-title">${esc(x.title)}</span>
+        ${miniMeta}
+        ${(!point && hasKids) ? `<button class="branch-toggle" data-bpath="${path}" data-blvl="${level}" title="${isCollapsed ? '展开' : '折叠'}">${isCollapsed ? '+' + kids.length : '−'}</button>` : ''}
       </div>
-      ${hasKids && !isCollapsed ? `<ul class="${pointChildren ? 'point-grid' : ''}">${kids.map((c, i) => mapNodeHTML(c, level + 1, path + '.' + i)).join('')}</ul>` : ''}
+      ${(!isCollapsed && hasKids) ? `<ul>${kids.map((c, i) => mapNodeHTML(c, level + 1, `${path}.${i}`)).join('')}</ul>` : ''}
     </li>
   `;
 }
 
-function applyZoom() {
-  $('#mapStage').style.transform = `scale(${zoom})`;
-  $('#zoomReset').textContent = Math.round(zoom * 100) + '%';
+function applyZoom(smooth = false) {
+  const stage = $('#mapStage');
+  if (!stage) return;
+  if (mapLayout === 'tree') return;
+  stage.classList.toggle('smooth-cam', !!smooth);
+  stage.style.transform = `translate3d(${mapPanX}px, ${mapPanY}px, 0) scale(${zoom})`;
+  if ($('#zoomReset')) $('#zoomReset').textContent = Math.round(zoom * 100) + '%';
 }
 
-function fitMapToScreen() {
+function fitMapToScreen(smooth = true) {
+  if (mapLayout === 'tree') {
+    const vp = $('#mapViewport');
+    if (vp) vp.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
   const vp = $('#mapViewport');
   const stage = $('#mapStage');
-  const tree = $('#tree');
-  if (!vp || !stage || !tree) return;
-  // Temporarily measure unscaled size
-  const prevT = stage.style.transform;
-  stage.style.transform = 'scale(1)';
-  const tw = tree.scrollWidth || 800;
-  const th = tree.scrollHeight || 500;
-  stage.style.transform = prevT;
-
-  const vw = Math.max(280, vp.clientWidth - 28);
-  const vh = Math.max(240, vp.clientHeight - 54);
-  const scaleX = vw / tw;
-  const scaleY = vh / th;
-  zoom = Math.max(0.42, Math.min(1.0, +Math.min(scaleX, scaleY).toFixed(2)));
-  applyZoom();
-  requestAnimationFrame(centerMap);
+  if (!vp || !stage) return;
+  const tw = stage.scrollWidth || 900;
+  const th = stage.scrollHeight || 540;
+  const vw = Math.max(300, vp.clientWidth);
+  const vh = Math.max(260, vp.clientHeight);
+  const scaleX = (vw - 24) / tw;
+  const scaleY = (vh - 24) / th;
+  zoom = Math.max(0.35, Math.min(1.05, +Math.min(scaleX, scaleY).toFixed(2)));
+  mapPanX = Math.round((vw - tw * zoom) / 2);
+  mapPanY = Math.round((vh - th * zoom) / 2);
+  applyZoom(smooth);
 }
 
-function centerMap() {
+function centerMap(smooth = true) {
+  if (mapLayout === 'tree') {
+    const vp = $('#mapViewport');
+    if (vp) vp.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
   const vp = $('#mapViewport');
   const root = document.querySelector('.central-root');
   if (!vp || !root) return;
   const vRect = vp.getBoundingClientRect();
   const rRect = root.getBoundingClientRect();
-  vp.scrollLeft += (rRect.left + rRect.width / 2) - (vRect.left + vRect.width / 2);
-  vp.scrollTop += (rRect.top + rRect.height / 2) - (vRect.top + vRect.height / 2);
+  mapPanX += Math.round((vRect.left + vRect.width / 2) - (rRect.left + rRect.width / 2));
+  mapPanY += Math.round((vRect.top + vRect.height / 2) - (rRect.top + rRect.height / 2));
+  applyZoom(smooth);
+}
+
+function focusRadialNode(path) {
+  const vp = $('#mapViewport');
+  const el = document.querySelector(`#tree .node[data-node="${path}"]`);
+  if (!vp || !el) return;
+  const vRect = vp.getBoundingClientRect();
+  const eRect = el.getBoundingClientRect();
+  mapPanX += Math.round((vRect.left + vRect.width / 2) - (eRect.left + eRect.width / 2));
+  mapPanY += Math.round((vRect.top + vRect.height / 2) - (eRect.top + eRect.height / 2));
+  applyZoom(true);
 }
 
 function scrollToFirstHit() {
+  if (mapLayout === 'tree') {
+    const hit = document.querySelector('#tree .vtree-leaf.hit');
+    if (hit) hit.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
   const firstHit = document.querySelector('#tree .node.hit');
-  const vp = $('#mapViewport');
-  if (!firstHit || !vp) return;
-  const vRect = vp.getBoundingClientRect();
-  const nRect = firstHit.getBoundingClientRect();
-  vp.scrollBy({
-    left: (nRect.left + nRect.width / 2) - (vRect.left + vRect.width / 2),
-    top: (nRect.top + nRect.height / 2) - (vRect.top + vRect.height / 2),
-    behavior: 'smooth'
-  });
+  if (firstHit) focusRadialNode(firstHit.dataset.node);
 }
 
-/* Mindmap Pan + Ctrl/Cmd Wheel Zoom + 2-Finger Touch Pinch Zoom */
+/* Mindmap GPU Camera: 1-Finger Drag + Direct Cursor Wheel Zoom + 2-Finger Pinch + Double-Tap Fit */
 (function initMapInteractions() {
   const shell = $('#mapSection');
   const vp = $('#mapViewport');
-  let down = false, startX = 0, startY = 0, sLeft = 0, sTop = 0;
-  let pinchDist = 0, pinchStartZoom = 0.8;
+  let down = false, startX = 0, startY = 0, startPanX = 0, startPanY = 0;
+  let pinchDist = 0, pinchStartZoom = 0.8, pinchMidX = 0, pinchMidY = 0, pinchStartPanX = 0, pinchStartPanY = 0;
+  let touchDragging = false, lastTapTime = 0;
 
-  shell.addEventListener('mousedown', e => {
-    if (e.target.closest('.node,.map-controls')) return;
+  vp.addEventListener('mousedown', e => {
+    if (mapLayout !== 'radial') return;
+    if (e.target.closest('.node,.map-controls,.map-quick-bar')) return;
     down = true;
     shell.classList.add('dragging');
     startX = e.clientX; startY = e.clientY;
-    sLeft = vp.scrollLeft; sTop = vp.scrollTop;
+    startPanX = mapPanX; startPanY = mapPanY;
   });
   window.addEventListener('mousemove', e => {
     if (!down) return;
-    vp.scrollLeft = sLeft - (e.clientX - startX);
-    vp.scrollTop = sTop - (e.clientY - startY);
+    mapPanX = startPanX + (e.clientX - startX);
+    mapPanY = startPanY + (e.clientY - startY);
+    applyZoom(false);
   });
   window.addEventListener('mouseup', () => {
     down = false;
     shell.classList.remove('dragging');
   });
 
-  shell.addEventListener('wheel', e => {
-    if (!e.ctrlKey && !e.metaKey) return;
+  vp.addEventListener('dblclick', e => {
+    if (mapLayout !== 'radial') return;
+    if (e.target.closest('.node')) return;
+    fitMapToScreen(true);
+  });
+
+  // Direct wheel zoom toward mouse cursor (no Ctrl key needed!)
+  vp.addEventListener('wheel', e => {
+    if (mapLayout !== 'radial') return;
     e.preventDefault();
-    const delta = e.deltaY < 0 ? 0.08 : -0.08;
-    zoom = Math.min(1.4, Math.max(0.45, +(zoom + delta).toFixed(2)));
-    applyZoom();
+    const rect = vp.getBoundingClientRect();
+    const cx = e.clientX - rect.left;
+    const cy = e.clientY - rect.top;
+    const prevZoom = zoom;
+    const factor = e.deltaY < 0 ? 1.1 : 0.91;
+    zoom = Math.min(1.8, Math.max(0.32, +(zoom * factor).toFixed(2)));
+    const ratio = zoom / prevZoom;
+    mapPanX = cx - (cx - mapPanX) * ratio;
+    mapPanY = cy - (cy - mapPanY) * ratio;
+    applyZoom(false);
   }, { passive: false });
 
-  shell.addEventListener('touchstart', e => {
-    if (e.touches.length === 2) {
+  vp.addEventListener('touchstart', e => {
+    if (mapLayout !== 'radial') return;
+    if (e.touches.length === 1) {
+      if (e.target.closest('.node,.map-controls,.map-quick-bar')) return;
+      const now = Date.now();
+      if (now - lastTapTime < 280) {
+        fitMapToScreen(true);
+        lastTapTime = 0;
+        return;
+      }
+      lastTapTime = now;
+      touchDragging = true;
+      startX = e.touches[0].clientX; startY = e.touches[0].clientY;
+      startPanX = mapPanX; startPanY = mapPanY;
+    } else if (e.touches.length === 2) {
+      touchDragging = false;
+      const rect = vp.getBoundingClientRect();
       pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
       pinchStartZoom = zoom;
+      pinchMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+      pinchMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+      pinchStartPanX = mapPanX;
+      pinchStartPanY = mapPanY;
     }
   }, { passive: true });
-  shell.addEventListener('touchmove', e => {
-    if (e.touches.length === 2 && pinchDist > 0) {
+
+  vp.addEventListener('touchmove', e => {
+    if (mapLayout !== 'radial') return;
+    if (e.touches.length === 1 && touchDragging) {
+      e.preventDefault();
+      mapPanX = startPanX + (e.touches[0].clientX - startX);
+      mapPanY = startPanY + (e.touches[0].clientY - startY);
+      applyZoom(false);
+    } else if (e.touches.length === 2 && pinchDist > 0) {
       e.preventDefault();
       const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      zoom = Math.min(1.4, Math.max(0.42, +(pinchStartZoom * (d / pinchDist)).toFixed(2)));
-      applyZoom();
+      const nextZoom = Math.min(1.8, Math.max(0.32, +(pinchStartZoom * (d / pinchDist)).toFixed(2)));
+      const ratio = nextZoom / pinchStartZoom;
+      zoom = nextZoom;
+      mapPanX = pinchMidX - (pinchMidX - pinchStartPanX) * ratio;
+      mapPanY = pinchMidY - (pinchMidY - pinchStartPanY) * ratio;
+      applyZoom(false);
     }
   }, { passive: false });
-  shell.addEventListener('touchend', () => { pinchDist = 0; }, { passive: true });
+
+  vp.addEventListener('touchend', () => {
+    touchDragging = false;
+    pinchDist = 0;
+  }, { passive: true });
 })();
 
 /* Detail Drawer + Swipe Down to Close */
@@ -5561,7 +6220,7 @@ function renderDrawer(path) {
       </div>
     `;
   } else if (n.tip) {
-    html += `<div class="type-tip" style="margin:0 0 12px"><b>⚡ 考场解题路径：</b>${esc(n.tip)}</div>`;
+    html += renderDecisionFlowCard(n.tip, '考场解题步骤');
   }
 
   if (x.body) {
@@ -5946,23 +6605,42 @@ $('#drawerDeleteNode').addEventListener('click', () => {
   });
 });
 
+if ($('#mapLayoutToggle')) {
+  $('#mapLayoutToggle').addEventListener('click', () => {
+    mapLayout = mapLayout === 'tree' ? 'radial' : 'tree';
+    renderMapView(false);
+    toast(mapLayout === 'tree' ? '已切至「清晰树状导图」（100% 字号更易读）' : '已切至「自由缩放全景导图」');
+  });
+}
 $('#mapToggleAll').addEventListener('click', () => {
   const kids = currentRoot().children || [];
-  const anyOpen = kids.some((_, i) => !isBranchCollapsed('0.' + i, 1));
+  const anyOpen = kids.some((_, i) => !collapsedBranches[`${subject}-${mode}-0.${i}`]);
   kids.forEach((_, i) => { collapsedBranches[`${subject}-${mode}-0.${i}`] = anyOpen; });
-  renderMapView();
-  toast(anyOpen ? '已折叠全部分支并适配屏幕' : '已展开全部分支并适配屏幕');
+  mapFocusedChap = -1;
+  renderMapView(false);
+  toast(anyOpen ? '已收起全部章节' : '已展开全部章节');
 });
 if ($('#fitScreen')) {
   $('#fitScreen').addEventListener('click', () => {
-    fitMapToScreen();
+    fitMapToScreen(true);
     toast('已自动适配当前屏幕 ✓');
   });
 }
-$('#zoomIn').addEventListener('click', () => { zoom = Math.min(1.4, +(zoom + 0.1).toFixed(2)); applyZoom(); });
-$('#zoomOut').addEventListener('click', () => { zoom = Math.max(0.45, +(zoom - 0.1).toFixed(2)); applyZoom(); });
-$('#zoomReset').addEventListener('click', () => { zoom = window.innerWidth < 840 ? 0.66 : 0.82; applyZoom(); centerMap(); });
-$('#homeCenter').addEventListener('click', centerMap);
+function zoomAroundViewportCenter(factor) {
+  const vp = $('#mapViewport');
+  if (!vp) return;
+  const cx = vp.clientWidth / 2, cy = vp.clientHeight / 2;
+  const prev = zoom;
+  zoom = Math.min(1.8, Math.max(0.32, +(zoom * factor).toFixed(2)));
+  const r = zoom / prev;
+  mapPanX = cx - (cx - mapPanX) * r;
+  mapPanY = cy - (cy - mapPanY) * r;
+  applyZoom(true);
+}
+$('#zoomIn').addEventListener('click', () => zoomAroundViewportCenter(1.16));
+$('#zoomOut').addEventListener('click', () => zoomAroundViewportCenter(0.86));
+$('#zoomReset').addEventListener('click', () => fitMapToScreen(true));
+$('#homeCenter').addEventListener('click', () => centerMap(true));
 
 $('#blueprintBtn').addEventListener('click', openBlueprintModal);
 $('#bpClose').addEventListener('click', () => $('#blueprintModal').classList.remove('show'));
@@ -6988,6 +7666,16 @@ $('#resetBtn').addEventListener('click', () => {
 
 [$('#editorModal'), $('#confirmModal'), $('#blueprintModal')].forEach(m => {
   m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); });
+});
+
+document.addEventListener('click', e => {
+  const hd = e.target.closest('[data-dflow-toggle]');
+  if (!hd) return;
+  const card = hd.closest('.dflow-card');
+  if (!card) return;
+  const isCol = card.classList.toggle('collapsed');
+  const tg = hd.querySelector('.dflow-toggle');
+  if (tg) tg.textContent = isCol ? '展开 ▾' : '收起 ▴';
 });
 
 document.addEventListener('keydown', e => {
