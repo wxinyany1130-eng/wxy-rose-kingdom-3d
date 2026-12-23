@@ -2108,6 +2108,453 @@ body.map-active #fabTop {
 }
 [data-theme="dark"] .quick-arts-banner{background:rgba(244,63,94,.14);border-color:rgba(251,113,133,.38)}
 
+
+/* ============================================================================
+   v17: 护眼书卷极简视觉体系 (Calm Editorial Paper-Ink Redesign)
+   核心原则: 90% 暖白宣纸/墨夜中性底 + 8% 单一低饱和莫兰迪学科主色 + 2% 克制语义提示
+   彻底消除 6 色彩虹章节、高饱和霓虹渐变与多色胶囊冲突，实现久看不累的专注阅读体验
+   ============================================================================ */
+
+/* 1. Light Mode (暖白宣纸护眼模式) */
+:root {
+  --bg: #f6f5f0;
+  --card: #ffffff;
+  --surface: #efede7;
+  --soft: #eef2f8;
+  --soft-2: #f7f6f2;
+  --border: #e5e2da;
+  --line: #d4dce8;
+  --ink: #1f1e1c;
+  --ink-2: #4b4742;
+  --sub: #7d776e;
+  --main: #3b5998;
+  --main-dark: #2d467a;
+  --main-rgb: 59, 89, 152;
+  --second: #3b5998;
+  --ok: #2e7d5b;
+  --ok-bg: #edf6f1;
+  --warn: #9a6b26;
+  --warn-bg: #faf4e6;
+  --pit-bg: #faf0f0;
+  --pit-ink: #a33d3d;
+  --shadow: 0 1px 3px rgba(28, 25, 23, 0.04), 0 1px 2px rgba(28, 25, 23, 0.02);
+  --shadow-lg: 0 10px 28px rgba(28, 25, 23, 0.09);
+}
+
+/* Subject-specific single restrained Morandi accents (Light) */
+[data-subject="math"] {
+  --main: #3b5998;
+  --main-dark: #2d467a;
+  --main-rgb: 59, 89, 152;
+  --second: #3b5998;
+  --soft: #eef2f8;
+  --line: #cfd9ea;
+}
+[data-subject="english"] {
+  --main: #2f6f62;
+  --main-dark: #23574c;
+  --main-rgb: 47, 111, 98;
+  --second: #2f6f62;
+  --soft: #edf5f3;
+  --line: #c4ddd7;
+}
+[data-subject="chinese"] {
+  --main: #9a3b3b;
+  --main-dark: #7c2d2d;
+  --main-rgb: 154, 59, 59;
+  --second: #9a3b3b;
+  --soft: #f9efef;
+  --line: #e4c6c6;
+}
+
+/* 2. Dark Mode (护眼墨夜模式 — 低对比眩光、温润暖灰) */
+[data-theme="dark"] {
+  --bg: #131417;
+  --card: #1b1d22;
+  --surface: #23262d;
+  --soft: rgba(var(--main-rgb), 0.14);
+  --soft-2: #181a1f;
+  --border: #2b2e36;
+  --line: #363a45;
+  --ink: #eae8e3;
+  --ink-2: #c5c1b8;
+  --sub: #8f8b83;
+  --ok: #5fb08c;
+  --ok-bg: rgba(95, 176, 140, 0.13);
+  --warn: #d4a65a;
+  --warn-bg: rgba(212, 166, 90, 0.13);
+  --pit-bg: rgba(214, 130, 130, 0.13);
+  --pit-ink: #e09696;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+[data-theme="dark"][data-subject="math"] {
+  --main: #7b9ed9;
+  --main-dark: #6389c9;
+  --main-rgb: 123, 158, 217;
+  --second: #7b9ed9;
+}
+[data-theme="dark"][data-subject="english"] {
+  --main: #68b2a2;
+  --main-dark: #529d8d;
+  --main-rgb: 104, 178, 162;
+  --second: #68b2a2;
+}
+[data-theme="dark"][data-subject="chinese"] {
+  --main: #d68282;
+  --main-dark: #c46a6a;
+  --main-rgb: 214, 130, 130;
+  --second: #d68282;
+}
+
+/* 3. Eliminate 6-Color Rainbow .tone0–.tone5 Completely */
+.tone0, .tone1, .tone2, .tone3, .tone4, .tone5,
+[data-theme="dark"] .tone0, [data-theme="dark"] .tone1, [data-theme="dark"] .tone2,
+[data-theme="dark"] .tone3, [data-theme="dark"] .tone4, [data-theme="dark"] .tone5 {
+  --tone: var(--main) !important;
+  --tint: var(--surface) !important;
+}
+
+/* 4. Header, Brand Icon & Navigation — Quiet Matte Craft */
+body {
+  background: var(--bg) !important;
+  color: var(--ink) !important;
+  -webkit-font-smoothing: antialiased;
+}
+header {
+  background: rgba(246, 245, 240, 0.92) !important;
+  border-bottom: 1px solid var(--border) !important;
+  box-shadow: none !important;
+}
+[data-theme="dark"] header {
+  background: rgba(19, 20, 23, 0.92) !important;
+}
+.brand-icon {
+  background: var(--main) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+  font-weight: 700 !important;
+}
+[data-theme="dark"] .brand-icon {
+  background: rgba(var(--main-rgb), 0.22) !important;
+  color: var(--main) !important;
+  border: 1px solid rgba(var(--main-rgb), 0.35) !important;
+}
+.seg {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+}
+.seg button.on {
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.08) !important;
+}
+.icon-btn {
+  background: var(--card) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--ink-2) !important;
+  box-shadow: none !important;
+}
+.icon-btn:hover {
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+.icon-btn.primary {
+  background: var(--main) !important;
+  border-color: var(--main) !important;
+  color: #ffffff !important;
+}
+[data-theme="dark"] .icon-btn.primary {
+  color: #131417 !important;
+  font-weight: 700 !important;
+}
+
+/* 5. Jump Bar & Filter Chips — Calm Neutral Rhythm */
+.jump-bar {
+  background: var(--bg) !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+.jump-pill {
+  background: var(--card) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--ink-2) !important;
+  box-shadow: none !important;
+}
+.jump-pill.active {
+  background: var(--ink) !important;
+  border-color: var(--ink) !important;
+  color: var(--bg) !important;
+  box-shadow: none !important;
+}
+.chip {
+  background: var(--card) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--ink-2) !important;
+}
+.chip.on {
+  background: var(--soft) !important;
+  border-color: rgba(var(--main-rgb), 0.42) !important;
+  color: var(--main) !important;
+  font-weight: 700 !important;
+}
+
+/* 6. Meta Bar — Unified Low-Contrast Neutral Pills */
+.slim-meta-bar {
+  background: transparent !important;
+  border: none !important;
+  padding: 2px 0 6px !important;
+}
+.profile-chip-btn, .track-btn, .slim-cd-btn, .stage-pill-btn {
+  background: var(--card) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--ink-2) !important;
+  box-shadow: none !important;
+  font-weight: 600 !important;
+}
+.profile-chip-btn:hover, .track-btn:hover, .slim-cd-btn:hover, .stage-pill-btn:hover {
+  border-color: rgba(var(--main-rgb), 0.45) !important;
+  color: var(--main) !important;
+}
+
+/* 7. Slim Hero Mission Card — Replace Glaring Neon Gradient with Calm Matte Editorial Card */
+.slim-hero {
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--border) !important;
+  border-left: 3.5px solid var(--main) !important;
+  border-radius: 12px !important;
+  padding: 12px 14px !important;
+  box-shadow: var(--shadow) !important;
+}
+.slim-hero-title {
+  color: var(--ink) !important;
+  font-weight: 700 !important;
+  font-size: 13.5px !important;
+}
+.slim-hero-sub {
+  color: var(--sub) !important;
+  opacity: 1 !important;
+  font-size: 11.5px !important;
+  margin-top: 3px !important;
+}
+.slim-btn {
+  background: var(--surface) !important;
+  color: var(--ink-2) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: none !important;
+  font-weight: 600 !important;
+}
+.slim-btn.solid {
+  background: var(--main) !important;
+  color: #ffffff !important;
+  border-color: var(--main) !important;
+}
+[data-theme="dark"] .slim-btn.solid {
+  color: #131417 !important;
+  font-weight: 700 !important;
+}
+.resume-last-btn {
+  background: var(--surface) !important;
+  color: var(--main) !important;
+  border: 1px solid var(--border) !important;
+}
+
+/* 8. Chapter Cards & Point Cards — Crisp Book-Page Feel */
+.chapter-card {
+  background: var(--card) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 13px !important;
+  box-shadow: var(--shadow) !important;
+}
+.chapter-head {
+  background: var(--card) !important;
+  border-bottom: 1px solid var(--border) !important;
+  padding: 12px 14px !important;
+}
+.chapter-card.collapsed .chapter-head {
+  border-bottom: none !important;
+}
+.chapter-dot {
+  width: 7px !important;
+  height: 7px !important;
+  background: var(--main) !important;
+  opacity: 0.72 !important;
+  box-shadow: none !important;
+}
+.chapter-title {
+  color: var(--ink) !important;
+  font-weight: 700 !important;
+}
+.chapter-stat {
+  background: var(--surface) !important;
+  color: var(--sub) !important;
+  border: none !important;
+  font-weight: 600 !important;
+}
+.point-card {
+  background: var(--card) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 11px !important;
+  padding: 12px 13px !important;
+  box-shadow: none !important;
+  transition: border-color 0.16s ease, background 0.16s ease !important;
+}
+.point-card:hover {
+  border-color: rgba(var(--main-rgb), 0.42) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+.point-title {
+  color: var(--ink) !important;
+  font-weight: 700 !important;
+  line-height: 1.42 !important;
+}
+.point-brief {
+  color: var(--ink-2) !important;
+  line-height: 1.58 !important;
+}
+
+/* 9. Restrained Tags & Badges — No Screaming Neon Colors */
+.tag {
+  font-weight: 600 !important;
+  border: none !important;
+}
+.tag.freq3 {
+  background: var(--pit-bg) !important;
+  color: var(--pit-ink) !important;
+}
+.tag.freq2 {
+  background: var(--warn-bg) !important;
+  color: var(--warn) !important;
+}
+.tag.freq1, .tag.chap {
+  background: var(--surface) !important;
+  color: var(--sub) !important;
+}
+.tag.ok, .mastery-btn.mastered {
+  background: var(--ok-bg) !important;
+  color: var(--ok) !important;
+  border-color: transparent !important;
+}
+.mastery-btn.reviewing {
+  background: var(--warn-bg) !important;
+  color: var(--warn) !important;
+  border-color: transparent !important;
+}
+.mastery-btn.todo {
+  background: var(--surface) !important;
+  color: var(--sub) !important;
+  border-color: var(--border) !important;
+}
+.detail-link, .point-detail-link {
+  color: var(--main) !important;
+}
+
+/* 10. Decision Flow Card & Search Banners — Quiet Tinted Surfaces */
+.dflow-card, .type-tip, .search-banner, .cross-sub-banner, .round-plan-box {
+  background: var(--soft-2) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--ink-2) !important;
+  box-shadow: none !important;
+}
+.dflow-head {
+  background: transparent !important;
+  color: var(--ink) !important;
+}
+.dflow-num {
+  background: var(--soft) !important;
+  color: var(--main) !important;
+  border: 1px solid rgba(var(--main-rgb), 0.25) !important;
+}
+.dflow-step-txt {
+  color: var(--ink-2) !important;
+}
+
+/* 11. Mindmap — Calm Paper Dot-Grid & Matte Scholarly Root */
+.mindmap-wrap, .map-stage, .radial-canvas {
+  background-color: var(--bg) !important;
+  background-image: radial-gradient(rgba(28, 25, 23, 0.08) 1px, transparent 1px) !important;
+  background-size: 20px 20px !important;
+}
+[data-theme="dark"] .mindmap-wrap,
+[data-theme="dark"] .map-stage,
+[data-theme="dark"] .radial-canvas {
+  background-image: radial-gradient(rgba(234, 232, 227, 0.07) 1px, transparent 1px) !important;
+}
+.central-root {
+  background: var(--main) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 8px 22px rgba(28, 25, 23, 0.12) !important;
+}
+[data-theme="dark"] .central-root {
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  border: 1.5px solid var(--main) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38) !important;
+}
+.vtree-chap {
+  background: var(--card) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--shadow) !important;
+}
+.vtree-chap-idx {
+  background: var(--soft) !important;
+  color: var(--main) !important;
+}
+.vtree-chap-bar-fill, .prog-fill, .wbar-fill {
+  background: var(--main) !important;
+}
+
+/* 12. Stats Dashboard & Mobile Bottom Tabbar — Unified Minimalist Calm */
+.stats-hero, .stats-card {
+  background: var(--card) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--shadow) !important;
+}
+.stats-streak-box {
+  background: var(--soft-2) !important;
+  border: 1px solid var(--border) !important;
+}
+.stats-streak-box b {
+  color: var(--ink) !important;
+}
+.weak-row {
+  background: var(--soft-2) !important;
+  border: 1px solid var(--border) !important;
+}
+.mobile-tabbar {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-top: 1px solid var(--border) !important;
+  box-shadow: none !important;
+}
+[data-theme="dark"] .mobile-tabbar {
+  background: rgba(27, 29, 34, 0.94) !important;
+}
+.mtab {
+  color: var(--sub) !important;
+}
+.mtab.on {
+  color: var(--main) !important;
+  background: var(--soft) !important;
+}
+.prof-track-badge.math {
+  background: rgba(59, 89, 152, 0.12) !important;
+  color: #3b5998 !important;
+}
+.prof-track-badge.chinese {
+  background: rgba(154, 59, 59, 0.12) !important;
+  color: #9a3b3b !important;
+}
+[data-theme="dark"] .prof-track-badge.math {
+  background: rgba(123, 158, 217, 0.18) !important;
+  color: #7b9ed9 !important;
+}
+[data-theme="dark"] .prof-track-badge.chinese {
+  background: rgba(214, 130, 130, 0.18) !important;
+  color: #d68282 !important;
+}
+
 </style>
 </head>
 <body data-subject="math" data-theme="light">
@@ -5161,9 +5608,9 @@ const EXAM_TRACKS = [
   { id: 'edu', name: '教育 / 艺术类', exams: '大学语文 + 大学英语', shortExams: '语文+英语', group: 'chinese', primarySub: 'chinese', full: true, note: '本图谱已完整覆盖教育/艺术类全部 2 门统考科目（大学语文 36 + 大学英语 33 = 69 个核心考点）。' }
 ];
 const SUBJECT_META = {
-  math: { short: '高数', full: '高等数学', icon: '数', color: '#2563eb', dark: '#1d4ed8', grad: ['#1d4ed8', '#0d9488'], cardGrad: ['#0f172a', '#1e3a8a'], boxBg: '#eff6ff', boxBorder: '#93c5fd', boxInk: '#1d4ed8', source: '口径：2022–2026 浙江专升本高数省统考真题与 150 分制考纲' },
-  chinese: { short: '语文', full: '大学语文', icon: '语', color: '#be123c', dark: '#9f1239', grad: ['#9f1239', '#d97706'], cardGrad: ['#450a0a', '#9f1239'], boxBg: '#fff1f2', boxBorder: '#fda4af', boxInk: '#be123c', source: '口径：2022–2026 浙江专升本大学语文省统考真题与 150 分制考纲' },
-  english: { short: '英语', full: '大学英语', icon: '英', color: '#7c3aed', dark: '#6d28d9', grad: ['#6d28d9', '#db2777'], cardGrad: ['#2e1065', '#831843'], boxBg: '#f5f3ff', boxBorder: '#c4b5fd', boxInk: '#6d28d9', source: '口径：2022–2026 浙江专升本英语省统考真题与 150 分制考纲' }
+  math: { short: '高数', full: '高等数学', icon: '数', color: '#3b5998', dark: '#2d467a', grad: ['#24344d', '#3b5998'], cardGrad: ['#1c2433', '#2d467a'], boxBg: '#f2f5fa', boxBorder: '#c8d4e8', boxInk: '#2d467a', source: '口径：2022–2026 浙江专升本高数省统考真题与 150 分制考纲' },
+  chinese: { short: '语文', full: '大学语文', icon: '语', color: '#9a3b3b', dark: '#7c2d2d', grad: ['#3d2022', '#8c3b3b'], cardGrad: ['#2b1718', '#7c2d2d'], boxBg: '#faf3f3', boxBorder: '#e5c5c5', boxInk: '#7c2d2d', source: '口径：2022–2026 浙江专升本大学语文省统考真题与 150 分制考纲' },
+  english: { short: '英语', full: '大学英语', icon: '英', color: '#2f6f62', dark: '#23574c', grad: ['#1c3631', '#2f6f62'], cardGrad: ['#162925', '#23574c'], boxBg: '#f1f7f5', boxBorder: '#bfd9d2', boxInk: '#23574c', source: '口径：2022–2026 浙江专升本英语省统考真题与 150 分制考纲' }
 };
 function getSubjectMeta(sub) { return SUBJECT_META[sub] || SUBJECT_META.math; }
 function getPrimarySubject(tid = examTrack) { return isChineseTrackId(tid) ? 'chinese' : 'math'; }
@@ -6789,23 +7236,23 @@ function renderStatsView() {
       );
       const weights = subject === 'math'
         ? [
-            { name: '选择题 20分', pts: 20, color: '#4f46e5' },
-            { name: '填空题 40分', pts: 40, color: '#0284c7' },
-            { name: '计算题 60分', pts: 60, color: '#059669' },
-            { name: '综合题 30分', pts: 30, color: '#d97706' }
+            { name: '选择题 20分', pts: 20, color: '#3b5998' },
+            { name: '填空题 40分', pts: 40, color: '#5c7bb5' },
+            { name: '计算题 60分', pts: 60, color: '#839ec9' },
+            { name: '综合题 30分', pts: 30, color: '#aebfdc' }
           ]
         : (subject === 'chinese'
           ? [
-              { name: '基础与常识 40分', pts: 40, color: '#be123c' },
-              { name: '阅读分析 40分', pts: 40, color: '#0284c7' },
-              { name: '实用文 20分', pts: 20, color: '#d97706' },
-              { name: '大作文 50分', pts: 50, color: '#059669' }
+              { name: '基础与常识 40分', pts: 40, color: '#9a3b3b' },
+              { name: '阅读分析 40分', pts: 40, color: '#b55d5d' },
+              { name: '实用文 20分', pts: 20, color: '#cc8484' },
+              { name: '大作文 50分', pts: 50, color: '#dfadad' }
             ]
           : [
-              { name: '阅读理解 60分', pts: 60, color: '#7c3aed' },
-              { name: '综合测试 30分', pts: 30, color: '#db2777' },
-              { name: '翻译 30分', pts: 30, color: '#0284c7' },
-              { name: '写作 30分', pts: 30, color: '#059669' }
+              { name: '阅读理解 60分', pts: 60, color: '#2f6f62' },
+              { name: '综合测试 30分', pts: 30, color: '#4f8c7f' },
+              { name: '翻译 30分', pts: 30, color: '#76aba0' },
+              { name: '写作 30分', pts: 30, color: '#a2c9c0' }
             ]);
 
       // 2. Weak-Spot Top 3 Chapters Diagnostic
@@ -7856,7 +8303,7 @@ function openProfileModal() {
       quickWrap.innerHTML = `
         <div class="quick-arts-banner">
           <span>📖 想切到<b>文史/法学/教育/艺术类（语文+英语）</b>？</span>
-          <button type="button" class="icon-btn primary" id="quickEnterArtsBtn" style="height:28px;font-size:11.5px;white-space:nowrap;background:#be123c;border-color:#be123c">进入文史空间</button>
+          <button type="button" class="icon-btn primary" id="quickEnterArtsBtn" style="height:28px;font-size:11.5px;white-space:nowrap;background:#9a3b3b;border-color:#9a3b3b">进入文史空间</button>
         </div>`;
       $('#quickEnterArtsBtn').addEventListener('click', () => switchOrCreateTrackProfile('arts'));
     } else {
