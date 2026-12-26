@@ -2801,22 +2801,23 @@ body[data-font-scale="lg"] .drawer-body .exam-box{font-size:16px !important;line
 .timer-presets{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
 .timer-preset-btn{padding:6px 11px;border-radius:999px;border:1px solid var(--border);background:var(--soft-2);color:var(--ink-2);font-size:12px;font-weight:650;cursor:pointer}
 .timer-preset-btn.on{background:var(--main);border-color:var(--main);color:#fff}
-.focus-float-pill{display:none;position:fixed;left:14px;bottom:72px;z-index:55;padding:7px 12px;border-radius:999px;border:1.5px solid var(--main);background:var(--card);color:var(--main);font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;box-shadow:0 6px 20px rgba(0,0,0,.18);cursor:pointer}
+.focus-float-pill{display:none;position:fixed;left:14px;bottom:calc(var(--tabbar-h, 56px) + 14px + env(safe-area-inset-bottom));z-index:55;padding:7px 12px;border-radius:999px;border:1.5px solid var(--main);background:var(--card);color:var(--main);font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;box-shadow:0 6px 20px rgba(0,0,0,.18);cursor:pointer}
 .focus-float-pill.show{display:inline-flex;align-items:center;gap:5px}
 [data-theme="dark"] .focus-float-pill{background:#1e293b;color:#f8fafc;border-color:#94a3b8;box-shadow:0 6px 20px rgba(0,0,0,.45)}
-@media (min-width: 769px){.focus-float-pill{bottom:18px}}
+@media (min-width: 840px){.focus-float-pill{bottom:18px}}
 body[data-font-scale="md"] .quiz-ex-details .example-box{font-size:14px!important}
 body[data-font-scale="lg"] .quiz-ex-details .example-box{font-size:15.5px!important}
 #printSheetRoot{display:none}
 @media print{
-  header,main,nav,.fab-top,.drawer,.drawer-backdrop,.modal,.toast,#focusFloatPill,#bootSkeleton{display:none!important}
-  body{background:#fff!important;color:#111!important;margin:0!important;padding:0!important}
-  #printSheetRoot{display:block!important;color:#111!important;background:#fff!important;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:12px 16px;font-size:12px;line-height:1.6}
-  #printSheetRoot h1{font-size:18px;margin:0 0 4px}
-  #printSheetRoot .ps-meta{font-size:11px;color:#555;margin-bottom:12px;border-bottom:2px solid #222;padding-bottom:6px}
-  #printSheetRoot .ps-item{break-inside:avoid;page-break-inside:avoid;border-bottom:1px solid #ddd;padding:9px 0}
-  #printSheetRoot .ps-title{font-size:13px;font-weight:700;margin-bottom:3px}
-  #printSheetRoot .ps-row{margin:2px 0;font-size:11.8px;color:#222}
+  body.printing-sheet header,body.printing-sheet main,body.printing-sheet nav,body.printing-sheet .fab-top,body.printing-sheet .drawer,body.printing-sheet .drawer-backdrop,body.printing-sheet .modal,body.printing-sheet .toast,body.printing-sheet #focusFloatPill,body.printing-sheet #bootSkeleton{display:none!important}
+  body.printing-sheet{--ink:#111!important;--ink-2:#222!important;--main:#111!important;--sub:#555!important;background:#fff!important;color:#111!important;margin:0!important;padding:0!important}
+  body.printing-sheet #printSheetRoot{display:block!important;color:#111!important;background:#fff!important;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:12px 16px;font-size:12px;line-height:1.6}
+  body.printing-sheet #printSheetRoot .mf-math,body.printing-sheet #printSheetRoot .mf-stackrel-top,body.printing-sheet #printSheetRoot .katex{color:#111!important}
+  body.printing-sheet #printSheetRoot h1{font-size:18px;margin:0 0 4px}
+  body.printing-sheet #printSheetRoot .ps-meta{font-size:11px;color:#555;margin-bottom:12px;border-bottom:2px solid #222;padding-bottom:6px}
+  body.printing-sheet #printSheetRoot .ps-item{break-inside:avoid;page-break-inside:avoid;border-bottom:1px solid #ddd;padding:9px 0}
+  body.printing-sheet #printSheetRoot .ps-title{font-size:13px;font-weight:700;margin-bottom:3px}
+  body.printing-sheet #printSheetRoot .ps-row{margin:2px 0;font-size:11.8px;color:#222}
 }
 
 </style>
@@ -7859,7 +7860,6 @@ function renderListView() {
   if ($('#jumpEngBtn')) $('#jumpEngBtn').addEventListener('click', () => { subject = 'english'; savePrefs(); resetScrollAndJump(); render(); });
   if ($('#editExamDateBtn')) $('#editExamDateBtn').addEventListener('click', openExamDateModal);
   if ($('#openTodayModalBtn')) $('#openTodayModalBtn').addEventListener('click', openTodayModal);
-  if ($('#clearActiveFilterBannerBtn')) $('#clearActiveFilterBannerBtn').addEventListener('click', () => { filterMode = 'all'; render(); });
   if ($('#resumeLastBtn')) $('#resumeLastBtn').addEventListener('click', () => {
     const rp = $('#resumeLastBtn').dataset.rpath;
     if (rp && getNode(rp)) openDrawer(rp);
@@ -7954,8 +7954,9 @@ function renderListView() {
   if ($('#listReciteQuick')) $('#listReciteQuick').addEventListener('click', toggleReciteMode);
   if ($('#listToggleAll')) {
     $('#listToggleAll').addEventListener('click', () => {
-      const anyOpen = chapters.some((_, ci) => !collapsedChapters[`${subject}-${mode}-${ci}`]);
-      chapters.forEach((_, ci) => { collapsedChapters[`${subject}-${mode}-${ci}`] = anyOpen; });
+      const targets = visibleChapters.length ? visibleChapters.map(v => v.ci) : chapters.map((_, ci) => ci);
+      const anyOpen = targets.some(ci => !collapsedChapters[`${subject}-${mode}-${ci}`]);
+      targets.forEach(ci => { collapsedChapters[`${subject}-${mode}-${ci}`] = anyOpen; });
       renderListView();
     });
   }
@@ -7964,6 +7965,11 @@ function renderListView() {
       const k = btn.dataset.toggleChap;
       collapsedChapters[k] = !collapsedChapters[k];
       btn.closest('.chapter-card').classList.toggle('collapsed', collapsedChapters[k]);
+      const tBtn = $('#listToggleAll');
+      if (tBtn && visibleChapters.length) {
+        const anyOpenNow = visibleChapters.some(({ ci }) => !collapsedChapters[`${subject}-${mode}-${ci}`]);
+        tBtn.textContent = anyOpenNow ? '▾ 全收起' : '▸ 全展开';
+      }
     });
   });
   $$('[data-add-path]').forEach(btn => {
@@ -11089,7 +11095,13 @@ function printStudySheet() {
     }).join('')}
   `;
   renderMath(root);
-  window.print();
+  document.body.classList.add('printing-sheet');
+  const cleanupPrint = () => {
+    document.body.classList.remove('printing-sheet');
+    window.removeEventListener('afterprint', cleanupPrint);
+  };
+  window.addEventListener('afterprint', cleanupPrint);
+  try { window.print(); } finally { setTimeout(cleanupPrint, 1200); }
 }
 
 if ($('#openExportSheetBtn')) $('#openExportSheetBtn').addEventListener('click', openStudySheetModal);
@@ -11104,7 +11116,7 @@ if ($('#studySheetCloseBtn')) $('#studySheetCloseBtn').addEventListener('click',
 if ($('#studySheetModal')) $('#studySheetModal').addEventListener('click', e => { if (e.target === $('#studySheetModal')) $('#studySheetModal').classList.remove('show'); });
 
 /* === v27: Focus Pomodoro & 150-Min Mock Exam Timer === */
-const focusTimer = { totalSec: 1500, remainSec: 1500, running: false, label: '番茄背诵 25 分钟', intervalId: null, visiblePill: false };
+const focusTimer = { totalSec: 1500, remainSec: 1500, endAt: 0, running: false, label: '番茄背诵 25 分钟', intervalId: null, visiblePill: false };
 function formatClock(sec) {
   const s = Math.max(0, Math.floor(sec));
   const m = Math.floor(s / 60);
@@ -11141,27 +11153,37 @@ function updateFocusTimerUI() {
     pill.classList.toggle('show', focusTimer.visiblePill);
   }
 }
+function syncFocusTimerTick() {
+  if (!focusTimer.running || !focusTimer.endAt) return;
+  focusTimer.remainSec = Math.max(0, Math.ceil((focusTimer.endAt - Date.now()) / 1000));
+  updateFocusTimerUI();
+  if (focusTimer.remainSec <= 0) {
+    pauseFocusTimer();
+    playFocusChime();
+    toast(`⏱ 「${focusTimer.label}」计时结束！辛苦啦，记得休息一下 🎉`);
+  }
+}
 function pauseFocusTimer() {
+  if (focusTimer.running && focusTimer.endAt) {
+    focusTimer.remainSec = Math.max(0, Math.ceil((focusTimer.endAt - Date.now()) / 1000));
+  }
   if (focusTimer.intervalId) { clearInterval(focusTimer.intervalId); focusTimer.intervalId = null; }
+  focusTimer.endAt = 0;
   focusTimer.running = false;
   updateFocusTimerUI();
 }
 function startFocusTimer() {
   if (focusTimer.running) return;
   if (focusTimer.remainSec <= 0) focusTimer.remainSec = focusTimer.totalSec;
+  focusTimer.endAt = Date.now() + focusTimer.remainSec * 1000;
   focusTimer.running = true;
   focusTimer.visiblePill = true;
   updateFocusTimerUI();
-  focusTimer.intervalId = setInterval(() => {
-    focusTimer.remainSec = Math.max(0, focusTimer.remainSec - 1);
-    updateFocusTimerUI();
-    if (focusTimer.remainSec <= 0) {
-      pauseFocusTimer();
-      playFocusChime();
-      toast(`⏱ 「${focusTimer.label}」计时结束！辛苦啦，记得休息一下 🎉`);
-    }
-  }, 1000);
+  focusTimer.intervalId = setInterval(syncFocusTimerTick, 500);
 }
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && focusTimer.running) syncFocusTimerTick();
+});
 function resetFocusTimer(hidePill = false) {
   pauseFocusTimer();
   focusTimer.remainSec = focusTimer.totalSec;
