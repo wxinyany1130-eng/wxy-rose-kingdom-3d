@@ -7528,6 +7528,8 @@ function jumpToChapter(ci) {
   if (collapsedChapters[chKey]) {
     collapsedChapters[chKey] = false;
     target.classList.remove('collapsed');
+    const tBtn = $('#listToggleAll');
+    if (tBtn) tBtn.textContent = '▾ 全收起';
   }
   updateHeaderHeightVar();
   const headerH = $('#topHeader')?.getBoundingClientRect().height || 56;
@@ -7829,7 +7831,7 @@ function renderListView() {
       const shortTitle = ch.title.replace(/（.*?）/g, '').replace(/^[一二三四五六]、/, '');
       const isAct = jumpLockedId ? (`chap-${ci}` === jumpLockedId) : (idx === 0);
       return `<button class="jump-pill ${isAct ? 'active' : ''}" data-jump="chap-${ci}" data-chap-idx="${ci}">${esc(shortTitle)} <span style="opacity:.68;font-size:11px">(${count})</span></button>`;
-    }).join('') + `<button class="jump-pill jump-toggle-btn" id="listToggleAll" title="一键展开或收起全部章节">${anyOpenNow ? '▾ 全收起' : '▸ 全展开'}</button>`;
+    }).join('') + ((!searchKw && filterMode === 'all') ? `<button class="jump-pill jump-toggle-btn" id="listToggleAll" title="一键展开或收起全部章节">${anyOpenNow ? '▾ 全收起' : '▸ 全展开'}</button>` : '');
     $$('.jump-pill[data-chap-idx]').forEach(btn => {
       btn.addEventListener('click', () => jumpToChapter(Number(btn.dataset.chapIdx)));
     });
@@ -11095,13 +11097,15 @@ function printStudySheet() {
     }).join('')}
   `;
   renderMath(root);
+  clearTimeout(window._printCleanupTimer);
   document.body.classList.add('printing-sheet');
   const cleanupPrint = () => {
+    clearTimeout(window._printCleanupTimer);
     document.body.classList.remove('printing-sheet');
     window.removeEventListener('afterprint', cleanupPrint);
   };
   window.addEventListener('afterprint', cleanupPrint);
-  try { window.print(); } finally { setTimeout(cleanupPrint, 1200); }
+  try { window.print(); } finally { window._printCleanupTimer = setTimeout(cleanupPrint, 8000); }
 }
 
 if ($('#openExportSheetBtn')) $('#openExportSheetBtn').addEventListener('click', openStudySheetModal);
