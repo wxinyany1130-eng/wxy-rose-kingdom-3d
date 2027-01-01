@@ -2,6 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' data: blob: wss://broker-cn.emqx.io:8084 wss://broker.emqx.io:8084 wss://mqtt.eclipseprojects.io:443 wss://0.peerjs.com https://0.peerjs.com; object-src 'none'; base-uri 'self'; form-action 'none';">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101a2a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4707,9 +4709,10 @@ function unlockAch(id){
   S.achs[id]=1;sfxAch();toast(`成就解锁：${a.t}`,a.d);
 }
 function toast(msg,sub=""){
-  const w=document.getElementById("toast-wrap");
+  const w=document.getElementById("toast-wrap");if(!w)return;
   const d=document.createElement("div");d.className="toast";
-  d.innerHTML=msg+(sub?`<small>${sub}</small>`:"");
+  d.textContent=String(msg??"");
+  if(sub){const sm=document.createElement("small");sm.textContent=String(sub);d.appendChild(sm);}
   w.appendChild(d);setTimeout(()=>d.remove(),3200);
 }
 
@@ -9065,6 +9068,7 @@ const MP_SLOT_COLORS=[0x2e7dd1,0xff7eb6,0x2ecc71,0xffc145];
 const MP={
   mode:"offline", // "offline" | "host" | "guest"
   roomCode:"",
+  roomSecret:"",
   myId:"",
   myName:(function(){let n=safeGetLS("pelican_mp_name");if(!n||n==="wxy女王"){n="鹈鹕旅人_"+(1000+Math.floor(Math.random()*9000));try{localStorage.setItem("pelican_mp_name",n);}catch(_){}}return n;})(),
   peer:null,
@@ -9074,15 +9078,104 @@ const MP={
   sendAcc:0,
   chatLog:[]
 };
+const MP_ALLOWED_DIMS=new Set(["overworld","nether","end","rose_kingdom"]);
+const MP_ALLOWED_BROKER_HOSTS=new Set(["broker-cn.emqx.io","broker.emqx.io","mqtt.eclipseprojects.io"]);
+const MP_MAX_MSG_BYTES=262144;
+const _mpRateBuckets=new Map();
+function mpEscHtml(s){
+  return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function mpCleanText(s,maxLen){
+  return String(s??"").replace(/[\u0000-\u001F\u007F]/g,"").trim().slice(0,maxLen);
+}
+function mpRandomStr(len,alphabet){
+  let out="";
+  if(typeof crypto!=="undefined"&&crypto.getRandomValues){
+    const buf=new Uint32Array(len);crypto.getRandomValues(buf);
+    for(let i=0;i<len;i++)out+=alphabet[buf[i]%alphabet.length];
+    return out;
+  }
+  for(let i=0;i<len;i++)out+=alphabet[Math.floor(Math.random()*alphabet.length)];
+  return out;
+}
+function mpRandomBytesB64Url(n=16){
+  const buf=new Uint8Array(n);
+  if(typeof crypto!=="undefined"&&crypto.getRandomValues)crypto.getRandomValues(buf);
+  else for(let i=0;i<n;i++)buf[i]=Math.floor(Math.random()*256);
+  return mpB64Enc(buf);
+}
+function mpAllowRate(peerId,bucket,maxCount,windowMs){
+  const key=String(peerId||"anon")+":"+bucket;
+  const now=Date.now();
+  let rec=_mpRateBuckets.get(key);
+  if(!rec||now-rec.start>=windowMs){rec={start:now,count:0};_mpRateBuckets.set(key,rec);}
+  rec.count++;
+  if(_mpRateBuckets.size>256){for(const [k,v] of _mpRateBuckets){if(now-v.start>30000)_mpRateBuckets.delete(k);}}
+  return rec.count<=maxCount;
+}
+function mpSafeParseJson(raw){
+  if(typeof raw!=="string"||raw.length>MP_MAX_MSG_BYTES)return null;
+  try{const o=JSON.parse(raw);return(o&&typeof o==="object")?o:null;}catch(_){return null;}
+}
+function mpSanitizeEdits(edits){
+  const clean=Object.create(null);
+  if(!edits||typeof edits!=="object")return clean;
+  let n=0;
+  for(const k of Object.keys(edits)){
+    if(k==="__proto__"||k==="constructor"||k==="prototype")continue;
+    const v=Number(edits[k]);
+    if(Number.isInteger(v)&&v>=0&&v<=255&&k.length<=48){clean[k]=v;if(++n>=25000)break;}
+  }
+  return clean;
+}
+let _relayCryptoKey=null;
+let _relayCryptoCtx="";
+let _relayPlainWarned=false;
+function mpHasSubtleCrypto(){return typeof crypto!=="undefined"&&!!crypto.subtle;}
+async function mpDeriveRoomKey(code,secret){
+  if(!mpHasSubtleCrypto())return null;
+  const ctx=String(code||"")+":"+String(secret||"");
+  if(_relayCryptoKey&&_relayCryptoCtx===ctx)return _relayCryptoKey;
+  const raw=new TextEncoder().encode("pelican-e2ee-v2:"+ctx);
+  const hash=await crypto.subtle.digest("SHA-256",raw);
+  _relayCryptoKey=await crypto.subtle.importKey("raw",hash,{name:"AES-GCM"},false,["encrypt","decrypt"]);
+  _relayCryptoCtx=ctx;
+  return _relayCryptoKey;
+}
+async function mpSealPayload(obj){
+  const text=JSON.stringify(obj);
+  if(text.length>MP_MAX_MSG_BYTES)throw new Error("payload_too_large");
+  if(!mpHasSubtleCrypto()){
+    if(!_relayPlainWarned){_relayPlainWarned=true;toast("当前本地文件环境不支持 WebCrypto，已降级为明文传输（线上 HTTPS 自动启用 AES-256-GCM 加密）");}
+    return text;
+  }
+  const key=await mpDeriveRoomKey(MP.roomCode,MP.roomSecret);
+  const iv=new Uint8Array(12);crypto.getRandomValues(iv);
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(text));
+  return JSON.stringify({v:2,iv:mpB64Enc(iv),ct:mpB64Enc(new Uint8Array(ct))});
+}
+async function mpOpenPayload(rawText){
+  if(typeof rawText!=="string"||rawText.length>MP_MAX_MSG_BYTES)return null;
+  if(!mpHasSubtleCrypto())return mpSafeParseJson(rawText);
+  const env=mpSafeParseJson(rawText);
+  if(!env||env.v!==2||typeof env.iv!=="string"||typeof env.ct!=="string")return null;
+  try{
+    const key=await mpDeriveRoomKey(MP.roomCode,MP.roomSecret);
+    const iv=mpB64Dec(env.iv);const ct=mpB64Dec(env.ct);
+    if(iv.length!==12||ct.length<16)return null;
+    const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,ct);
+    return mpSafeParseJson(new TextDecoder().decode(pt));
+  }catch(_){return null;}
+}
+function mpIsAllowedBrokerUrl(urlStr){
+  try{const u=new URL(urlStr);return u.protocol==="wss:"&&MP_ALLOWED_BROKER_HOSTS.has(u.hostname);}catch(_){return false;}
+}
 
 function mpDimLabel(d){
   return d==="rose_kingdom"?"玫瑰王国":(d==="nether"?"下界":(d==="end"?"末地":"主世界"));
 }
 function mpMakeRoomCode(){
-  const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let s="";
-  for(let i=0;i<6;i++)s+=chars[Math.floor(Math.random()*chars.length)];
-  return s;
+  return mpRandomStr(8,"ABCDEFGHJKLMNPQRSTUVWXYZ23456789");
 }
 function mpCreateNameSprite(name,hexColor){
   const cv=document.createElement("canvas");
@@ -9144,14 +9237,25 @@ function mpClearRemotes(){
   for(const id of Array.from(MP.remotes.keys()))mpRemoveRemote(id);
 }
 function mpAppendChat(sender,text,isSys=false){
-  MP.chatLog.push({sender,text,isSys});
+  MP.chatLog.push({sender:mpCleanText(sender,24)||"系统",text:mpCleanText(text,240),isSys:!!isSys});
   if(MP.chatLog.length>40)MP.chatLog.shift();
   const box=$id("mp-chat-log");
   if(box){
-    box.innerHTML=MP.chatLog.map(m=>m.isSys
-      ? `<div style="color:#ffd452">• ${m.text}</div>`
-      : `<div><b style="color:#7ef2ff">${m.sender}</b>：${m.text.replace(/</g,"&lt;")}</div>`
-    ).join("");
+    box.textContent="";
+    for(const m of MP.chatLog){
+      const row=document.createElement("div");
+      if(m.isSys){
+        row.style.color="#ffd452";
+        row.textContent=`• ${m.text}`;
+      }else{
+        const b=document.createElement("b");
+        b.style.color="#7ef2ff";
+        b.textContent=m.sender;
+        row.appendChild(b);
+        row.appendChild(document.createTextNode(`：${m.text}`));
+      }
+      box.appendChild(row);
+    }
     box.scrollTop=box.scrollHeight;
   }
 }
@@ -9274,15 +9378,20 @@ function mpApplyRemoteDragonHit(msg){
   hitDragon(msg.dmg,!!msg.crit,true);
 }
 function mpHandleMessage(fromId,msg){
-  if(!msg||typeof msg!=="object")return;
+  if(!msg||typeof msg!=="object"||typeof msg.t!=="string")return;
+  if(!mpAllowRate(fromId,"any",45,1000))return;
+  const clampCoord=v=>(Number.isFinite(Number(v))?Math.max(-5000,Math.min(5000,Number(v))):null);
+  const validDim=d=>MP_ALLOWED_DIMS.has(d);
   if(MP.mode==="host"){
     if(msg.t==="hello"){
+      if(MP.remotes.has(fromId))return;
       if(MP.guestConns.size>=MP_MAX_PLAYERS){
         const c=MP.guestConns.get(fromId);if(c){try{c.send({t:"full"});c.close();}catch(_){}}
         return;
       }
       const color=MP_SLOT_COLORS[(MP.remotes.size+1)%MP_SLOT_COLORS.length];
-      const pInfo={id:fromId,name:String(msg.name||"好友").slice(0,12),color,dim:S.dim,x:S.pos.x+1.5,y:S.pos.y,z:S.pos.z+1.5,yaw:0};
+      const safeName=mpCleanText(msg.name||"好友",12)||"好友";
+      const pInfo={id:fromId,name:safeName,color,dim:S.dim,x:S.pos.x+1.5,y:S.pos.y,z:S.pos.z+1.5,yaw:0};
       MP.remotes.set(fromId,mpCreateAvatar(pInfo));
       const allPeers=[
         {id:MP.myId,name:MP.myName,color:MP_SLOT_COLORS[0],dim:S.dim,x:S.pos.x,y:S.pos.y,z:S.pos.z,yaw:S.yaw},
@@ -9305,40 +9414,56 @@ function mpHandleMessage(fromId,msg){
     }
     if(msg.t==="pos"){
       const rp=MP.remotes.get(fromId);
-      if(rp){
-        rp.tx=msg.x;rp.ty=msg.y;rp.tz=msg.z;rp.tyaw=msg.yaw;
-        rp.dim=msg.dim;rp.moving=!!msg.moving;rp.swing=msg.swing||0;
+      const px=clampCoord(msg.x),py=clampCoord(msg.y),pz=clampCoord(msg.z),pyaw=Number.isFinite(Number(msg.yaw))?Number(msg.yaw):0;
+      if(rp&&px!==null&&py!==null&&pz!==null&&validDim(msg.dim)){
+        const sw=Math.max(0,Math.min(1,Number(msg.swing)||0));
+        rp.tx=px;rp.ty=py;rp.tz=pz;rp.tyaw=pyaw;
+        rp.dim=msg.dim;rp.moving=!!msg.moving;rp.swing=sw;
         rp.mesh.visible=(rp.dim===S.dim);
+        mpSendToAll({t:"pos",id:fromId,x:px,y:py,z:pz,yaw:pyaw,dim:msg.dim,moving:!!msg.moving,swing:sw},fromId);
       }
-      mpSendToAll({t:"pos",id:fromId,x:msg.x,y:msg.y,z:msg.z,yaw:msg.yaw,dim:msg.dim,moving:msg.moving,swing:msg.swing},fromId);
       return;
     }
     if(msg.t==="block"){
-      mpApplyRemoteBlock(msg.dim,msg.x,msg.y,msg.z,msg.id);
-      mpSendToAll(msg,fromId);
+      if(!mpAllowRate(fromId,"block",120,5000))return;
+      const bx=Math.floor(Number(msg.x)),by=Math.floor(Number(msg.y)),bz=Math.floor(Number(msg.z)),bid=Math.floor(Number(msg.id));
+      if(!validDim(msg.dim)||!Number.isInteger(bx)||!Number.isInteger(by)||!Number.isInteger(bz)||!Number.isInteger(bid))return;
+      if(Math.abs(bx)>5000||Math.abs(by)>5000||Math.abs(bz)>5000||bid<0||bid>255)return;
+      const cleanBlock={t:"block",dim:msg.dim,x:bx,y:by,z:bz,id:bid};
+      mpApplyRemoteBlock(cleanBlock.dim,bx,by,bz,bid);
+      mpSendToAll(cleanBlock,fromId);
       return;
     }
     if(msg.t==="fireworks"){
-      launchCastleFireworks(msg.bursts||3,true);
-      mpSendToAll(msg,fromId);
+      if(!mpAllowRate(fromId,"fireworks",2,10000))return;
+      const bursts=Math.max(1,Math.min(6,Math.floor(Number(msg.bursts)||3)));
+      launchCastleFireworks(bursts,true);
+      mpSendToAll({t:"fireworks",bursts},fromId);
       return;
     }
     if(msg.t==="mob_hit"){
-      mpApplyRemoteMobHit(msg);
-      mpSendToAll(msg,fromId);
+      if(!validDim(msg.dim))return;
+      const dmg=Math.max(0,Math.min(100,Number(msg.dmg)||0));
+      const cleanHit={t:"mob_hit",dim:msg.dim,mid:msg.mid,dmg,crit:!!msg.crit,srcX:clampCoord(msg.srcX)||0,srcZ:clampCoord(msg.srcZ)||0};
+      mpApplyRemoteMobHit(cleanHit);
+      mpSendToAll(cleanHit,fromId);
       return;
     }
     if(msg.t==="dragon_hit"){
-      mpApplyRemoteDragonHit(msg);
-      mpSendToAll(msg,fromId);
+      if(!validDim(msg.dim))return;
+      const dmg=Math.max(0,Math.min(100,Number(msg.dmg)||0));
+      const cleanHit={t:"dragon_hit",dim:msg.dim,dmg,crit:!!msg.crit};
+      mpApplyRemoteDragonHit(cleanHit);
+      mpSendToAll(cleanHit,fromId);
       return;
     }
     if(msg.t==="chat"){
-      const rp=MP.remotes.get(fromId);
-      const nm=rp?rp.name:(msg.name||"好友");
-      mpAppendChat(nm,msg.text);
-      toast(`[联机] ${nm}: ${msg.text}`);
-      mpSendToAll({t:"chat",name:nm,text:msg.text},fromId);
+      if(!mpAllowRate(fromId,"chat",5,5000))return;
+      const rp=MP.remotes.get(fromId);if(!rp)return;
+      const txt=mpCleanText(msg.text,200);if(!txt)return;
+      mpAppendChat(rp.name,txt);
+      toast(`[联机] ${rp.name}: ${txt}`);
+      mpSendToAll({t:"chat",name:rp.name,text:txt},fromId);
       return;
     }
   }else if(MP.mode==="guest"){
@@ -9347,28 +9472,38 @@ function mpHandleMessage(fromId,msg){
       mpDisconnect(false);return;
     }
     if(msg.t==="welcome"){
-      S.seedStr=msg.seedStr||S.seedStr;S.seedNum=hashStr(S.seedStr);
+      const cleanSeed=mpCleanText(msg.seedStr||S.seedStr,32)||S.seedStr;
+      S.seedStr=cleanSeed;S.seedNum=hashStr(S.seedStr);
       KINGDOM=buildKingdom(S.seedNum);
-      S.edits=msg.edits||{};
-      S.openDoors=new Set(msg.openDoors||[]);
-      S.levers=new Set(msg.levers||[]);recalcRedstone();
-      S.time=msg.time||0.25;S.day=msg.day||1;
-      if(msg.dim&&msg.dim!==S.dim)switchDimension(msg.dim);
+      S.edits=mpSanitizeEdits(msg.edits);
+      S.openDoors=new Set(Array.isArray(msg.openDoors)?msg.openDoors.slice(0,2000):[]);
+      S.levers=new Set(Array.isArray(msg.levers)?msg.levers.slice(0,2000):[]);recalcRedstone();
+      S.time=Number.isFinite(Number(msg.time))?Number(msg.time):0.25;
+      S.day=Number.isFinite(Number(msg.day))?Math.max(1,Math.floor(Number(msg.day))):1;
+      if(msg.dim&&validDim(msg.dim)&&msg.dim!==S.dim)switchDimension(msg.dim);
       else{clearAllChunks();if(S.dim!=="rose_kingdom")updateChunks(8);}
-      if(msg.spawnPos)S.pos={...msg.spawnPos};
-      if(Array.isArray(msg.mobs))mpApplyMobSnapshot(S.dim,msg.mobs,true);
-      if(msg.dragonHp!==null&&msg.dragonHp!==undefined&&dragon){dragon.hp=msg.dragonHp;updateBossBar();}
+      if(msg.spawnPos&&clampCoord(msg.spawnPos.x)!==null&&clampCoord(msg.spawnPos.y)!==null&&clampCoord(msg.spawnPos.z)!==null){
+        S.pos={x:clampCoord(msg.spawnPos.x),y:clampCoord(msg.spawnPos.y),z:clampCoord(msg.spawnPos.z)};
+      }
+      if(Array.isArray(msg.mobs))mpApplyMobSnapshot(S.dim,msg.mobs.slice(0,120),true);
+      if(msg.dragonHp!==null&&msg.dragonHp!==undefined&&Number.isFinite(Number(msg.dragonHp))&&dragon){dragon.hp=Math.max(0,Number(msg.dragonHp));updateBossBar();}
       mpClearRemotes();
-      (msg.peers||[]).forEach(p=>{if(p.id!==MP.myId)MP.remotes.set(p.id,mpCreateAvatar(p));});
+      (Array.isArray(msg.peers)?msg.peers.slice(0,8):[]).forEach(p=>{
+        if(p&&typeof p==="object"&&p.id&&p.id!==MP.myId){
+          MP.remotes.set(String(p.id).slice(0,48),mpCreateAvatar({...p,id:String(p.id).slice(0,48),name:mpCleanText(p.name||"好友",12)||"好友"}));
+        }
+      });
       mpAppendChat("系统",`成功同步房主世界（种子：${S.seedStr}）！`,true);
       toast("已加入联机房间，世界同步完成！");
       sfxAch();mpUpdateUI();
       return;
     }
-    if(msg.t==="peer_join"&&msg.peer&&msg.peer.id!==MP.myId){
-      if(!MP.remotes.has(msg.peer.id))MP.remotes.set(msg.peer.id,mpCreateAvatar(msg.peer));
-      mpAppendChat("系统",`好友【${msg.peer.name}】加入了房间！`,true);
-      toast(`好友【${msg.peer.name}】加入了房间！`);
+    if(msg.t==="peer_join"&&msg.peer&&typeof msg.peer==="object"&&msg.peer.id&&msg.peer.id!==MP.myId){
+      const pid=String(msg.peer.id).slice(0,48);
+      const safeP={...msg.peer,id:pid,name:mpCleanText(msg.peer.name||"好友",12)||"好友"};
+      if(!MP.remotes.has(pid)&&MP.remotes.size<8)MP.remotes.set(pid,mpCreateAvatar(safeP));
+      mpAppendChat("系统",`好友【${safeP.name}】加入了房间！`,true);
+      toast(`好友【${safeP.name}】加入了房间！`);
       mpUpdateUI();return;
     }
     if(msg.t==="peer_leave"&&msg.id){
@@ -9378,19 +9513,36 @@ function mpHandleMessage(fromId,msg){
     }
     if(msg.t==="pos"&&msg.id){
       const rp=MP.remotes.get(msg.id);
-      if(rp){
-        rp.tx=msg.x;rp.ty=msg.y;rp.tz=msg.z;rp.tyaw=msg.yaw;
-        rp.dim=msg.dim;rp.moving=!!msg.moving;rp.swing=msg.swing||0;
+      const px=clampCoord(msg.x),py=clampCoord(msg.y),pz=clampCoord(msg.z);
+      if(rp&&px!==null&&py!==null&&pz!==null&&validDim(msg.dim)){
+        rp.tx=px;rp.ty=py;rp.tz=pz;rp.tyaw=Number.isFinite(Number(msg.yaw))?Number(msg.yaw):0;
+        rp.dim=msg.dim;rp.moving=!!msg.moving;rp.swing=Math.max(0,Math.min(1,Number(msg.swing)||0));
         rp.mesh.visible=(rp.dim===S.dim);
       }
       return;
     }
-    if(msg.t==="block"){mpApplyRemoteBlock(msg.dim,msg.x,msg.y,msg.z,msg.id);return;}
-    if(msg.t==="fireworks"){launchCastleFireworks(msg.bursts||3,true);return;}
-    if(msg.t==="mobs_snap"){mpApplyMobSnapshot(msg.dim,msg.list,false);return;}
-    if(msg.t==="mob_hit"){mpApplyRemoteMobHit(msg);return;}
-    if(msg.t==="dragon_hit"){mpApplyRemoteDragonHit(msg);return;}
-    if(msg.t==="chat"){mpAppendChat(msg.name||"好友",msg.text);toast(`[联机] ${msg.name||"好友"}: ${msg.text}`);return;}
+    if(msg.t==="block"){
+      const bx=Math.floor(Number(msg.x)),by=Math.floor(Number(msg.y)),bz=Math.floor(Number(msg.z)),bid=Math.floor(Number(msg.id));
+      if(validDim(msg.dim)&&Number.isInteger(bx)&&Number.isInteger(by)&&Number.isInteger(bz)&&Math.abs(bx)<=5000&&Math.abs(by)<=5000&&Math.abs(bz)<=5000&&bid>=0&&bid<=255){
+        mpApplyRemoteBlock(msg.dim,bx,by,bz,bid);
+      }
+      return;
+    }
+    if(msg.t==="fireworks"){
+      if(!mpAllowRate(fromId,"fireworks",2,10000))return;
+      launchCastleFireworks(Math.max(1,Math.min(6,Math.floor(Number(msg.bursts)||3))),true);
+      return;
+    }
+    if(msg.t==="mobs_snap"){if(validDim(msg.dim)&&Array.isArray(msg.list))mpApplyMobSnapshot(msg.dim,msg.list.slice(0,120),false);return;}
+    if(msg.t==="mob_hit"){if(validDim(msg.dim))mpApplyRemoteMobHit({...msg,dmg:Math.max(0,Math.min(100,Number(msg.dmg)||0))});return;}
+    if(msg.t==="dragon_hit"){if(validDim(msg.dim))mpApplyRemoteDragonHit({...msg,dmg:Math.max(0,Math.min(100,Number(msg.dmg)||0))});return;}
+    if(msg.t==="chat"){
+      if(!mpAllowRate(fromId,"chat",10,5000))return;
+      const sn=mpCleanText(msg.name||"好友",12)||"好友";
+      const tx=mpCleanText(msg.text,200);
+      if(tx){mpAppendChat(sn,tx);toast(`[联机] ${sn}: ${tx}`);}
+      return;
+    }
   }
 }
 function mpDisconnect(notify=true){
@@ -9665,7 +9817,7 @@ async function mpCnCreateOffer(){
     mpUpdateUI();
   };
   dc.onmessage=ev=>{
-    try{mpHandleMessage(guestId,JSON.parse(ev.data));}catch(_){}
+    const obj=mpSafeParseJson(ev.data);if(obj)mpHandleMessage(guestId,obj);
   };
   const onDrop=()=>{
     if(!MP.guestConns.has(guestId))return;
@@ -9731,7 +9883,7 @@ async function mpCnJoinWithOffer(){
         mpUpdateUI();
       };
       dc.onmessage=mev=>{
-        try{mpHandleMessage("cn_host",JSON.parse(mev.data));}catch(_){}
+        const obj=mpSafeParseJson(mev.data);if(obj)mpHandleMessage("cn_host",obj);
       };
       dc.onclose=()=>{
         if(MP.mode==="guest"){toast("房主已关闭直连房间或连接断开");mpDisconnect(false);}
@@ -9917,22 +10069,27 @@ function mpRelayClose(){
   if(_relayPruneTimer){clearInterval(_relayPruneTimer);_relayPruneTimer=null;}
   if(_relayClient){
     if(MP.mode==="guest"&&MP.roomCode&&MP.myId){
-      try{_relayClient.publish(MP_RELAY_PREFIX+MP.roomCode+"/to_host",JSON.stringify({from:MP.myId,msg:{t:"bye"}}));}catch(_){}
+      mpSealPayload({from:MP.myId,msg:{t:"bye"}}).then(s=>{try{_relayClient&&_relayClient.publish(MP_RELAY_PREFIX+MP.roomCode+"/to_host",s);}catch(_){}}).catch(()=>{});
     }
     _relayClient.close();
     _relayClient=null;
   }
   _relayLastSeen.clear();
+  _relayCryptoKey=null;_relayCryptoCtx="";
+  MP.roomSecret="";
   const rb=$id("mp-relay-room-box");if(rb)rb.style.display="none";
 }
 
 async function mpRelayConnectBroker(preferredIdx=null){
   const customUrl=new URLSearchParams(location.search).get("broker");
   if(customUrl){
-    const cid="pl_"+Math.random().toString(36).slice(2,10);
-    const c=new MiniMqttClient(customUrl,cid);
-    await c.connect(4000);
-    return {client:c,srvIdx:0,name:"自定义中继节点"};
+    if(mpIsAllowedBrokerUrl(customUrl)){
+      const cid="pl_"+mpRandomStr(8,"abcdefghijklmnopqrstuvwxyz0123456789");
+      const c=new MiniMqttClient(customUrl,cid);
+      await c.connect(4000);
+      return {client:c,srvIdx:0,name:"受信任自定义节点"};
+    }
+    toast("已拦截非信任中继地址，自动改用官方安全节点");
   }
   const order=[];
   if(preferredIdx!==null&&preferredIdx>=0&&preferredIdx<MP_RELAY_BROKERS.length){
@@ -9945,7 +10102,7 @@ async function mpRelayConnectBroker(preferredIdx=null){
   for(const idx of order){
     const b=MP_RELAY_BROKERS[idx];
     try{
-      const cid="pl_"+Math.random().toString(36).slice(2,10);
+      const cid="pl_"+mpRandomStr(8,"abcdefghijklmnopqrstuvwxyz0123456789");
       const c=new MiniMqttClient(b.url,cid);
       await c.connect(3800);
       return {client:c,srvIdx:idx,name:b.name};
@@ -9962,8 +10119,9 @@ function mpRelayMakeInviteUrl(code,srvIdx){
     base=location.origin+location.pathname;
   }
   const customUrl=new URLSearchParams(location.search).get("broker");
-  let u=`${base}?room=${encodeURIComponent(code)}&srv=${srvIdx}`;
-  if(customUrl)u+=`&broker=${encodeURIComponent(customUrl)}`;
+  let u=`${base}?room=${encodeURIComponent(code)}&srv=${encodeURIComponent(String(srvIdx))}`;
+  if(customUrl&&mpIsAllowedBrokerUrl(customUrl))u+=`&broker=${encodeURIComponent(customUrl)}`;
+  if(MP.roomSecret)u+=`#k=${encodeURIComponent(MP.roomSecret)}`;
   return u;
 }
 
@@ -9974,7 +10132,8 @@ function mpRelayWrapGuestConn(roomCode,guestId){
     open:true,
     send(msg){
       if(_relayClient&&this.open){
-        _relayClient.publish(topic,JSON.stringify(msg));
+        const ref=this;
+        mpSealPayload(msg).then(s=>{if(_relayClient&&ref.open)_relayClient.publish(topic,s);}).catch(()=>{});
       }
     },
     close(){
@@ -9985,49 +10144,53 @@ function mpRelayWrapGuestConn(roomCode,guestId){
 
 async function mpRelayStartHost(){
   mpDisconnect(false);
-  const nm=($id("mp-name-input")&&$id("mp-name-input").value.trim())||MP.myName||"鹈鹕旅人";
+  const nm=mpCleanText(($id("mp-name-input")&&$id("mp-name-input").value)||MP.myName||"鹈鹕旅人",12)||"鹈鹕旅人";
   MP.myName=nm;safeSetLS("pelican_mp_name",nm);
-  const code=String(Math.floor(1000+Math.random()*9000));
-  toast("正在连接国内免翻墙云中继节点…");
+  const code=mpMakeRoomCode();
+  const secret=mpRandomBytesB64Url(16);
+  toast("正在连接国内免翻墙安全云中继（AES-256-GCM 加密）…");
   try{
     const {client,srvIdx,name}=await mpRelayConnectBroker(0);
     _relayClient=client;
     _relaySrvIdx=srvIdx;
     MP.mode="host";
     MP.roomCode=code;
-    MP.myId="rh_"+Math.random().toString(36).slice(2,8);
+    MP.roomSecret=secret;
+    MP.myId="rh_"+mpRandomStr(8,"abcdefghijklmnopqrstuvwxyz0123456789");
     _relayInviteUrl=mpRelayMakeInviteUrl(code,srvIdx);
-    const badge=$id("mp-relay-node-badge");if(badge)badge.textContent=name;
+    const badge=$id("mp-relay-node-badge");if(badge)badge.textContent=name+" · E2EE";
     const rb=$id("mp-relay-room-box");if(rb)rb.style.display="block";
     const rc=$id("mp-relay-code");if(rc)rc.textContent=code;
     client.subscribe(MP_RELAY_PREFIX+code+"/to_host");
     client.onMessage=(topic,text)=>{
-      let env=null;try{env=JSON.parse(text);}catch(_){return;}
-      if(!env||!env.from||!env.msg)return;
-      const fromId=String(env.from);
-      const msg=env.msg;
-      _relayLastSeen.set(fromId,Date.now());
-      if(msg.t==="bye"){
-        const c=MP.guestConns.get(fromId);
-        if(c){c.open=false;MP.guestConns.delete(fromId);}
-        const rp=MP.remotes.get(fromId);
-        if(rp){mpAppendChat("系统",`好友【${rp.name}】离开了房间。`,true);toast(`好友【${rp.name}】离开了房间`);}
-        mpRemoveRemote(fromId);
-        mpSendToAll({t:"peer_leave",id:fromId});
-        mpUpdateUI();
-        return;
-      }
-      if(msg.t==="hello"){
-        if(!MP.guestConns.has(fromId)){
-          if(MP.guestConns.size>=MP_MAX_PLAYERS-1){
-            const tmp=mpRelayWrapGuestConn(code,fromId);
-            tmp.send({t:"full"});
-            return;
-          }
-          MP.guestConns.set(fromId,mpRelayWrapGuestConn(code,fromId));
+      mpOpenPayload(text).then(env=>{
+        if(!env||!env.from||!env.msg)return;
+        const fromId=mpCleanText(env.from,48);
+        if(!fromId)return;
+        const msg=env.msg;
+        _relayLastSeen.set(fromId,Date.now());
+        if(msg.t==="bye"){
+          const c=MP.guestConns.get(fromId);
+          if(c){c.open=false;MP.guestConns.delete(fromId);}
+          const rp=MP.remotes.get(fromId);
+          if(rp){mpAppendChat("系统",`好友【${rp.name}】离开了房间。`,true);toast(`好友【${rp.name}】离开了房间`);}
+          mpRemoveRemote(fromId);
+          mpSendToAll({t:"peer_leave",id:fromId});
+          mpUpdateUI();
+          return;
         }
-      }
-      mpHandleMessage(fromId,msg);
+        if(msg.t==="hello"){
+          if(!MP.guestConns.has(fromId)){
+            if(MP.guestConns.size>=MP_MAX_PLAYERS-1){
+              const tmp=mpRelayWrapGuestConn(code,fromId);
+              tmp.send({t:"full"});
+              return;
+            }
+            MP.guestConns.set(fromId,mpRelayWrapGuestConn(code,fromId));
+          }
+        }
+        mpHandleMessage(fromId,msg);
+      }).catch(()=>{});
     };
     client.onClose=()=>{
       if(MP.mode==="host"){
@@ -10059,13 +10222,13 @@ async function mpRelayStartHost(){
   }
 }
 
-async function mpRelayJoinRoom(codeInput,srvHint=null){
-  const code=String(codeInput||"").trim().replace(/[^0-9A-Za-z]/g,"").toUpperCase();
-  if(code.length<4){toast("请输入有效的 4 位房间号");return;}
+async function mpRelayJoinRoom(codeInput,srvHint=null,secretInput=""){
+  const code=String(codeInput||"").trim().replace(/[^0-9A-Za-z]/g,"").toUpperCase().slice(0,12);
+  if(code.length<4){toast("请输入有效的房间号");return;}
   mpDisconnect(false);
-  const nm=($id("mp-name-input")&&$id("mp-name-input").value.trim())||("旅人"+Math.floor(100+Math.random()*900));
+  const nm=mpCleanText(($id("mp-name-input")&&$id("mp-name-input").value)||("旅人"+Math.floor(100+Math.random()*900)),12)||"旅人";
   MP.myName=nm;safeSetLS("pelican_mp_name",nm);
-  toast(`正在加入国内免翻墙房间 ${code}…`);
+  toast(`正在加入安全云中继房间 ${code}…`);
   try{
     const pref=(srvHint!==null&&srvHint!==undefined&&!isNaN(Number(srvHint)))?Number(srvHint):0;
     const {client,srvIdx,name}=await mpRelayConnectBroker(pref);
@@ -10073,8 +10236,9 @@ async function mpRelayJoinRoom(codeInput,srvHint=null){
     _relaySrvIdx=srvIdx;
     MP.mode="guest";
     MP.roomCode=code;
-    MP.myId="rg_"+Math.random().toString(36).slice(2,8);
-    const badge=$id("mp-relay-node-badge");if(badge)badge.textContent=name;
+    MP.roomSecret=String(secretInput||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,64);
+    MP.myId="rg_"+mpRandomStr(8,"abcdefghijklmnopqrstuvwxyz0123456789");
+    const badge=$id("mp-relay-node-badge");if(badge)badge.textContent=name+" · E2EE";
     const hostTopic=MP_RELAY_PREFIX+code+"/to_host";
     const myTopic=MP_RELAY_PREFIX+code+"/to_guest/"+MP.myId;
     let gotWelcome=false;
@@ -10083,21 +10247,23 @@ async function mpRelayJoinRoom(codeInput,srvHint=null){
       open:true,
       send(msg){
         if(_relayClient&&this.open){
-          _relayClient.publish(hostTopic,JSON.stringify({from:MP.myId,msg}));
+          const ref=this;
+          mpSealPayload({from:MP.myId,msg}).then(s=>{if(_relayClient&&ref.open)_relayClient.publish(hostTopic,s);}).catch(()=>{});
         }
       },
       close(){this.open=false;}
     };
     client.subscribe(myTopic);
     client.onMessage=(topic,text)=>{
-      let msg=null;try{msg=JSON.parse(text);}catch(_){return;}
-      if(!msg||typeof msg!=="object")return;
-      if(msg.t==="welcome"){
-        gotWelcome=true;
-        if(_relayHelloTimer){clearInterval(_relayHelloTimer);_relayHelloTimer=null;}
-        if(_relayTimeoutTimer){clearTimeout(_relayTimeoutTimer);_relayTimeoutTimer=null;}
-      }
-      mpHandleMessage("relay_host",msg);
+      mpOpenPayload(text).then(msg=>{
+        if(!msg||typeof msg!=="object")return;
+        if(msg.t==="welcome"){
+          gotWelcome=true;
+          if(_relayHelloTimer){clearInterval(_relayHelloTimer);_relayHelloTimer=null;}
+          if(_relayTimeoutTimer){clearTimeout(_relayTimeoutTimer);_relayTimeoutTimer=null;}
+        }
+        mpHandleMessage("relay_host",msg);
+      }).catch(()=>{});
     };
     client.onClose=()=>{
       if(MP.mode==="guest"){toast("与房间的云中继连接已断开");mpDisconnect(false);}
@@ -10127,26 +10293,30 @@ if($id("btn-mp-relay-join"))$id("btn-mp-relay-join").addEventListener("click",()
 if($id("mp-relay-join-input"))$id("mp-relay-join-input").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();mpRelayJoinRoom($id("mp-relay-join-input").value);}});
 if($id("btn-mp-relay-copy-code"))$id("btn-mp-relay-copy-code").addEventListener("click",()=>{
   if(!MP.roomCode)return;
-  mpCopyText(MP.roomCode,`已复制 4 位房间号：${MP.roomCode}`);
+  mpCopyText(MP.roomCode,`已复制安全房间号：${MP.roomCode}`);
 });
 if($id("btn-mp-relay-copy-link"))$id("btn-mp-relay-copy-link").addEventListener("click",()=>{
   if(!_relayInviteUrl)return;
-  mpCopyText(_relayInviteUrl,"已复制一键邀请链接！直接发微信/QQ 给好友，点开自动进房");
+  mpCopyText(_relayInviteUrl,"已复制加密邀请链接！直接发微信/QQ 给好友，点开自动进房");
 });
 window.addEventListener("pagehide",()=>{if(_relayClient)mpRelayClose();});
 
 try{
   const _qs=new URLSearchParams(location.search);
+  const _hs=new URLSearchParams(location.hash.replace(/^#/,""));
   const roomQ=_qs.get("room");
   const srvQ=_qs.get("srv");
+  const keyQ=_hs.get("k")||"";
   if(roomQ){
-    const cleanRoom=roomQ.trim().toUpperCase();
-    if($id("mp-relay-join-input"))$id("mp-relay-join-input").value=cleanRoom;
-    if($id("mp-join-input"))$id("mp-join-input").value=cleanRoom;
-    setTimeout(()=>{
-      toast(`检测到邀请链接，正在自动加入房间 ${cleanRoom}…`);
-      mpRelayJoinRoom(cleanRoom,srvQ!==null?srvQ:0);
-    },650);
+    const cleanRoom=roomQ.trim().toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,12);
+    if(cleanRoom.length>=4){
+      if($id("mp-relay-join-input"))$id("mp-relay-join-input").value=cleanRoom;
+      if($id("mp-join-input"))$id("mp-join-input").value=cleanRoom;
+      setTimeout(()=>{
+        toast(`检测到邀请链接，正在自动加入安全房间 ${cleanRoom}…`);
+        mpRelayJoinRoom(cleanRoom,srvQ!==null?srvQ:0,keyQ);
+      },650);
+    }
   }
 }catch(_){}
 
