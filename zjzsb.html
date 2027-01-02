@@ -2,6 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://s4.zstatic.net https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://s4.zstatic.net https://cdn.jsdelivr.net; font-src 'self' data: https://s4.zstatic.net https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
 <meta name="format-detection" content="telephone=no,email=no,address=no">
@@ -6319,7 +6321,7 @@ function initProfileSystem() {
   // Support personalized entry link: ?u=昵称&t=arts (or ?t=arts alone)
   try {
     const params = new URLSearchParams(window.location.search);
-    const uParam = (params.get('u') || '').trim().slice(0, 16);
+    const uParam = (params.get('u') || '').replace(/[\u0000-\u001F\u007F<>"'&]/g, '').trim().slice(0, 16);
     const rawT = (params.get('t') || '').trim().toLowerCase();
     const tParam = VALID_TRACK_IDS.includes(rawT) ? rawT : (rawT === 'wenshi' || rawT === 'chinese' ? 'arts' : (rawT === 'ligong' || rawT === 'math' ? 'science' : ''));
     if (uParam) {
@@ -10866,11 +10868,9 @@ try {
 
 // Deferred, font-safe KaTeX loader (never blocks first paint, never blanks out ∫)
 (function loadKatexDeferred() {
+  const CSS_SRI = 'sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+';
+  const JS_SRI = 'sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg';
   const sources = [
-    {
-      css: 'https://cdn.bootcdn.net/ajax/libs/KaTeX/0.16.11/katex.min.css',
-      js: 'https://cdn.bootcdn.net/ajax/libs/KaTeX/0.16.11/katex.min.js'
-    },
     {
       css: 'https://s4.zstatic.net/ajax/libs/KaTeX/0.16.11/katex.min.css',
       js: 'https://s4.zstatic.net/ajax/libs/KaTeX/0.16.11/katex.min.js'
@@ -10912,8 +10912,8 @@ try {
       }
     };
     const onFail = () => { if (!failed && !window.__katexReady) { failed = true; tryIdx(i + 1); } };
-    loadAsset('link', { rel: 'stylesheet', href: s.css }, () => { cssOk = true; check(); }, onFail);
-    loadAsset('script', { src: s.js, async: true }, () => { jsOk = true; check(); }, onFail);
+    loadAsset('link', { rel: 'stylesheet', href: s.css, integrity: CSS_SRI, crossOrigin: 'anonymous' }, () => { cssOk = true; check(); }, onFail);
+    loadAsset('script', { src: s.js, async: true, integrity: JS_SRI, crossOrigin: 'anonymous' }, () => { jsOk = true; check(); }, onFail);
   }
   window.addEventListener('load', () => setTimeout(() => tryIdx(0), 400));
 })();

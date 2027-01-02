@@ -4348,11 +4348,11 @@ function openPetModal(){
     const spName=pet.species==="pelican"?"小鹈鹕":(pet.species==="golem"?"守卫傀儡":"忠犬");
     const br=pet.brain||createPetBrain(pet.role);pet.brain=br;
     const w=br.weights;
-    const memTxt=br.memory.slice(-2).reverse().map(m=>`· ${m.text}`).join("<br>")||"暂无记忆事件";
+    const memTxt=br.memory.slice(-2).reverse().map(m=>`· ${mpEscHtml(m.text)}`).join("<br>")||"暂无记忆事件";
     const xpPct=Math.min(100,Math.round((br.xp/br.nextXp)*100));
     if(typeof pet.affinity!=="number")pet.affinity=20+br.level*10;
     const hearts="❤️".repeat(Math.min(5,Math.max(1,Math.floor(pet.affinity/25))));
-    c.innerHTML=`<div class="phead"><b>${pet.name}（${spName}）· Lv.${br.level} · ${ROLE_NAMES[pet.role]}</b><span>${hearts} 亲密 ${pet.affinity} · HP ${pet.hp}/${pet.maxHp}</span></div>
+    c.innerHTML=`<div class="phead"><b>${mpEscHtml(pet.name)}（${spName}）· Lv.${br.level} · ${ROLE_NAMES[pet.role]}</b><span>${hearts} 亲密 ${pet.affinity} · HP ${pet.hp}/${pet.maxHp}</span></div>
     <div style="height:4px;background:#09111c;border-radius:2px;overflow:hidden;margin-bottom:6px"><i style="display:block;height:100%;width:${xpPct}%;background:#6ef07a"></i></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
       <button class="pet-role-btn" data-pet-rename="1">✏️ 给它改名</button>
@@ -9286,24 +9286,42 @@ function mpUpdateUI(){
   }
   const list=$id("mp-player-list");
   if(list){
+    list.textContent="";
     if(MP.mode==="offline"){
-      list.innerHTML=`<div style="color:#8aa4b8">尚未创建或加入联机房间（当前可随时创建 4 人房或加入好友房间）。</div>`;
+      const empty=document.createElement("div");
+      empty.style.color="#8aa4b8";
+      empty.textContent="尚未创建或加入联机房间（当前可随时创建 4 人房或加入好友房间）。";
+      list.appendChild(empty);
     }else{
-      const rows=[`<div style="display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06)"><span><b style="color:#ffd452">${MP.myName}</b>（我 · ${MP.mode==="host"?"房主":"成员"}）</span><span style="color:#9fc2da">${mpDimLabel(S.dim)} (${Math.floor(S.pos.x)}, ${Math.floor(S.pos.z)})</span></div>`];
+      const mkRow=(name,color,suffix,dim,x,z,tpId=null)=>{
+        const row=document.createElement("div");
+        row.style.cssText="display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06)";
+        const left=document.createElement("span");
+        const b=document.createElement("b");b.style.color=color;b.textContent=mpCleanText(name,12)||"旅人";
+        left.appendChild(b);left.appendChild(document.createTextNode(suffix));
+        row.appendChild(left);
+        if(tpId){
+          const btn=document.createElement("button");
+          btn.className="btn sec";btn.style.cssText="padding:2px 8px;font-size:11px";btn.textContent="传送到TA";
+          btn.addEventListener("click",()=>{
+            const rp=MP.remotes.get(tpId);if(!rp)return;
+            if(rp.dim!==S.dim)switchDimension(rp.dim);
+            S.pos={x:rp.x+1.2,y:rp.y+0.5,z:rp.z+1.2};S.vel={x:0,y:0,z:0};
+            closeOv("mp-overlay");
+            toast(`已传送到好友【${rp.name}】身边！`);
+          });
+          row.appendChild(btn);
+        }else{
+          const right=document.createElement("span");right.style.color="#9fc2da";
+          right.textContent=`${mpDimLabel(dim)} (${Math.floor(x)}, ${Math.floor(z)})`;
+          row.appendChild(right);
+        }
+        return row;
+      };
+      list.appendChild(mkRow(MP.myName,"#ffd452",`（我 · ${MP.mode==="host"?"房主":"成员"}）`,S.dim,S.pos.x,S.pos.z));
       for(const rp of MP.remotes.values()){
-        rows.push(`<div style="display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06)"><span><b style="color:#7ef2ff">${rp.name}</b> · ${mpDimLabel(rp.dim)} (${Math.floor(rp.x)}, ${Math.floor(rp.z)})</span><button class="btn sec" style="padding:2px 8px;font-size:11px" data-mp-tp="${rp.id}">传送到TA</button></div>`);
+        list.appendChild(mkRow(rp.name,"#7ef2ff",` · ${mpDimLabel(rp.dim)} (${Math.floor(rp.x)}, ${Math.floor(rp.z)})`,rp.dim,rp.x,rp.z,rp.id));
       }
-      list.innerHTML=rows.join("");
-      list.querySelectorAll("[data-mp-tp]").forEach(btn=>{
-        btn.addEventListener("click",()=>{
-          const rp=MP.remotes.get(btn.getAttribute("data-mp-tp"));
-          if(!rp)return;
-          if(rp.dim!==S.dim)switchDimension(rp.dim);
-          S.pos={x:rp.x+1.2,y:rp.y+0.5,z:rp.z+1.2};S.vel={x:0,y:0,z:0};
-          closeOv("mp-overlay");
-          toast(`已传送到好友【${rp.name}】身边！`);
-        });
-      });
     }
   }
 }
@@ -9378,6 +9396,7 @@ function mpApplyRemoteDragonHit(msg){
   hitDragon(msg.dmg,!!msg.crit,true);
 }
 function mpHandleMessage(fromId,msg){
+  if(typeof fromId!=="string"||!/^[A-Za-z0-9_-]{3,48}$/.test(fromId))return;
   if(!msg||typeof msg!=="object"||typeof msg.t!=="string")return;
   if(!mpAllowRate(fromId,"any",45,1000))return;
   const clampCoord=v=>(Number.isFinite(Number(v))?Math.max(-5000,Math.min(5000,Number(v))):null);
@@ -9489,8 +9508,8 @@ function mpHandleMessage(fromId,msg){
       if(msg.dragonHp!==null&&msg.dragonHp!==undefined&&Number.isFinite(Number(msg.dragonHp))&&dragon){dragon.hp=Math.max(0,Number(msg.dragonHp));updateBossBar();}
       mpClearRemotes();
       (Array.isArray(msg.peers)?msg.peers.slice(0,8):[]).forEach(p=>{
-        if(p&&typeof p==="object"&&p.id&&p.id!==MP.myId){
-          MP.remotes.set(String(p.id).slice(0,48),mpCreateAvatar({...p,id:String(p.id).slice(0,48),name:mpCleanText(p.name||"好友",12)||"好友"}));
+        if(p&&typeof p==="object"&&typeof p.id==="string"&&/^[A-Za-z0-9_-]{3,48}$/.test(p.id)&&p.id!==MP.myId){
+          MP.remotes.set(p.id,mpCreateAvatar({...p,id:p.id,name:mpCleanText(p.name||"好友",12)||"好友"}));
         }
       });
       mpAppendChat("系统",`成功同步房主世界（种子：${S.seedStr}）！`,true);
@@ -9498,8 +9517,8 @@ function mpHandleMessage(fromId,msg){
       sfxAch();mpUpdateUI();
       return;
     }
-    if(msg.t==="peer_join"&&msg.peer&&typeof msg.peer==="object"&&msg.peer.id&&msg.peer.id!==MP.myId){
-      const pid=String(msg.peer.id).slice(0,48);
+    if(msg.t==="peer_join"&&msg.peer&&typeof msg.peer==="object"&&typeof msg.peer.id==="string"&&/^[A-Za-z0-9_-]{3,48}$/.test(msg.peer.id)&&msg.peer.id!==MP.myId){
+      const pid=msg.peer.id;
       const safeP={...msg.peer,id:pid,name:mpCleanText(msg.peer.name||"好友",12)||"好友"};
       if(!MP.remotes.has(pid)&&MP.remotes.size<8)MP.remotes.set(pid,mpCreateAvatar(safeP));
       mpAppendChat("系统",`好友【${safeP.name}】加入了房间！`,true);
