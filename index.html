@@ -2,6 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#14101f" />
@@ -680,6 +682,7 @@
 
   <!-- Toast Celebration Banner (pointer-events-none so it NEVER blocks UI clicks; positioned cleanly below Region Banner!) -->
   <div id="cozy-toast" class="hidden pointer-events-none fixed top-52 sm:top-36 left-1/2 -translate-x-1/2 z-40 glass-panel rounded-full px-4 py-1.5 sm:px-5 sm:py-2 text-xs sm:text-sm font-medium text-amber-100 border border-amber-300/50 shadow-xl text-center max-w-[90vw]"></div>
-
+
+
 </body>
 </html>
